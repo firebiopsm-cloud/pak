@@ -315,7 +315,7 @@ function homeHtml() {
   var dt = new Date(d.today + 'T00:00:00');
   var wk = ['일', '월', '화', '수', '목', '금', '토'][dt.getDay()];
   var head = '<div class="top"><div><small>' + (dt.getMonth() + 1) + '월 ' + dt.getDate() + '일 ' + wk + '요일</small>' +
-    '<h1>' + esc(d.who || me.name) + (d.who ? ' TFA님, 오늘 할 일' : '님') + '</h1></div>' +
+    '<h1>' + esc(d.who || me.name) + (d.who ? ' ' + ttl(d.who) + '님, 오늘 할 일' : '님') + '</h1></div>' +
     (h ? '<span class="pill">오늘 기록 ' + h.doneToday + '건</span>' : '') + '</div>';
   var sel = '';
   if (me.role === '지점장') {
@@ -478,10 +478,12 @@ function calLink() {
   if (isIOS()) return 'googlecalendar://';
   return 'https://calendar.google.com/calendar/r/day';
 }
-/* 지점장: TFA 화면 ↔ 콜 매니저 화면 */
+/* 호칭: 지점장은 '지점장', 그 외 'TFA' */
+function ttl(n) { var me = S.data && S.data.me; return (me && me.role === '지점장' && n === me.name) || n === '박세민' ? '지점장' : 'TFA'; }
+/* 지점장: 지점장 화면 ↔ 콜 매니저 화면 */
 function viewSwitch() {
   if (!S.data || S.data.me.role !== '지점장') return '';
-  return '<div class="chips" style="margin-top:10px">' + [['', 'TFA 화면'], ['cm', '콜 매니저 화면']].map(function (x) {
+  return '<div class="chips" style="margin-top:10px">' + [['', '지점장 화면'], ['cm', '콜 매니저 화면']].map(function (x) {
     return '<button data-view="' + x[0] + '"' + ((S.cmView ? 'cm' : '') === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>';
   }).join('') + '</div>';
 }
@@ -683,7 +685,7 @@ function cmHtml() {
   }
   var calls = h.calls, nxt = calls.filter(function (c) { return c.phone; })[0];
   var rj = cm.reject[d.who] || 0;
-  html += '<div class="card"><div class="row" style="font-size:13px"><span class="mute">' + esc(d.who) + ' TFA · 이번 달 거절 콜</span><span style="font-weight:800' + (rj >= 5 ? ';color:var(--g)' : '') + '">' + rj + ' / 5' + (rj >= 5 ? ' · 지원 조건 충족' : '') + '</span></div></div>';
+  html += '<div class="card"><div class="row" style="font-size:13px"><span class="mute">' + esc(d.who) + ' ' + ttl(d.who) + ' · 이번 달 거절 콜</span><span style="font-weight:800' + (rj >= 5 ? ';color:var(--g)' : '') + '">' + rj + ' / 5' + (rj >= 5 ? ' · 지원 조건 충족' : '') + '</span></div></div>';
   if (nxt) {
     html += '<div class="next"><div class="row"><span class="tag">다음 전화 · ' + esc(nxt.status) + '</span><span style="font-size:12px;opacity:.9">' + esc(nxt.month ? nxt.month + ' 분배' : '') + '</span></div>' +
       '<div><b>' + esc(nxt.name) + ' 고객님</b><div class="sub">' + esc([nxt.recruiter ? '원모집자 ' + nxt.recruiter : '', nxt.co].filter(Boolean).join(' · ')) + '</div>' +
@@ -722,7 +724,7 @@ function recentHtml(cm) {
 function fixSheet(r) {
   var opts = ['부재', 'AP확보', '재컨택', '거절', '번호상이', '보류'].filter(function (x) { return x !== r.res; });
   var html = '<span class="chip c-gray">기록 고치기</span><h4 style="margin-top:6px">' + esc(r.name) + ' 고객님 · 지금 ' + esc(r.res) + '</h4>' +
-    '<div class="sub">담당 ' + esc(r.who) + ' TFA' + (r.res === 'AP확보' ? ' · 바꾸거나 지우면 잡아 둔 캘린더 일정도 같이 지워져요' : '') + '</div>' +
+    '<div class="sub">담당 ' + esc(r.who) + ' ' + ttl(r.who) + (r.res === 'AP확보' ? ' · 바꾸거나 지우면 잡아 둔 캘린더 일정도 같이 지워져요' : '') + '</div>' +
     '<div class="lbl">이 결과로 바꾸기</div><div class="g3">' + opts.map(function (x) {
       return '<button class="btn" data-fixres="' + x + '">' + ({ 'AP확보': 'AP 확보' }[x] || x) + '</button>';
     }).join('') + '</div>' +
@@ -980,7 +982,7 @@ function apSheet(c, memo0, kind) {
       (kind ? '<div class="picks" style="margin-top:8px">' + [['AP확보', 'AP 방문 (일정 변경)'], ['재방문', 'PT 후 재방문']].map(function (x) {
         return '<button data-kind="' + x[0] + '"' + (a.kind === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>';
       }).join('') + '</div>' : '') +
-      '<div class="sub">담당 ' + esc(who) + ' TFA 캘린더에 등록돼요 · 보유 계약도 일정에 같이 들어가요</div>' +
+      '<div class="sub">담당 ' + esc(who) + ' ' + ttl(who) + ' 캘린더에 등록돼요 · 보유 계약도 일정에 같이 들어가요</div>' +
       (c.prod ? '<div class="card" style="margin:10px 0 0;background:var(--bg);font-size:13px"><b>보유 계약</b> · ' + esc(c.co) + '<br>' + esc(c.prod) + (c.prem ? ' · 월 ' + won(c.prem) : '') + '</div>' : '') +
       '<div class="g2" style="margin-top:12px"><input class="fld" id="apDate" type="date" value="' + esc(a.date) + '"><input class="fld" id="apTime" type="time" step="600" value="' + esc(a.time) + '"></div>' +
       '<div class="lbl">장소</div><input class="fld" id="apPlace" placeholder="비워 두면 고객 주소로 등록돼요" value="' + esc(a.place) + '">' +
@@ -1022,8 +1024,8 @@ function apDone(c, a, r) {
   var ok = r.cal === 'ok';
   var html = '<span class="chip c-blue">' + (a.kind === '재방문' ? '재방문 일정 등록 완료' : 'AP 일정 등록 완료') + '</span><h4 style="margin-top:6px">' + esc(r.name) + ' 고객님 · ' + esc(when) + '</h4>' +
     '<div class="card" style="margin:12px 0 0;background:' + (ok ? 'var(--gl)' : 'var(--warnbg)') + ';font-size:13px;font-weight:700;color:' + (ok ? 'var(--g)' : 'var(--warn)') + '">' +
-    (ok ? (r.guest ? esc(who) + ' TFA 캘린더에 등록하고 초대 메일을 보냈어요' : '공용 캘린더에 등록했어요 (담당 TFA 이메일이 없어 초대는 못 보냈어요)') : 'AP는 기록했지만 캘린더 등록은 안 됐어요 · 지점장님께 알려 주세요') +
-    (r.conflict ? '<br>같은 시간에 ' + esc(who) + ' TFA 일정이 ' + r.conflict + '건 더 있어요' : '') + '</div>' +
+    (ok ? (r.guest ? esc(who) + ' ' + ttl(who) + ' 캘린더에 등록하고 초대 메일을 보냈어요' : '공용 캘린더에 등록했어요 (담당자 이메일이 없어 초대는 못 보냈어요)') : 'AP는 기록했지만 캘린더 등록은 안 됐어요 · 지점장님께 알려 주세요') +
+    (r.conflict ? '<br>같은 시간에 ' + esc(who) + ' ' + ttl(who) + ' 일정이 ' + r.conflict + '건 더 있어요' : '') + '</div>' +
     ((r.held || []).length ? '<div class="card" style="margin:10px 0 0;background:var(--bg);font-size:13px;line-height:1.5"><b>보유 계약 ' + r.held.length + '건 · 월 ' + won(r.heldSum) + '</b>' + r.held.slice(0, 5).map(function (h) { return '<br>' + esc([h.co, h.prod, won(h.prem)].join(' · ')); }).join('') + (r.held.length > 5 ? '<br>외 ' + (r.held.length - 5) + '건' : '') + '<div class="mute" style="margin-top:4px">캘린더 일정 설명에 전부 들어갔어요</div></div>' : '') +
     '<div class="preview"><small>고객 안내 문자</small><p style="white-space:pre-line" id="smsText">' + esc(sms) + '</p></div>' +
     '<div class="g2" style="margin-top:12px">' + (r.phone ? '<a class="btn pri" href="' + smsUrl(r.phone, sms) + '" target="_top">문자 보내기</a>' : '<button class="btn" disabled>연락처 없음</button>') +
@@ -1486,7 +1488,7 @@ function callSheet(id) {
     (apMode ? ['PT완료', '재방문', '청약', 'AP취소'] : ['부재', 'AP확보', '재컨택', '거절', '번호상이', '보류']).map(function (r) {
       return '<button class="btn' + (r === '청약' ? ' pri' : '') + '" data-res="' + r + '">' + ({ 'AP확보': 'AP 확보', 'PT완료': 'PT 완료', 'AP취소': 'AP 취소' }[r] || r) + '</button>';
     }).join('') + '</div>' +
-    (apMode ? '' : '<div class="note" style="margin-top:8px;font-size:12px;line-height:1.5">📅 <b>AP 확보</b>를 누르면 날짜·시간·주소만 넣으면 돼요 → 담당 TFA 캘린더에 고객명·방문 안내·보유 계약이 자동으로 들어가요</div>') +
+    (apMode ? '' : '<div class="note" style="margin-top:8px;font-size:12px;line-height:1.5">📅 <b>AP 확보</b>를 누르면 날짜·시간·주소만 넣으면 돼요 → 담당자 캘린더에 고객명·방문 안내·보유 계약이 자동으로 들어가요</div>') +
     (apMode ? '<button class="btn" style="width:100%;margin-top:8px" id="visitBtn">방문 도착 기록</button>' : '') +
     '<div class="lbl">짧은 메모 (선택)</div><textarea id="memo" placeholder="예: 다음 주 화요일 오후 재통화 요청"></textarea>' +
     '<button class="btn" style="width:100%;margin-top:10px;border-style:dashed;color:var(--mute)" id="closeBtn">닫기</button>';
