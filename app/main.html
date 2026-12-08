@@ -148,6 +148,7 @@ textarea{width:100%;min-height:60px;border:1.5px solid var(--line);border-radius
 .guide .box h4{margin:0;font-size:17px}.guide .arw{position:absolute;font-size:44px;line-height:1;animation:bob 1s ease-in-out infinite alternate}
 @keyframes bob{from{transform:translateY(0)}to{transform:translateY(8px)}}
 
+.sheet .item{background:var(--bg)}
 /* ---------- PC 전용 배치 (넓은 화면): 왼쪽 메뉴 · 가운데 목록 · 오른쪽 상세 ---------- */
 #paneHint{display:none}
 @media (min-width:1100px){
@@ -345,15 +346,24 @@ function homeHtml() {
     var c0 = f.contracts[0] || {};
     items.push('<button class="item" data-fill="' + f.row + '"><span class="t"><span class="l1"><span class="chip c-or">연락처 채우기</span><span class="nm">' + esc(f.name) + ' 고객님</span></span><span class="l2">' + esc([shortCo(c0.co), c0.no ? '증권 ' + c0.no : '', f.contracts.length > 1 ? '외 ' + (f.contracts.length - 1) + '건' : ''].filter(Boolean).join(' · ')) + ' · 원수사에서 번호 확인</span></span>' + CHEV + '</button>');
   });
-  var shown = S.showAll ? calls : calls.slice(0, 6);
+  var compact = window.innerWidth < 1100;   // 핸드폰: 3개만 보이고 나머지는 팝업
+  var shown = compact || S.showAll ? calls : calls.slice(0, 6);
   shown.forEach(function (c) {
     if (nxt && c.id === nxt.id) return;
     var cls = (c.status === 'AP확보' || c.status === 'PT완료' || c.status === '재방문') ? 'c-blue' : c.status.indexOf('부재') > 0 ? 'c-gray' : c.status.indexOf('재컨택') > 0 ? 'c-teal' : c.status.indexOf('거절') > 0 ? 'c-or' : 'c-teal';
     items.push('<button class="item" data-call="' + esc(c.id) + '"><span class="t"><span class="l1"><span class="chip ' + cls + '">' + esc(c.status) + '</span>' + visitChip(c) + '<span class="nm">' + esc(c.name) + ' 고객님</span></span><span class="l2">' + esc([c.phone ? '' : '연락처 없음', visitHint(c) || c.hint, c.co].filter(Boolean).join(' · ')) + '</span></span>' + CHEV + '</button>');
   });
+  var goalN = 12, done = h.doneToday || 0, pct = Math.min(100, Math.round(done / goalN * 100));
   html += '<div class="sec"><h2>오늘 할 일</h2><span class="mute" style="font-size:12px">전화할 고객 ' + h.callTotal + '명' + (h.fillTotal ? ' · 연락처 채울 고객 ' + h.fillTotal + '명' : '') + '</span></div>';
-  html += items.length ? '<div class="list">' + items.join('') + '</div>' : '<div class="empty">오늘 할 일을 모두 끝냈어요</div>';
-  if (!S.showAll && calls.length > 6) html += '<button class="more" id="moreBtn">전화할 고객 더 보기 (' + (calls.length - 6) + '명)</button>';
+  html += '<div class="card" style="padding:12px 16px"><div class="row" style="font-size:13px"><b>' + (done >= goalN ? '🎉 오늘 목표 달성!' : '오늘 ' + (goalN - done) + '건 더 하면 목표 달성') + '</b><span style="font-weight:800;color:var(--g)">' + done + ' / ' + goalN + '</span></div><div class="bar" style="height:8px;margin-top:8px"><i style="width:' + pct + '%"></i></div></div>';
+  S.todoItems = items;
+  if (compact) {
+    html += items.length ? '<div class="list">' + items.slice(0, 3).join('') + '</div>' : '<div class="empty">오늘 할 일을 모두 끝냈어요</div>';
+    if (items.length > 3) html += '<button class="btn pri" id="todoAll" style="margin:10px 20px 0;width:calc(100% - 40px)">오늘 할 일 ' + items.length + '개 모두 보기</button>';
+  } else {
+    html += items.length ? '<div class="list">' + items.join('') + '</div>' : '<div class="empty">오늘 할 일을 모두 끝냈어요</div>';
+    if (!S.showAll && calls.length > 6) html += '<button class="more" id="moreBtn">전화할 고객 더 보기 (' + (calls.length - 6) + '명)</button>';
+  }
   html += a2hsBanner();
   return html;
 }
@@ -1607,6 +1617,16 @@ function renderBehind() {
   bind();
 }
 
+/* 핸드폰: 오늘 할 일 전체는 팝업으로 */
+function todoSheet() {
+  var l = S.todoItems || [], h = S.data.home;
+  openSheet('<h4>오늘 할 일 ' + l.length + '개</h4><div class="sub">위에서부터 하나씩 · 오늘 ' + (h.doneToday || 0) + '건 기록</div>' +
+    '<div class="list" style="margin:12px 0 0">' + l.join('') + '</div>' +
+    '<button class="btn" style="width:100%;margin-top:12px;border-style:dashed;color:var(--mute)" id="closeBtn">닫기</button>');
+  document.querySelectorAll('#layer .list').forEach(function (x) { x.style.margin = '12px 0 0'; });
+  document.getElementById('closeBtn').onclick = closeSheet;
+  bind();
+}
 /* ---------- 이벤트 ---------- */
 function bind() {
   homeSearchBind();
@@ -1694,6 +1714,8 @@ function bind() {
   });
   var br = document.getElementById('bossReload');
   if (br) br.onclick = function () { S.boss = null; renderBehind(); loadBoss(); };
+  var ta = document.getElementById('todoAll');
+  if (ta) ta.onclick = todoSheet;
   var more = document.getElementById('moreBtn');
   if (more) more.onclick = function () { S.showAll = true; renderBehind(); };
   var sel = document.getElementById('asSel');
