@@ -79,6 +79,15 @@ nav button.on{color:var(--g);font-weight:800}
 .save a{min-height:40px;padding:0 14px;border-radius:999px;background:var(--g);color:#fff;font-size:13px;font-weight:800;text-decoration:none;display:flex;align-items:center;flex-shrink:0}
 .co{background:#fff;border-radius:16px;margin:10px 20px 0;padding:12px 14px 4px}
 .co h3{margin:0;font-size:15px;font-weight:800}
+.instabs{margin:12px 20px 0;display:grid;grid-template-columns:1fr 1fr;background:#E7ECEA;border-radius:14px;padding:4px;gap:4px}
+.instabs button{min-height:46px;border:0;border-radius:11px;background:transparent;font:inherit;font-size:15px;font-weight:800;color:var(--mute);cursor:pointer}
+.instabs button.on{background:#fff;color:var(--g);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.instabs small{font-size:12px;opacity:.7}
+.coacc{padding:0 14px}
+.coacc.on{padding-bottom:4px}
+.cohead{display:flex;align-items:center;width:100%;min-height:54px;border:0;background:none;font:inherit;text-align:left;cursor:pointer;padding:0}
+.cohead b{font-size:15px}
+.cochev{font-size:12px;font-weight:800;color:var(--g)}
 .person{display:flex;align-items:center;gap:8px;min-height:54px;border-top:1px solid #EEF1F0}
 .person .t{flex:1;min-width:0;border:0;background:none;text-align:left;padding:6px 0;display:flex;flex-direction:column;gap:2px}
 .person .t b{font-size:14px}
@@ -336,8 +345,16 @@ function homeHtml() {
   if (!h) {
     return head + quickHtml() + favHtml() + '<div class="empty">' + esc(me.role) + ' 화면은 다음 단계에서 열려요. 지금은 원수사 연락처를 쓸 수 있어요.</div>';
   }
-  var stat = '<div class="card"><div class="row" style="font-size:13px"><span class="mute">콜 매니저 지원 조건 · 이번 달 거절 콜</span>' +
-    '<span class="' + (h.rejectMonth >= 5 ? '' : 'warn') + '" style="font-weight:800">' + h.rejectMonth + ' / 5회' + (h.rejectMonth >= 5 ? ' · 지원 가능' : ' · ' + (5 - h.rejectMonth) + '회 남음') + '</span></div></div>';
+  var rc = h.rejCert, stat;
+  if (rc) {
+    var need = rc.fb + rc.todo;
+    stat = '<button class="card" id="rjCert" style="width:calc(100% - 40px);text-align:left;cursor:pointer;border:1.5px solid ' + (rc.fb ? '#E9C29F' : 'var(--line2)') + '"><div class="row" style="font-size:13px"><span class="mute">콜 매니저 지원 조건 · 인증된 거절 콜</span>' +
+      '<span class="' + (rc.ok >= 5 ? '' : 'warn') + '" style="font-weight:800">' + rc.ok + ' / 5회' + (rc.ok >= 5 ? ' · 지원 가능' : '') + '</span></div>' +
+      '<div style="font-size:12.5px;margin-top:6px;color:var(--mute)">' + (rc.fb ? '<b style="color:var(--warn)">💬 피드백 ' + rc.fb + '건 확인하면 인증돼요</b> · ' : '') + (rc.todo ? '🎙 녹음 올릴 거절 콜 ' + rc.todo + '건 · ' : '') + (rc.wait ? '분석 중 ' + rc.wait + '건 · ' : '') + '<b style="color:var(--g)">녹음 올리기 ›</b></div></button>';
+  } else {
+    stat = '<div class="card"><div class="row" style="font-size:13px"><span class="mute">이번 달 거절 콜 · 지점장은 녹음 없이 집계</span><span style="font-weight:800">' + h.rejectMonth + '회</span></div></div>';
+  }
+  var statUp = rc && (rc.fb || rc.todo) && rc.ok < 5;
 
   var rjOpen = S.rjOpen && S.rjWho === d.who, rjN = S.rjN && S.rjN[d.who];
   var acts = '<div class="acts3"><button class="btn rj' + (rjOpen ? ' on' : '') + '" id="rjBtn">↩ 거절 고객<small>' + (rjOpen ? '접기' : rjN != null ? '재접촉 ' + rjN + '명' : '다시 연락') + '</small></button>' +
@@ -347,8 +364,8 @@ function homeHtml() {
   if (d.mplan === false) nud.push('<button id="mpNudge" style="border:1.5px solid #B9D7CF;background:var(--gl);color:var(--g)"><b>📋 ' + mm + '월 계획 세우기</b><span>내 분석 보고 목표 넣기 ›</span></button>');
   if (d.wgoal === false) nud.push('<button id="wgNudge" style="border:1.5px solid #E9C29F;background:var(--warnbg);color:var(--warn)"><b>🎯 이번 주 목표</b><span>AP·PT·청약 목표 넣기 ›</span></button>');
   // 배치: ① 지금 할 일(검색·버튼·오늘 방문·다음 전화·오늘 할 일) → ② 이번 주/달 설정 → ③ 도구 → ④ 참고 정보
-  var html = head + viewSwitch() + sel + homeSearchHtml() + acts + rejectHtml(false) + visitBanner(h, d.today) + (nud.length ? '<div class="nudge2">' + nud.join('') + '</div>' : '');
-  var tail = goalCardHome(d) + quickHtml() + gaHtml() + stat + arriveOptIn() + favHtml();
+  var html = head + viewSwitch() + sel + homeSearchHtml() + acts + rejectHtml(false) + visitBanner(h, d.today) + (nud.length ? '<div class="nudge2">' + nud.join('') + '</div>' : '') + (statUp ? stat : '');
+  var tail = goalCardHome(d) + quickHtml() + gaHtml() + (statUp ? '' : stat) + arriveOptIn();
   var calls = h.calls.slice();
   var nxt = calls.filter(function (c) { return c.phone; })[0];
   if (nxt) {
@@ -613,64 +630,54 @@ function favHtml() {
 }
 
 /* ---------- 원수사 연락처 ---------- */
+function personRow(c, favSet) {
+  var ins = S.data.ins, p = digits(c.phone), lc = ins.lastContact[p];
+  var chip = /설계/.test(c.role) ? 'c-teal' : /지점장/.test(c.role) ? 'c-blue' : 'c-gray';
+  return '<div class="person"><button class="t" data-person="' + p + '"><b>' + esc(c.name) + ' <span class="chip ' + chip + '" style="font-size:11px">' + esc(c.title || c.role) + '</span></b>' +
+    '<span>' + esc(c.phone) + (lc ? ' · 지난 연락 ' + esc(lc.date.slice(5)) + ' ' + esc(lc.kind) : '') + (c.note ? ' · ' + esc(c.note) : '') + '</span></button>' +
+    '<button class="starbtn' + (favSet[p] ? ' on' : '') + '" data-star="' + p + '" aria-label="즐겨찾기">★</button>' +
+    (c.kakao ? '<button class="kbtn" data-person="' + p + '" aria-label="카톡">' + KICON + '</button>' : '<a class="kbtn" style="background:#EEF1F0;color:var(--g)" href="tel:' + p + '" target="_top" aria-label="전화"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></a>') +
+    '</div>';
+}
+/* 원수사 연락처: 손해보험 / 생명보험 탭 → 보험사를 하나씩 펼쳐 보기 · 탭 맨 위에 그 탭의 즐겨찾기 */
 function insHtml() {
   var ins = S.data.ins;
   var mobile = ins.contacts.filter(function (c) { return c.type === '휴대폰'; }).length;
   var cos = {};
   ins.contacts.forEach(function (c) { (cos[c.co] = cos[c.co] || { co: c.co, kind: c.kind, list: [], mine: 0, db: c.dbNames }).list.push(c); });
-  Object.keys(cos).forEach(function (k) {
+  Object.keys(cos).forEach(function (k) { var g = cos[k]; g.db.split(',').forEach(function (n) { g.mine += ins.mine[n.trim()] || 0; }); });
+  var RANK = ['설계매니저', '매니저', '지점장', '부지점장', '교육', '총무', '헬프데스크', '업무지원', '신계약', '배서센터', '대표번호'];
+  var groups = Object.keys(cos).map(function (k) {
     var g = cos[k];
-    g.db.split(',').forEach(function (n) { g.mine += ins.mine[n.trim()] || 0; });
+    g.list.sort(function (a, b) { var ra = RANK.indexOf(a.role), rb = RANK.indexOf(b.role); return (ra < 0 ? 5 : ra) - (rb < 0 ? 5 : rb) || (a.type === '휴대폰' ? 0 : 1) - (b.type === '휴대폰' ? 0 : 1); });
+    return g;
   });
-  var groups = Object.keys(cos).map(function (k) { return cos[k]; });
-  var q = S.q.trim();
-  var f = S.insFilter;
+  var q = S.q.trim(), kind = S.insKind || '손해보험', open = S.insOpen || (S.insOpen = {});
   var favSet = {}; ins.favs.forEach(function (p) { favSet[p] = 1; });
-  groups = groups.map(function (g) {
-    var list = g.list.filter(function (c) {
-      if (f === 'fav' && !favSet[digits(c.phone)]) return false;
-      if (q && (c.co + ' ' + c.name + ' ' + c.title + ' ' + c.role).indexOf(q) < 0) return false;
-      return true;
-    });
-    var RANK = ['설계매니저', '매니저', '지점장', '부지점장', '교육', '총무', '헬프데스크', '업무지원', '신계약', '배서센터', '대표번호'];
-    list.sort(function (a, b) {
-      var ra = RANK.indexOf(a.role), rb = RANK.indexOf(b.role);
-      return (ra < 0 ? 5 : ra) - (rb < 0 ? 5 : rb) || (a.type === '휴대폰' ? 0 : 1) - (b.type === '휴대폰' ? 0 : 1);
-    });
-    return { co: g.co, kind: g.kind, mine: g.mine, list: list };
-  }).filter(function (g) {
-    if (!g.list.length) return false;
-    if (f === 'son') return g.kind === '손해보험';
-    if (f === 'saeng') return g.kind === '생명보험';
-    if (f === 'mine' && !q) return g.mine > 0;
-    return true;
+  var cnt = { '손해보험': 0, '생명보험': 0 };
+  groups.forEach(function (g) { cnt[g.kind] = (cnt[g.kind] || 0) + 1; });
+  var html = '<div class="top"><div><small>원수사 ' + groups.length + '곳 · 휴대폰 ' + mobile + '명</small><h1>원수사 연락처</h1></div></div>' +
+    '<div class="search"><input id="q" type="search" placeholder="보험사 또는 담당자 검색" value="' + esc(S.q) + '"></div>';
+  if (q) {
+    var hits = groups.map(function (g) { return { g: g, list: g.list.filter(function (c) { return (c.co + ' ' + c.name + ' ' + c.title + ' ' + c.role).indexOf(q) >= 0; }) }; }).filter(function (x) { return x.list.length; });
+    if (!hits.length) return html + '<div class="empty">찾는 담당자가 없어요</div>';
+    hits.forEach(function (x) { html += '<section class="co"><div class="row" style="padding-bottom:6px"><h3>' + esc(x.g.co) + '</h3><span class="mute" style="font-size:12px">' + esc(x.g.kind) + '</span></div>' + x.list.map(function (c) { return personRow(c, favSet); }).join('') + '</section>'; });
+    return html;
+  }
+  html += '<div class="instabs">' + ['손해보험', '생명보험'].map(function (k) { return '<button data-kind="' + k + '"' + (kind === k ? ' class="on"' : '') + '>' + k + ' <small>' + (cnt[k] || 0) + '</small></button>'; }).join('') + '</div>';
+  var mineG = groups.filter(function (g) { return g.kind === kind; }).sort(function (a, b) { return b.mine - a.mine || a.co.localeCompare(b.co); });
+  var favs = [];
+  mineG.forEach(function (g) { g.list.forEach(function (c) { if (favSet[digits(c.phone)]) favs.push(c); }); });
+  html += '<div class="sec"><h2>★ 즐겨찾기</h2><span class="mute" style="font-size:12px">' + kind + '</span></div>' +
+    (favs.length ? '<section class="co" style="padding-top:4px">' + favs.map(function (c) { return '<div class="mute" style="font-size:11px;font-weight:800;margin-top:8px">' + esc(shortCo(c.co)) + '</div>' + personRow(c, favSet); }).join('') + '</section>'
+      : '<div class="empty" style="padding:16px">아래 보험사를 펼쳐 담당자 옆 ★를 누르면 여기에 모여요</div>');
+  html += '<div class="sec"><h2>보험사</h2><span class="mute" style="font-size:12px">눌러서 펼치기 · 내 고객 많은 순</span></div>';
+  mineG.forEach(function (g) {
+    var on = !!open[g.co], mob = g.list.filter(function (c) { return c.type === '휴대폰'; }).length;
+    html += '<section class="co coacc' + (on ? ' on' : '') + '"><button class="cohead" data-coopen="' + esc(g.co) + '"><span style="flex:1;min-width:0"><b>' + esc(g.co) + '</b><span class="mute" style="font-size:12px;margin-left:6px">' + g.list.length + '명' + (g.mine ? ' · 내 고객 ' + g.mine + '명' : '') + '</span></span><span class="cochev">' + (on ? '접기 ▴' : '▾') + '</span></button>' +
+      (on ? g.list.map(function (c) { return personRow(c, favSet); }).join('') : '') + '</section>';
   });
-  if (f === 'mine') groups.sort(function (a, b) { return b.mine - a.mine; });
-  var nFav = ins.favs.length;
-  var html = '<div class="top"><div><small>원수사 ' + Object.keys(cos).length + '곳 · 휴대폰 ' + mobile + '명</small><h1>원수사 연락처</h1></div></div>' +
-    '<div class="save"><span style="flex:1;min-width:0"><b style="font-size:14px">담당자 전체 저장</b><br><span class="mute" style="font-size:12px">저장하면 카톡 친구로 바로 찾아져요</span></span>' +
-    '<a href="#" data-vcf="all">' + mobile + '명 저장</a></div>' +
-    '<div class="search"><input id="q" type="search" placeholder="보험사 또는 담당자 검색" value="' + esc(S.q) + '"></div>' +
-    '<div class="chips">' +
-    '<button class="star' + (f === 'fav' ? ' on' : '') + '" data-f="fav">★ 즐겨찾기 ' + nFav + '</button>' +
-    '<button' + (f === 'mine' ? ' class="on"' : '') + ' data-f="mine">내 고객 보험사</button>' +
-    '<button' + (f === 'son' ? ' class="on"' : '') + ' data-f="son">손해보험</button>' +
-    '<button' + (f === 'saeng' ? ' class="on"' : '') + ' data-f="saeng">생명보험</button>' +
-    '<button' + (f === 'all' ? ' class="on"' : '') + ' data-f="all">전체</button></div>';
-  if (!groups.length) return html + '<div class="empty">' + (f === 'fav' ? '★를 누른 담당자가 아직 없어요' : '찾는 담당자가 없어요') + '</div>';
-  groups.forEach(function (g) {
-    html += '<section class="co"><div class="row" style="padding-bottom:6px"><h3>' + esc(g.co) + '</h3><span class="mute" style="font-size:12px">' + (g.mine ? '내 고객 ' + g.mine + '명' : '') + '</span></div>';
-    g.list.forEach(function (c) {
-      var p = digits(c.phone), lc = ins.lastContact[p];
-      var chip = /설계/.test(c.role) ? 'c-teal' : /지점장/.test(c.role) ? 'c-blue' : 'c-gray';
-      html += '<div class="person"><button class="t" data-person="' + p + '"><b>' + esc(c.name) + ' <span class="chip ' + chip + '" style="font-size:11px">' + esc(c.title || c.role) + '</span></b>' +
-        '<span>' + esc(c.phone) + (lc ? ' · 지난 연락 ' + esc(lc.date.slice(5)) + ' ' + esc(lc.kind) : '') + (c.note ? ' · ' + esc(c.note) : '') + '</span></button>' +
-        '<button class="starbtn' + (favSet[p] ? ' on' : '') + '" data-star="' + p + '" aria-label="즐겨찾기">★</button>' +
-        (c.kakao ? '<button class="kbtn" data-person="' + p + '" aria-label="카톡">' + KICON + '</button>' : '<a class="kbtn" style="background:#EEF1F0;color:var(--g)" href="tel:' + p + '" target="_top" aria-label="전화"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></a>') +
-        '</div>';
-    });
-    html += '</section>';
-  });
+  html += '<div class="save" style="margin-top:16px"><span style="flex:1;min-width:0"><b style="font-size:14px">담당자 전체 저장</b><br><span class="mute" style="font-size:12px">저장하면 카톡 친구로 바로 찾아져요</span></span><a href="#" data-vcf="all">' + mobile + '명 저장</a></div>';
   return html;
 }
 
@@ -1531,8 +1538,9 @@ function callSheet(id) {
       document.querySelectorAll('[data-res]').forEach(function (x) { x.disabled = true; });
       b.textContent = '저장 중…';
       call('apiLogTA', KEY, S.as, c.id, b.dataset.res, memo).then(function (home) {
-        S.data.home = home; if (S.data.cm) { S.data.cm.today++; S.data.cm.month++; S.data.cm.byTfa[S.as] = (S.data.cm.byTfa[S.as] || 0) + 1; if (b.dataset.res === '거절') S.data.cm.reject[S.as] = (S.data.cm.reject[S.as] || 0) + 1; }
+        S.data.home = home; if (S.data.cm) { S.data.cm.today++; S.data.cm.month++; S.data.cm.byTfa[S.as] = (S.data.cm.byTfa[S.as] || 0) + 1; }
         closeSheet(); render(); toast(c.name + ' 고객님 · ' + b.dataset.res + ' 기록했어요');
+        if (b.dataset.res === '거절' && home.rejCert && S.data.me.name === S.data.who && !S.cmView) setTimeout(function () { rejCertSheet(c.id); }, 400);
       }).catch(function (m) { toast(m); closeSheet(); });
     };
   });
@@ -1655,6 +1663,75 @@ function personSheet(p) {
   if (sb) sb.onclick = function () { log('문자'); go(smsUrl(c.phone, m.text)); };
 }
 
+/* 거절 콜 인증: 녹음 올리기 → AI 피드백 → 본인 확인 = 인증 */
+var RJ_ST = { '녹음 없음': ['c-gray', '녹음 올리기'], '분석 중': ['c-blue', '분석 중'], '분석 대기': ['c-blue', '분석 대기'], '피드백 도착': ['c-or', '피드백 확인'], '인증 완료': ['c-teal', '인증 완료 ✓'], '녹음 확인 필요': ['c-red', '다시 올리기'] };
+function rejCertSheet(focus) {
+  openSheet('<h4>거절 콜 인증</h4><div class="loading" style="padding:30px">불러오는 중…</div>');
+  call('apiRejCalls', KEY, S.as).then(function (r) { drawRejCert(r, focus); }).catch(function (m) { toast(m); closeSheet(); });
+}
+function rjRefresh() { call('apiBootstrap', KEY, S.as).then(function (d) { S.data = d; renderBehind(); }).catch(function () { }); }
+function drawRejCert(r, focus) {
+  if (r.boss) { openSheet('<h4>거절 콜 인증</h4><div class="note">지점장님은 녹음 없이 거절 콜이 바로 집계돼요.</div><button class="btn" style="width:100%;margin-top:12px" id="rcClose">닫기</button>'); document.getElementById('rcClose').onclick = closeSheet; return; }
+  var ok = r.list.filter(function (x) { return x.status === '인증 완료'; }).length, self = S.data.me.name === S.data.who;
+  var html = '<h4>거절 콜 인증 <span style="color:var(--g)">' + ok + ' / 5</span></h4>' +
+    '<div class="sub">통화 녹음을 올리면 AI가 분석해 피드백을 드려요 · <b>피드백을 읽고 \'확인했어요\'를 눌러야</b> 거절 콜 1회로 인증돼요 · 인증 5회면 콜 매니저 지원 대상</div>' +
+    (r.hasKey ? '' : '<div class="note" style="background:var(--warnbg);color:var(--warn)">AI 분석 연결 준비 중이에요 · 녹음은 지금 올려 두면 연결되는 대로 자동 분석돼요</div>');
+  if (!r.list.length) html += '<div class="empty">이번 달 직접 기록한 거절 콜이 아직 없어요<br><span class="mute" style="font-size:12px">전화 결과에서 \'거절\'을 누르면 여기에 생겨요</span></div>';
+  html += '<div class="list" style="margin-top:8px">' + r.list.map(function (x, i) {
+    var st = RJ_ST[x.status] || ['c-gray', x.status];
+    var act = x.status === '피드백 도착' || x.status === '인증 완료' ? 'data-rjfb="' + i + '"' : (x.status === '녹음 없음' || x.status === '녹음 확인 필요') ? 'data-rjup="' + i + '"' : '';
+    return '<button class="item" ' + act + (x.custId === focus ? ' style="outline:2px solid var(--g)"' : '') + '><span class="t"><span class="l1"><span class="chip ' + st[0] + '">' + esc(x.status) + '</span><span class="nm">' + esc(x.name) + '</span>' + (x.score ? '<span class="chip c-blue">' + x.score + '점</span>' : '') + '</span>' +
+      '<span class="l2">' + esc(x.date) + ' 거절 · ' + (act ? '<b style="color:var(--g)">' + st[1] + ' ›</b>' : st[1] + ' (잠시 후 다시 열어 주세요)') + '</span></span>' + (act ? CHEV : '') + '</button>';
+  }).join('') + '</div>' +
+    '<input type="file" id="rjFile" accept="audio/*,.m4a,.mp3,.wav,.aac" style="display:none">' +
+    '<div class="note" style="font-size:12px">갤럭시: 전화 앱 › 최근 기록 › 통화 › 녹음 파일 · 또는 내 파일 › 녹음 › Call 폴더의 m4a 파일</div>' +
+    '<button class="btn" style="width:100%;margin-top:10px" id="rcClose">닫기</button>';
+  openSheet(html);
+  document.getElementById('rcClose').onclick = function () { closeSheet(); rjRefresh(); };
+  var fi = document.getElementById('rjFile'), cur = null;
+  document.querySelectorAll('[data-rjup]').forEach(function (b) {
+    b.onclick = function () {
+      if (!self) { toast('녹음은 ' + S.data.who + ' 님 본인 앱에서 올려 주세요'); return; }
+      cur = r.list[Number(b.dataset.rjup)]; fi.value = ''; fi.click();
+    };
+  });
+  fi.onchange = function () {
+    var f = fi.files[0]; if (!f || !cur) return;
+    if (f.size > 15 * 1024 * 1024) { toast('녹음 파일이 너무 커요 (15MB까지)'); return; }
+    openSheet('<h4>' + esc(cur.name) + ' 고객님 녹음 분석 중</h4><div class="loading" style="padding:30px">🎙 녹음을 올리고 AI가 듣는 중이에요<br>30초~1분 정도 걸려요 · 화면을 닫지 말아 주세요</div>');
+    var rd = new FileReader();
+    rd.onload = function () {
+      var b64 = String(rd.result).split(',')[1];
+      call('apiRejUpload', KEY, S.as, cur.custId, cur.date, f.name, f.type, b64).then(function (r2) {
+        var it = r2.list.filter(function (x) { return x.custId === cur.custId && x.date === cur.date; })[0];
+        if (it && it.status === '피드백 도착') rejFbSheet(it, r2); else { drawRejCert(r2, cur.custId); toast(it && it.status === '녹음 확인 필요' ? '고객 통화 녹음이 아닌 것 같아요 · 다시 올려 주세요' : '녹음을 올렸어요 · 분석이 끝나면 피드백이 와요'); }
+      }).catch(function (m) { toast(m); drawRejCert(r, cur.custId); });
+    };
+    rd.readAsDataURL(f);
+  };
+  document.querySelectorAll('[data-rjfb]').forEach(function (b) { b.onclick = function () { rejFbSheet(r.list[Number(b.dataset.rjfb)], r); }; });
+}
+function rejFbSheet(x, r) {
+  var f = x.fb || {}, li = function (a) { return (a || []).map(function (t) { return '<div style="margin-top:4px">· ' + esc(t) + '</div>'; }).join(''); };
+  var done = x.status === '인증 완료', self = S.data.me.name === S.data.who;
+  var html = '<h4>' + esc(x.name) + ' 고객님 거절 콜 피드백</h4><div class="sub">' + esc(x.date) + (f.seconds ? ' · 약 ' + Math.round(f.seconds / 60 * 10) / 10 + '분 통화' : '') + (x.score ? ' · <b style="color:var(--g)">' + x.score + '점</b>' : '') + '</div>' +
+    '<div class="card" style="margin:12px 0 0;font-size:14px;line-height:1.6">' + esc(f.summary || '') + '</div>' +
+    (f.reason ? '<div class="lbl">거절 이유</div><div style="font-size:14px">' + esc(f.reason) + '</div>' : '') +
+    (f.good && f.good.length ? '<div class="lbl" style="color:var(--g)">👍 잘한 점</div><div style="font-size:14px">' + li(f.good) + '</div>' : '') +
+    (f.improve && f.improve.length ? '<div class="lbl" style="color:var(--warn)">🔧 고칠 점</div><div style="font-size:14px">' + li(f.improve) + '</div>' : '') +
+    (f.script ? '<div class="lbl">💬 다음엔 이렇게 말해 보세요</div><div class="card" style="margin:6px 0 0;background:var(--gl);font-size:14px;line-height:1.6">' + esc(f.script) + '</div>' : '') +
+    (f.recontact ? '<div class="lbl">📅 재접촉 제안</div><div style="font-size:14px">' + esc(f.recontact) + '</div>' : '') +
+    (done ? '<div class="note" style="background:var(--gl);color:var(--g);font-weight:800">✓ 인증 완료된 거절 콜이에요</div>' :
+      self ? '<button class="btn pri" style="width:100%;margin-top:16px" id="fbOk">피드백 확인했어요 · 인증하기</button>' : '<div class="note">피드백 확인은 ' + esc(S.data.who) + ' 님 본인 앱에서 할 수 있어요</div>') +
+    '<button class="btn" style="width:100%;margin-top:8px" id="fbBack">목록으로</button>';
+  openSheet(html);
+  document.getElementById('fbBack').onclick = function () { drawRejCert(r); };
+  var ok = document.getElementById('fbOk');
+  if (ok) ok.onclick = function () {
+    this.disabled = true; this.textContent = '인증 중…';
+    call('apiRejConfirm', KEY, S.as, x.row).then(function (r2) { drawRejCert(r2); toast('거절 콜 1회 인증됐어요'); rjRefresh(); }).catch(function (m) { toast(m); ok.disabled = false; });
+  };
+}
 function renderBehind() {
   var app = document.getElementById('app');
   app.innerHTML = S.tab === 'boss' ? bossHtml() : S.tab === 'home' ? homeHtml() : S.tab === 'ins' ? insHtml() : S.tab === 'cust' ? custHtml() : S.tab === 'perf' ? perfHtml() : soonHtml();
@@ -1796,6 +1873,8 @@ function bind() {
     };
   });
   document.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { S.insFilter = b.dataset.f; render(); }; });
+  document.querySelectorAll('[data-kind]').forEach(function (b) { b.onclick = function () { S.insKind = b.dataset.kind; renderBehind(); window.scrollTo(0, 0); }; });
+  document.querySelectorAll('[data-coopen]').forEach(function (b) { b.onclick = function () { var o = S.insOpen || (S.insOpen = {}); o[b.dataset.coopen] = !o[b.dataset.coopen]; renderBehind(); }; });
   document.querySelectorAll('[data-reply]').forEach(function (b) {
     b.onclick = function () {
       b.disabled = true;
@@ -1831,6 +1910,7 @@ function bind() {
     loadReject();
     renderBehind();
   };
+  var rce = document.getElementById('rjCert'); if (rce) rce.onclick = function () { rejCertSheet(); };
   var rjc = document.getElementById('rjClose');
   if (rjc) rjc.onclick = function () { S.rjOpen = false; renderBehind(); };
   var tr = document.getElementById('toRecent');
