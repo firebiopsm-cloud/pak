@@ -799,7 +799,6 @@ function drawPlan(r) {
   if (h && h.avg) html += '<div class="note" style="font-size:13px">💡 참고: 월평균 ' + n1(h.avg) + '만원 → 이번 달 권장 범위 <b>' + n1(h.avg) + ' ~ ' + n1(Math.round(h.avg * 1.3)) + '만원</b></div>';
   // 입력
   html += '<div class="lbl" style="margin-top:18px">④ ' + mm + '월 계획 입력</div>' +
-    '<div class="picks" style="margin:0">' + ['가동', '휴가'].map(function (x) { return '<button data-on="' + x + '"' + ((p.on || '가동') === x ? ' class="on"' : '') + '>' + x + '</button>'; }).join('') + '</div>' +
     '<div class="lbl">첫 가동 예정일</div><input class="fld" id="mp_start" placeholder="예: 12/10" value="' + esc(p.start || '') + '">' +
     '<div class="lbl">' + mm + '월 목표 (환산, 만원)</div><input class="fld" id="mp_goal" inputmode="decimal" placeholder="예: 120" value="' + esc(p.goal || '') + '">' +
     '<div class="lbl">목표 설정 이유</div><input class="fld" id="mp_why" placeholder="예: 지난달 평균보다 20% 올림" value="' + esc(p.why || '') + '">' +
@@ -809,8 +808,7 @@ function drawPlan(r) {
     '<div class="g2" style="margin-top:16px"><button class="btn" id="mpClose">닫기</button><button class="btn pri" id="mpSave">' + (r.plan ? '고쳐서 저장' : '저장하고 공유') + '</button></div>' +
     (r.plan ? '<div class="note">마지막 저장 ' + esc(r.plan.saved) + '</div>' : '');
   openSheet(html);
-  var on = p.on || '가동';
-  document.querySelectorAll('[data-on]').forEach(function (b) { b.onclick = function () { on = b.dataset.on; document.querySelectorAll('[data-on]').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
+  var on = '가동';
   document.getElementById('mpClose').onclick = closeSheet;
   document.getElementById('mpSave').onclick = function () {
     var v = { on: on }; ['start', 'goal', 'why', 'review', 'expect', 'plan'].forEach(function (k) { v[k] = document.getElementById('mp_' + k).value; });
