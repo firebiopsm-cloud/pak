@@ -323,7 +323,7 @@ function homeHtml() {
   var stat = '<div class="card"><div class="row" style="font-size:13px"><span class="mute">콜 매니저 지원 조건 · 이번 달 거절 콜</span>' +
     '<span class="' + (h.rejectMonth >= 5 ? '' : 'warn') + '" style="font-weight:800">' + h.rejectMonth + ' / 5회' + (h.rejectMonth >= 5 ? ' · 지원 가능' : ' · ' + (5 - h.rejectMonth) + '회 남음') + '</span></div></div>';
 
-  var html = head + viewSwitch() + sel + homeSearchHtml() + '<div class="acts2"><button class="btn pri" id="ctBtn">＋ 계약 등록</button><button class="btn" id="backBtn">' + (d.back ? '귀소 ' + esc(d.back.time) + ' ✓' : '귀소') + '</button></div>' + stat + quickHtml() + favHtml();
+  var html = head + viewSwitch() + sel + homeSearchHtml() + '<div class="acts2"><button class="btn pri" id="ctBtn">＋ 계약 등록</button><button class="btn" id="backBtn">' + (d.back ? '귀소 ' + esc(d.back.time) + ' ✓' : '귀소') + '</button></div>' + stat + quickHtml() + gaHtml() + favHtml();
   var calls = h.calls.slice();
   var nxt = calls.filter(function (c) { return c.phone; })[0];
   if (nxt) {
@@ -535,6 +535,19 @@ function navQuick() {
 function tmapQuick() {
   var nv = nextVisit(), addr = nv ? visitDest(nv) : '', label = nv ? nv.name + ' 고객' : '';
   return '<a href="' + (addr ? tmapLink(addr, label) : 'tmap://') + '"' + (addr ? ' data-nav="tmap" data-addr="' + esc(addr) + '" data-label="' + esc(label) + '"' : '') + ' target="' + EXT + '" rel="noopener"><span class="ico" style="background:#E5383B;color:#fff">T</span>T맵</a>';
+}
+/* 보장분석 접수 대상자: 내 드라이브 폴더 바로 열기 (지점장은 전체 보관·지점원 폴더도) */
+function gaHtml() {
+  var g = S.data && S.data.ga;
+  if (!g) return '';
+  var ic = function (bg, t) { return '<span class="ico" style="background:' + bg + ';color:#fff;font-size:15px">' + t + '</span>'; };
+  var l = [[g.res, ic('#0F6B5C', '📄'), '분석결과'], [g.up, ic('#2C7BE5', '⬆'), '업로드'], [g.root, ic('#E0A100', '📁'), '내 폴더']];
+  if (g.all) l.push([g.all, ic('#5B3A8C', '🗂'), '전체 보관']);
+  if (g.members) l.push([g.members, ic('#3E4A47', '👥'), '지점원 폴더']);
+  return '<div class="sec"><h2>보장분석 자료</h2><span class="mute" style="font-size:12px">구글 드라이브</span></div>' +
+    '<div class="quick" style="margin-top:8px">' + l.filter(function (x) { return x[0]; }).map(function (x) {
+      return '<a href="' + esc(x[0]) + '" target="' + EXT + '" rel="noopener">' + x[1] + x[2] + '</a>';
+    }).join('') + '</div>';
 }
 function quickHtml() {
   return '<div class="quick">' +
