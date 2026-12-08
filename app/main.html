@@ -263,6 +263,7 @@ function load() {
     if (document.getElementById('layer').innerHTML) renderBehind(); else render();
     staleBadge(false);
     try { localStorage.setItem(bootKey(), JSON.stringify(d)); } catch (e) { }
+    if (first) arriveCheck(true);
   }).catch(function (m) {
     staleBadge(false);
     if (!S.data) document.getElementById('app').innerHTML = '<div class="err">' + esc(m) + '</div>';
@@ -329,7 +330,7 @@ function homeHtml() {
   var stat = '<div class="card"><div class="row" style="font-size:13px"><span class="mute">콜 매니저 지원 조건 · 이번 달 거절 콜</span>' +
     '<span class="' + (h.rejectMonth >= 5 ? '' : 'warn') + '" style="font-weight:800">' + h.rejectMonth + ' / 5회' + (h.rejectMonth >= 5 ? ' · 지원 가능' : ' · ' + (5 - h.rejectMonth) + '회 남음') + '</span></div></div>';
 
-  var html = head + viewSwitch() + sel + homeSearchHtml() + '<div class="acts2"><button class="btn pri" id="ctBtn">＋ 계약 등록</button><button class="btn" id="backBtn">' + (d.back ? '귀소 ' + esc(d.back.time) + ' ✓' : '귀소') + '</button></div>' + stat + visitBanner(h, d.today) + goalCardHome(d) + (d.mplan === false ? '<button class="card" id="mpNudge" style="width:calc(100% - 40px);border:1.5px solid #B9D7CF;background:var(--gl);text-align:left;cursor:pointer"><div class="row" style="font-size:14px"><b style="color:var(--g)">📋 ' + Number(d.today.slice(5, 7)) + '월 계획을 세워 주세요</b><span style="font-size:12px;color:var(--g);font-weight:700">내 분석 보기 ›</span></div><div class="mute" style="font-size:12px;margin-top:4px">지난 실적·내 DB를 보고 가동 예정일과 이번 달 목표를 넣어요</div></button>' : '') + (d.wgoal === false ? '<button class="card" id="wgNudge" style="width:calc(100% - 40px);border:1.5px solid #E9C29F;background:var(--warnbg);text-align:left;cursor:pointer"><div class="row" style="font-size:14px"><b style="color:var(--warn)">🎯 이번 주 목표를 넣어 주세요</b><span style="font-size:12px;color:var(--warn);font-weight:700">넣기 ›</span></div><div class="mute" style="font-size:12px;margin-top:4px">AP·PT·청약 목표를 넣으면 주간 달성률이 지점 현황에 잡혀요</div></button>' : '') + quickHtml() + gaHtml() + favHtml();
+  var html = head + viewSwitch() + sel + homeSearchHtml() + '<div class="acts2"><button class="btn pri" id="ctBtn">＋ 계약 등록</button><button class="btn" id="backBtn">' + (d.back ? '귀소 ' + esc(d.back.time) + ' ✓' : '귀소') + '</button></div>' + stat + visitBanner(h, d.today) + arriveOptIn() + goalCardHome(d) + (d.mplan === false ? '<button class="card" id="mpNudge" style="width:calc(100% - 40px);border:1.5px solid #B9D7CF;background:var(--gl);text-align:left;cursor:pointer"><div class="row" style="font-size:14px"><b style="color:var(--g)">📋 ' + Number(d.today.slice(5, 7)) + '월 계획을 세워 주세요</b><span style="font-size:12px;color:var(--g);font-weight:700">내 분석 보기 ›</span></div><div class="mute" style="font-size:12px;margin-top:4px">지난 실적·내 DB를 보고 가동 예정일과 이번 달 목표를 넣어요</div></button>' : '') + (d.wgoal === false ? '<button class="card" id="wgNudge" style="width:calc(100% - 40px);border:1.5px solid #E9C29F;background:var(--warnbg);text-align:left;cursor:pointer"><div class="row" style="font-size:14px"><b style="color:var(--warn)">🎯 이번 주 목표를 넣어 주세요</b><span style="font-size:12px;color:var(--warn);font-weight:700">넣기 ›</span></div><div class="mute" style="font-size:12px;margin-top:4px">AP·PT·청약 목표를 넣으면 주간 달성률이 지점 현황에 잡혀요</div></button>' : '') + quickHtml() + gaHtml() + favHtml();
   var calls = h.calls.slice();
   var nxt = calls.filter(function (c) { return c.phone; })[0];
   if (nxt) {
@@ -1707,6 +1708,42 @@ function drawReport() {
   var cl = document.getElementById('rpClose'); if (cl) cl.onclick = closeSheet;
   var pr = document.getElementById('rpPrint'); if (pr) pr.onclick = function () { document.body.classList.add('printing'); window.print(); setTimeout(function () { document.body.classList.remove('printing'); }, 500); };
 }
+/* ---------- 사무실 도착 → 귀소 알림 ---------- */
+var OFFICE_LL = { lat: 37.5559, lng: 126.9731, r: 250 };
+function distM(a1, o1, a2, o2) {
+  var R = 6371000, t = Math.PI / 180, dA = (a2 - a1) * t, dO = (o2 - o1) * t;
+  var x = Math.sin(dA / 2) * Math.sin(dA / 2) + Math.cos(a1 * t) * Math.cos(a2 * t) * Math.sin(dO / 2) * Math.sin(dO / 2);
+  return Math.round(R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x)));
+}
+function arriveAsked(set) {
+  var k = 'arrive_' + KEY + '_' + (S.data ? S.data.today : '');
+  try { if (set) localStorage.setItem(k, '1'); return localStorage.getItem(k) === '1'; } catch (e) { return !!set; }
+}
+/* 앱을 열거나 다시 볼 때: 오후·귀소 전·사무실 250m 안이면 귀소 팝업 (위치 권한을 이미 허용한 경우만 조용히 확인) */
+function arriveCheck(onLoad) {
+  var d = S.data;
+  if (!d || d.back || d.me.role === '콜 매니저' || !navigator.geolocation) return;
+  if (onLoad && Q_.get('back') === '1') { backSheet('🏢 사무실 도착 · 아래 버튼으로 귀소를 등록해 주세요'); return; }
+  if (new Date().getHours() < 12 || arriveAsked()) return;
+  var go = function () {
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      if (distM(pos.coords.latitude, pos.coords.longitude, OFFICE_LL.lat, OFFICE_LL.lng) > OFFICE_LL.r || S.data.back) return;
+      arriveAsked(true);
+      if (navigator.vibrate) try { navigator.vibrate(200); } catch (e) { }
+      backSheet('🏢 사무실에 도착했어요 · 귀소를 눌러 오늘 하루를 마무리해 주세요');
+    }, function () { }, { maximumAge: 120000, timeout: 10000 });
+  };
+  try { navigator.permissions.query({ name: 'geolocation' }).then(function (p) { if (p.state === 'granted') go(); }).catch(function () { }); } catch (e) { }
+}
+document.addEventListener('visibilitychange', function () { if (!document.hidden) arriveCheck(false); });
+setInterval(function () { if (!document.hidden) arriveCheck(false); }, 5 * 60000);
+/* 홈: 아직 위치 권한을 안 준 사람에게 '도착 알림 켜기' 한 번 안내 */
+function arriveOptIn() {
+  var d = S.data;
+  if (!d || d.back || d.me.role === '콜 매니저' || !navigator.geolocation) return '';
+  try { if (localStorage.getItem('arriveOn_' + KEY) === '1') return ''; } catch (e) { }
+  return '<button class="card" id="arriveOn" style="width:calc(100% - 40px);text-align:left;border:1.5px dashed var(--line);cursor:pointer;display:flex;align-items:center;gap:12px"><span class="ico" style="width:36px;height:36px;border-radius:10px;background:var(--gl);font-size:18px">🏢</span><span style="flex:1"><b style="font-size:14px">사무실 도착하면 귀소 알림 받기</b><span class="mute" style="display:block;font-size:12px;margin-top:2px">한 번만 위치를 허용하면, 오후에 앱을 열 때 사무실 근처면 귀소 팝업이 떠요</span></span><span style="font-size:12px;font-weight:800;color:var(--g)">켜기 ›</span></button>';
+}
 /* 핸드폰: 오늘 할 일 전체는 팝업으로 */
 function todoSheet() {
   var l = S.todoItems || [], h = S.data.home;
@@ -1773,6 +1810,11 @@ function bind() {
   if (tr) tr.onclick = function () { var el = document.getElementById('recent'); if (el) el.scrollIntoView({ behavior: 'smooth' }); };
   document.querySelectorAll('[data-wk]').forEach(function (b) { b.onclick = function () { S.wkIdx = Number(b.dataset.wk); renderBehind(); }; });
   var mn = document.getElementById('mpNudge'); if (mn) mn.onclick = planSheet;
+  var ao = document.getElementById('arriveOn');
+  if (ao) ao.onclick = function () {
+    navigator.geolocation.getCurrentPosition(function () { try { localStorage.setItem('arriveOn_' + KEY, '1'); } catch (e) { } toast('도착 알림을 켰어요 · 오후에 사무실 근처에서 앱을 열면 귀소 팝업이 떠요'); renderBehind(); arriveCheck(false); },
+      function () { toast('위치 권한이 꺼져 있어요 · 휴대폰 설정에서 이 앱(브라우저) 위치를 허용해 주세요'); }, { timeout: 12000 });
+  };
   ['goalTile', 'goalEdit'].forEach(function (id) { var e = document.getElementById(id); if (e) e.onclick = function (ev) { ev.preventDefault(); planSheet(); }; });
   var wn = document.getElementById('wgNudge');
   if (wn) wn.onclick = function () { S.tab = 'perf'; S.perf = null; S.openWg = true; render(); };
