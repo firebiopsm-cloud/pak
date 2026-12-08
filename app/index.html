@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>서울중앙지점</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0F6B5C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="서울중앙지점">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="favicon.png">
+<style>
+:root{--g:#0F6B5C;--ink:#14201C;--mute:#5E6B67;--line:#E3E8E6;--bg:#F6F8F7}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:440px;margin:0 auto;min-height:100vh;padding:40px 20px 32px;display:flex;flex-direction:column}
+.ico{width:96px;height:96px;border-radius:22px;display:block;margin:0 auto;box-shadow:0 6px 20px rgba(15,107,92,.25)}
+h1{margin:18px 0 0;text-align:center;font-size:23px;line-height:1.35}
+.sub{margin:8px 0 0;text-align:center;color:var(--mute);font-size:14px;line-height:1.55}
+.card{margin-top:24px;background:#fff;border-radius:18px;padding:18px;border:1px solid var(--line)}
+.card h2{margin:0 0 4px;font-size:16px}
+.step{display:flex;gap:10px;margin-top:12px;font-size:15px;line-height:1.5}
+.step i{flex-shrink:0;width:26px;height:26px;border-radius:99px;background:var(--g);color:#fff;font-style:normal;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+.big{display:flex;align-items:center;justify-content:center;margin-top:22px;min-height:58px;border-radius:16px;background:var(--g);color:#fff;font-size:18px;font-weight:800;text-decoration:none;border:0;width:100%}
+.alt{display:flex;align-items:center;justify-content:center;margin-top:10px;min-height:50px;border-radius:14px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:15px;font-weight:700;text-decoration:none;width:100%}
+.note{margin-top:16px;font-size:12px;color:var(--mute);line-height:1.6;text-align:center}
+.arw{position:fixed;font-size:44px;line-height:1;color:var(--g);animation:bob 1s ease-in-out infinite alternate;pointer-events:none}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(8px)}}
+.err{margin-top:24px;background:#FFF4E5;border-radius:14px;padding:16px;font-size:14px;line-height:1.6}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap" id="root"></div>
+<script>
+(function () {
+  var APP = 'https://script.google.com/macros/s/AKfycbxv-DUCqKUk7ZLrGq6ake0MKQ6FbjawCCRfxfcnkDOwThDzsuaAm8nzBtPRn0dTICPe/exec';
+  var ua = navigator.userAgent;
+  var ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var android = /Android/i.test(ua);
+  var kakao = /KAKAOTALK/i.test(ua);
+  var inApp = /KAKAOTALK|NAVER\(|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp|BAND\//i.test(ua);
+  var crios = /CriOS/i.test(ua);
+  var standalone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+
+  // 개인 열쇠: 주소의 k → 없으면 이 기기에 저장된 값
+  var k = (new URLSearchParams(location.search).get('k') || '').trim();
+  if (!/^[A-Za-z0-9]{8,64}$/.test(k)) k = '';
+  try { if (k) localStorage.setItem('k', k); else k = localStorage.getItem('k') || ''; } catch (e) { }
+  var root = document.getElementById('root');
+  var appUrl = APP + '?k=' + encodeURIComponent(k);
+  var here = location.origin + location.pathname + '?k=' + encodeURIComponent(k);
+
+  if (!k) {
+    root.innerHTML = '<img class="ico" src="icon-192.png" alt=""><h1>서울중앙지점</h1><div class="err">개인 링크로 들어와 주세요.<br>지점장님께 받은 카톡 링크를 다시 눌러 주세요.</div>';
+    return;
+  }
+  // 홈 화면 아이콘으로 열면 바로 앱으로
+  if (standalone) { location.replace(appUrl); return; }
+
+  var head = '<img class="ico" src="icon-192.png" alt="">';
+  if (inApp) {
+    var main, alt = '';
+    var bare = here.replace(/^https:\/\//, '');
+    if (android) {
+      main = '<a class="big" href="intent://' + bare + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(here) + ';end">Chrome으로 열기</a>';
+      if (kakao) alt = '<a class="alt" href="kakaotalk://web/openExternal?url=' + encodeURIComponent(here) + '">기본 브라우저로 열기</a>';
+    } else if (ios) {
+      main = kakao ? '<a class="big" href="kakaotalk://web/openExternal?url=' + encodeURIComponent(here) + '">Safari로 열기</a>'
+        : '<a class="big" href="x-safari-' + here + '">Safari로 열기</a>';
+      alt = '<a class="alt" href="googlechromes://' + bare + '">Chrome으로 열기 (Chrome 있는 분)</a>';
+    } else {
+      main = '<a class="big" href="' + appUrl + '">앱 열기</a>';
+    }
+    root.innerHTML = head + '<h1>' + (android ? 'Chrome' : ios ? 'Safari' : '브라우저') + '에서 열어 주세요</h1>' +
+      '<p class="sub">카카오톡 안에서는 홈 화면에 아이콘을 만들 수 없어요.<br>아래 버튼을 누르면 바로 넘어가요.</p>' + main + alt +
+      '<a class="alt" style="border:0;background:none;color:var(--mute);font-weight:400;font-size:13px;text-decoration:underline" href="' + appUrl + '">그냥 카톡 안에서 볼게요</a>';
+    return;
+  }
+
+  var safari = ios && !crios;
+  var steps = safari ? ['아래쪽 <b>공유 버튼</b>(□↑)을 누르세요<br><span style="color:var(--mute);font-size:13px">안 보이면 오른쪽 아래 <b>···</b> → <b>공유</b></span>', '목록을 올려 <b>홈 화면에 추가</b>를 누르세요', '오른쪽 위 <b>추가</b>를 누르면 끝']
+    : ios ? ['주소창 오른쪽 <b>공유 버튼</b>(□↑)을 누르세요', '<b>홈 화면에 추가</b>를 누르세요', '<b>추가</b>를 누르면 끝']
+    : ['오른쪽 위 <b>⋮</b> 를 누르세요', '<b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 누르세요', '<b>설치</b>(추가)를 누르면 끝'];
+  root.innerHTML = head + '<h1>홈 화면에 앱을 만들어 주세요</h1>' +
+    '<p class="sub">한 번만 하면 다음부터는<br>홈 화면의 <b>서울중앙지점</b> 아이콘으로 바로 열려요.</p>' +
+    '<div class="card"><h2>' + (safari ? 'iPhone · Safari' : ios ? 'iPhone · Chrome' : 'Android · Chrome') + '</h2>' +
+    steps.map(function (s, i) { return '<div class="step"><i>' + (i + 1) + '</i><span>' + s + '</span></div>'; }).join('') + '</div>' +
+    (ios ? '<p class="note">아이콘으로 처음 열 때 구글 로그인이 한 번 더 나올 수 있어요. 본인 계정으로 로그인해 주세요.</p>' : '') +
+    '<a class="alt" href="' + appUrl + '">지금은 그냥 앱 열기</a>' +
+    '<p class="note">이 링크는 본인만 쓰는 열쇠예요. 다른 사람에게 보내지 마세요.</p>' +
+    '<span class="arw" style="' + (safari ? 'bottom:10px;left:50%;margin-left:-18px">⬇' : 'top:4px;right:12px">⬆') + '</span>';
+
+  // 안드로이드 크롬: '앱 설치' 창을 바로 띄울 수 있으면 버튼으로
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    var b = document.createElement('button'); b.className = 'big'; b.textContent = '홈 화면에 설치하기';
+    b.onclick = function () { e.prompt(); };
+    var card = document.querySelector('.card'); card.parentNode.insertBefore(b, card);
+  });
+})();
+</script>
+</body>
+</html>
