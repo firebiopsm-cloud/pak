@@ -34,6 +34,12 @@ a{color:var(--g)}
 .mute{color:var(--mute)}
 .warn{color:var(--warn);font-weight:700}
 .quick{margin:12px 20px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.board{margin:10px 20px 0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.board button{position:relative;display:flex;align-items:center;gap:10px;min-height:60px;padding:10px 12px;background:#fff;border:0;border-radius:14px;font:inherit;text-align:left;cursor:pointer}
+.board .bi{flex:none;width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.board b{display:block;font-size:14px}
+.board small{display:block;font-size:11px;color:var(--mute);margin-top:1px}
+.board .badge{position:absolute;top:6px;right:8px;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#E5383B;color:#fff;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center}
 .quick a{min-height:58px;background:#fff;border-radius:14px;text-decoration:none;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:700}
 .ico{width:28px;height:28px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800}
 .sec{margin:16px 20px 0;display:flex;justify-content:space-between;align-items:center}
@@ -282,6 +288,7 @@ function load() {
     staleBadge(false);
     try { localStorage.setItem(bootKey(), JSON.stringify(d)); } catch (e) { }
     if (first) arriveCheck(true);
+    if (first) setTimeout(ntCheck, 900);
   }).catch(function (m) {
     staleBadge(false);
     if (!S.data) document.getElementById('app').innerHTML = '<div class="err">' + esc(m) + '</div>';
@@ -364,7 +371,7 @@ function homeHtml() {
   if (d.mplan === false) nud.push('<button id="mpNudge" style="border:1.5px solid #B9D7CF;background:var(--gl);color:var(--g)"><b>📋 ' + mm + '월 계획 세우기</b><span>내 분석 보고 목표 넣기 ›</span></button>');
   if (d.wgoal === false) nud.push('<button id="wgNudge" style="border:1.5px solid #E9C29F;background:var(--warnbg);color:var(--warn)"><b>🎯 이번 주 목표</b><span>AP·PT·청약 목표 넣기 ›</span></button>');
   // 배치: ① 지금 할 일(검색·버튼·오늘 방문·다음 전화·오늘 할 일) → ② 이번 주/달 설정 → ③ 도구 → ④ 참고 정보
-  var html = head + viewSwitch() + sel + homeSearchHtml() + acts + rejectHtml(false) + quickHtml() + gaHtml() + visitBanner(h, d.today) + (nud.length ? '<div class="nudge2">' + nud.join('') + '</div>' : '') + (statUp ? stat : '');
+  var html = head + viewSwitch() + sel + homeSearchHtml() + acts + rejectHtml(false) + quickHtml() + boardHtml() + gaHtml() + visitBanner(h, d.today) + (nud.length ? '<div class="nudge2">' + nud.join('') + '</div>' : '') + (statUp ? stat : '');
   var tail = goalCardHome(d) + (statUp ? '' : stat) + arriveOptIn();
   var calls = h.calls.slice();
   var nxt = calls.filter(function (c) { return c.phone; })[0];
@@ -1768,6 +1775,111 @@ function rejFbSheet(x, r) {
     call('apiRejConfirm', KEY, S.as, x.row).then(function (r2) { drawRejCert(r2); toast('거절 콜 1회 인증됐어요'); rjRefresh(); }).catch(function (m) { toast(m); ok.disabled = false; });
   };
 }
+/* ---------- 공지사항 · 월간 시책·상품 ---------- */
+function boardHtml() {
+  var nt = S.data && S.data.nt;
+  if (!nt) return '';
+  var un = nt.unread.length, mm = Number(S.data.today.slice(5, 7));
+  return '<div class="board"><button id="bdNt"><span class="bi" style="background:#FDECEC">📢</span><span style="min-width:0"><b>공지사항</b><small>' + (nt.boss ? '쓰기 · 읽음 확인' : un ? '안 읽은 공지 ' + un + '건' : '모두 읽었어요') + '</small></span>' + (un ? '<span class="badge">' + un + '</span>' : '') + '</button>' +
+    '<button id="bdPr"><span class="bi" style="background:#E8F0FB">📑</span><span style="min-width:0"><b>' + mm + '월 시책·상품</b><small>원수사 시책 · 상품 정리</small></span></button></div>';
+}
+/* 앱을 열 때: 어제까지 올라온 공지를 안 읽었으면 바로 알림 */
+function ntCheck() {
+  var nt = S.data && S.data.nt;
+  if (!nt || nt.boss || S.ntChecked) return;
+  var old = nt.unread.filter(function (n) { return n.date < S.data.today; });
+  if (!old.length) return;
+  if (document.querySelector('#layer .sheet')) { setTimeout(ntCheck, 3000); return; }
+  S.ntChecked = true;
+  try { navigator.vibrate && navigator.vibrate(150); } catch (e) { }
+  openSheet('<h4>📢 아직 안 읽은 공지가 ' + old.length + '건 있어요</h4><div class="sub">지난 공지를 확인해 주세요 · 읽으면 지점장님께 읽음으로 표시돼요</div>' +
+    '<div class="list" style="margin-top:10px">' + old.map(function (n) { return '<button class="item" data-ntgo="' + esc(n.id) + '"><span class="t"><span class="l1"><span class="chip c-red">안 읽음</span><span class="nm">' + esc(n.title) + '</span></span><span class="l2">' + esc(n.date) + '</span></span>' + CHEV + '</button>'; }).join('') + '</div>' +
+    '<button class="btn" style="width:100%;margin-top:12px" id="ntLater">나중에 볼게요</button>');
+  document.getElementById('ntLater').onclick = closeSheet;
+  document.querySelectorAll('[data-ntgo]').forEach(function (b) { b.onclick = function () { ntSheet(b.dataset.ntgo); }; });
+}
+function ntSheet(openId) {
+  openSheet('<h4>공지사항</h4><div class="loading" style="padding:30px">불러오는 중…</div>');
+  call('apiNotices', KEY).then(function (r) { S.ntList = r; if (openId) ntDetail(openId); else drawNt(r); }).catch(function (m) { toast(m); closeSheet(); });
+}
+function ntSync(r) {
+  if (!S.data || !S.data.nt || S.data.nt.boss) return;
+  S.data.nt.unread = r.list.filter(function (n) { return !n.read; }).map(function (n) { return { id: n.id, title: n.title, date: n.date }; });
+}
+function drawNt(r) {
+  var html = '<h4>📢 공지사항</h4><div class="sub">' + (r.boss ? '지점원 ' + r.total + '명 · 누가 안 읽었는지 바로 보여요' : '안 읽은 공지는 다음 날 앱을 열 때 다시 알려 드려요') + '</div>' +
+    (r.boss ? '<button class="btn pri" style="width:100%;margin-top:12px" id="ntNew">＋ 새 공지 쓰기</button>' : '');
+  html += r.list.length ? '<div class="list" style="margin-top:10px">' + r.list.map(function (n) {
+    var chip = r.boss ? '<span class="chip ' + (n.readN >= r.total ? 'c-teal' : 'c-or') + '">읽음 ' + n.readN + '/' + r.total + '</span>' : '<span class="chip ' + (n.read ? 'c-gray' : 'c-red') + '">' + (n.read ? '읽음' : '안 읽음') + '</span>';
+    return '<button class="item" data-ntopen="' + esc(n.id) + '"><span class="t"><span class="l1">' + chip + '<span class="nm">' + esc(n.title) + '</span></span><span class="l2">' + esc(n.at) + (n.att ? ' · 📎 첨부' : '') + '</span></span>' + CHEV + '</button>';
+  }).join('') + '</div>' : '<div class="empty">아직 공지가 없어요' + (r.boss ? '<br><span class="mute" style="font-size:12px">드라이브 지점관리 › 공지사항 폴더에 파일을 넣어도 공지로 떠요</span>' : '') + '</div>';
+  html += '<button class="btn" style="width:100%;margin-top:12px" id="ntClose">닫기</button>';
+  openSheet(html);
+  document.getElementById('ntClose').onclick = function () { closeSheet(); renderBehind(); };
+  var nw = document.getElementById('ntNew'); if (nw) nw.onclick = ntWrite;
+  document.querySelectorAll('[data-ntopen]').forEach(function (b) { b.onclick = function () { ntDetail(b.dataset.ntopen); }; });
+}
+function ntDetail(id) {
+  var r = S.ntList, n = r && r.list.filter(function (x) { return x.id === id; })[0];
+  if (!n) { drawNt(r); return; }
+  var html = '<h4>' + esc(n.title) + '</h4><div class="sub">' + esc(n.at) + ' · ' + esc(n.by) + '</div>' +
+    (n.body ? '<div class="card" style="margin:12px 0 0;font-size:15px;line-height:1.7;white-space:pre-wrap">' + esc(n.body) + '</div>' : '') +
+    (n.att ? '<a class="btn" style="width:100%;margin-top:10px" href="' + esc(n.att) + '" target="' + EXT + '" rel="noopener">📎 첨부 열기</a>' : '');
+  if (r.boss) html += '<div class="lbl">읽음 ' + n.readN + ' / ' + r.total + '</div>' + (n.unread.length ? '<div class="note" style="margin-top:4px">안 읽은 사람: <b>' + n.unread.map(esc).join(', ') + '</b></div>' : '<div class="note" style="margin-top:4px;color:var(--g);font-weight:800">모두 읽었어요 ✓</div>');
+  else html += '<div class="note" style="margin-top:12px;background:var(--gl);color:var(--g);font-weight:800">✓ 읽음으로 표시했어요</div>';
+  html += '<button class="btn" style="width:100%;margin-top:12px" id="ntBack">목록으로</button>';
+  openSheet(html);
+  document.getElementById('ntBack').onclick = function () { drawNt(S.ntList); };
+  if (!r.boss && !n.read) call('apiNoticeRead', KEY, id).then(function (r2) { S.ntList = r2; ntSync(r2); renderBehind(); }).catch(function () { });
+}
+function fileB64(f, cb) { var rd = new FileReader(); rd.onload = function () { cb(String(rd.result).split(',')[1]); }; rd.readAsDataURL(f); }
+function ntWrite() {
+  openSheet('<h4>새 공지 쓰기</h4><div class="lbl">제목</div><input class="fld" id="ntT" placeholder="예: 12월 시상 기준 안내">' +
+    '<div class="lbl">내용</div><textarea id="ntB" style="min-height:140px" placeholder="지점원에게 알릴 내용"></textarea>' +
+    '<div class="lbl">첨부 (선택 · 사진·PDF)</div><input type="file" id="ntF" class="fld" accept="image/*,application/pdf">' +
+    '<div class="g2" style="margin-top:14px"><button class="btn" id="ntWb">취소</button><button class="btn pri" id="ntWs">올리기</button></div>');
+  document.getElementById('ntWb').onclick = function () { drawNt(S.ntList); };
+  document.getElementById('ntWs').onclick = function () {
+    var t = document.getElementById('ntT').value.trim(), b = document.getElementById('ntB').value, f = document.getElementById('ntF').files[0], btn = this;
+    if (!t) { toast('제목을 넣어 주세요'); return; }
+    btn.disabled = true; btn.textContent = '올리는 중…';
+    var go = function (b64) { call('apiNoticePost', KEY, t, b, f ? f.name : '', f ? f.type : '', b64 || '').then(function (r) { S.ntList = r; drawNt(r); toast('공지를 올렸어요 · 지점원 앱에 바로 떠요'); }).catch(function (m) { toast(m); btn.disabled = false; btn.textContent = '올리기'; }); };
+    if (f) fileB64(f, go); else go('');
+  };
+}
+function prSheet() {
+  openSheet('<h4>시책·상품 정리</h4><div class="loading" style="padding:30px">불러오는 중…</div>');
+  call('apiPromos', KEY).then(drawPr).catch(function (m) { toast(m); closeSheet(); });
+}
+function drawPr(r) {
+  S.prOpen = S.prOpen || {}; if (S.prOpen[r.month] === undefined) S.prOpen[r.month] = true;
+  var mlabel = function (m) { return /^\d{4}-\d{2}$/.test(m) ? Number(m.slice(5)) + '월' + (m.slice(0, 4) !== r.month.slice(0, 4) ? ' (' + m.slice(0, 4) + ')' : '') : m; };
+  var ico = function (mi) { return /pdf/.test(mi) ? '📕' : /image/.test(mi) ? '🖼' : /sheet|excel/.test(mi) ? '📊' : /presentation|powerpoint/.test(mi) ? '📙' : '📄'; };
+  var html = '<h4>📑 월간 시책·상품 정리</h4><div class="sub">원수사별 이달 시책과 주력 상품 자료예요</div>' +
+    (r.boss ? '<button class="btn pri" style="width:100%;margin-top:12px" id="prUp">＋ ' + Number(r.month.slice(5)) + '월 자료 올리기</button><input type="file" id="prF" multiple style="display:none">' : '');
+  if (!r.months.some(function (m) { return m.month === r.month; })) html += '<div class="note">' + Number(r.month.slice(5)) + '월 자료가 아직 없어요' + (r.boss ? ' · 위 버튼이나 드라이브 지점관리 › 월간 시책·상품 정리 › ' + r.month + ' 폴더에 넣으면 떠요' : '') + '</div>';
+  r.months.forEach(function (m) {
+    var on = !!S.prOpen[m.month];
+    html += '<section class="co coacc' + (on ? ' on' : '') + '" style="margin:10px 0 0"><button class="cohead" data-prm="' + esc(m.month) + '"><span style="flex:1"><b>' + esc(mlabel(m.month)) + '</b><span class="mute" style="font-size:12px;margin-left:6px">' + m.files.length + '개</span></span><span class="cochev">' + (on ? '접기 ▴' : '▾') + '</span></button>' +
+      (on ? m.files.map(function (f) { return '<a class="person" style="text-decoration:none;color:inherit" href="' + esc(f.url) + '" target="' + EXT + '" rel="noopener"><span style="font-size:20px">' + ico(f.mime) + '</span><span class="t" style="flex:1;min-width:0"><b style="display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(f.name) + '</b><span class="mute" style="font-size:12px">' + esc(f.date) + '</span></span>' + CHEV + '</a>'; }).join('') : '') + '</section>';
+  });
+  html += '<button class="btn" style="width:100%;margin-top:12px" id="prClose">닫기</button>';
+  openSheet(html);
+  document.getElementById('prClose').onclick = closeSheet;
+  document.querySelectorAll('[data-prm]').forEach(function (b) { b.onclick = function () { S.prOpen[b.dataset.prm] = !S.prOpen[b.dataset.prm]; drawPr(r); }; });
+  var up = document.getElementById('prUp'), fi = document.getElementById('prF');
+  if (up) up.onclick = function () { fi.value = ''; fi.click(); };
+  if (fi) fi.onchange = function () {
+    var fs = Array.prototype.slice.call(fi.files); if (!fs.length) return;
+    up.disabled = true; var n = 0, last = r;
+    var next = function () {
+      if (n >= fs.length) { drawPr(last); toast(fs.length + '개 올렸어요'); return; }
+      var f = fs[n++]; up.textContent = '올리는 중… ' + n + '/' + fs.length;
+      fileB64(f, function (b64) { call('apiPromoUpload', KEY, r.month, f.name, f.type, b64).then(function (r2) { last = r2; next(); }).catch(function (m) { toast(m); drawPr(last); }); });
+    };
+    next();
+  };
+}
 function renderBehind() {
   var app = document.getElementById('app');
   app.innerHTML = S.tab === 'boss' ? bossHtml() : S.tab === 'home' ? homeHtml() : S.tab === 'ins' ? insHtml() : S.tab === 'cust' ? custHtml() : S.tab === 'perf' ? perfHtml() : soonHtml();
@@ -1946,6 +2058,8 @@ function bind() {
     loadReject();
     renderBehind();
   };
+  var bn = document.getElementById('bdNt'); if (bn) bn.onclick = function () { ntSheet(); };
+  var bp = document.getElementById('bdPr'); if (bp) bp.onclick = function () { prSheet(); };
   document.querySelectorAll('[data-navpick]').forEach(function (b) { b.onclick = function (e) { e.preventDefault(); navPickSheet(b.dataset.navpick); }; });
   var rce = document.getElementById('rjCert'); if (rce) rce.onclick = function () { rejCertSheet(); };
   var rjc = document.getElementById('rjClose');
