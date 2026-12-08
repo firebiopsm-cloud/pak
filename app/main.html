@@ -246,9 +246,11 @@ function staleBadge(on) {
 
 function render() {
   document.getElementById('nav').classList.remove('hide');
-  var boss = S.data.me.role === '지점장';
+  var boss = S.data.me.role === '지점장', cmUser = S.data.me.role === '콜 매니저';
+  if (cmUser && S.tab === 'ins') S.tab = 'home';
   document.getElementById('bossTab').classList.toggle('hide', !boss);
-  document.querySelector('nav .in').style.gridTemplateColumns = 'repeat(' + (boss ? 4 : 3) + ',minmax(0,1fr))';
+  document.querySelector('nav [data-tab="ins"]').classList.toggle('hide', cmUser);
+  document.querySelector('nav .in').style.gridTemplateColumns = 'repeat(' + (2 + (boss ? 1 : 0) + (cmUser ? 0 : 1)) + ',minmax(0,1fr))';
   document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === S.tab); });
   var app = document.getElementById('app');
   if (S.tab === 'boss') { app.innerHTML = bossHtml(); if (!S.boss) loadBoss(); }
@@ -426,7 +428,7 @@ function loadReject() {
 /* 홈 · 고객 조회: 이름이나 번호 뒤 4자리 → 누르면 계약 내용 */
 function grpChip(r) {
   var g = r.grp || r.kind;
-  return '<span class="chip ' + (g === '이관 고객' ? 'c-or' : g === '가망고객' ? 'c-pur' : 'c-teal') + '">' + esc(g) + '</span>';
+  return '<span class="chip ' + (g === '이관 고객' ? 'c-or' : g === '기계약자' ? 'c-blue' : g === '가망고객' ? 'c-pur' : 'c-teal') + '">' + esc(g) + '</span>';
 }
 function homeSearchHtml() {
   var html = '<div class="search" style="margin-top:12px"><input id="hq" type="search" placeholder="고객 조회 · 이름 또는 번호 뒤 4자리" value="' + esc(S.hq || '') + '"></div>';
@@ -553,7 +555,7 @@ function cmHtml() {
   var d = S.data, h = d.home, cm = d.cm || { support: [], today: 0, month: 0, byTfa: {}, reject: {} }, me = d.me;
   var dt = new Date(d.today + 'T00:00:00');
   var wk = ['일', '월', '화', '수', '목', '금', '토'][dt.getDay()];
-  var html = '<div class="top"><div><small>' + (dt.getMonth() + 1) + '월 ' + dt.getDate() + '일 ' + wk + '요일 · 이번 달 ' + cm.month + '건</small><h1>' + esc(me.name) + '님, 오늘 TA</h1></div><span class="pill">오늘 기록 ' + cm.today + '건</span></div>';
+  var html = '<div class="top"><div><small>' + (dt.getMonth() + 1) + '월 ' + dt.getDate() + '일 ' + wk + '요일 · 이번 달 ' + cm.month + '건</small><h1>' + esc(me.name) + '님, 오늘 TA</h1></div><button class="pill" style="border:0" id="toRecent">오늘 기록 ' + cm.today + '건 ›</button></div>';
   var names = me.tfas.slice().sort(function (a, b) {
     var sa = cm.support.indexOf(a) >= 0 ? 0 : 1, sb = cm.support.indexOf(b) >= 0 ? 0 : 1;
     return sa - sb || (cm.reject[b] || 0) - (cm.reject[a] || 0);
@@ -564,7 +566,7 @@ function cmHtml() {
     return '<button data-cm="' + esc(n) + '"' + (n === d.who ? ' class="on"' : (sup ? ' class="star"' : '')) + '>' + (sup ? '★ ' : '') + esc(n) + (cnt ? ' ' + cnt : '') + '</button>';
   }).join('') + '</div>';
   if (!h) {
-    return html + '<div class="empty" style="margin-top:14px">위에서 TFA를 고르면 그 TFA의 TA 대상이 나와요' + (cm.support.length ? '' : '<br>설정 탭 \'콜 매니저 지원\' 칸에 표시한 TFA는 ★로 맨 앞에 떠요') + '</div>';
+    return html + recentHtml(cm) + '<div class="empty" style="margin-top:14px">위에서 TFA를 고르면 그 TFA의 TA 대상이 나와요' + (cm.support.length ? '' : '<br>설정 탭 \'콜 매니저 지원\' 칸에 표시한 TFA는 ★로 맨 앞에 떠요') + '</div>';
   }
   var calls = h.calls, nxt = calls.filter(function (c) { return c.phone; })[0];
   var rj = cm.reject[d.who] || 0;
@@ -577,7 +579,7 @@ function cmHtml() {
   }
   html += rejectHtml();
   html += '<div class="sec"><h2>' + esc(d.who) + ' TA 대상</h2><span class="mute" style="font-size:12px">' + h.callTotal + '명' + (h.callTotal > calls.length ? ' 중 ' + calls.length + '명' : '') + '</span></div>';
-  if (!calls.length) return html + '<div class="empty">오늘 전화할 TA 대상이 없어요</div>';
+  if (!calls.length) return html + '<div class="empty">오늘 전화할 TA 대상이 없어요</div>' + recentHtml(cm);
   html += '<div class="list">' + calls.map(function (c) {
     if (nxt && c.id === nxt.id) return '';
     var cls = c.status.indexOf('부재') > 0 ? 'c-gray' : c.status.indexOf('거절') > 0 ? 'c-or' : 'c-teal';
@@ -585,7 +587,46 @@ function cmHtml() {
       '<span class="l2">' + esc([c.month, c.recruiter, c.co, c.prem ? won(c.prem) : ''].filter(Boolean).join(' · ')) + '</span></span>' + CHEV + '</button>';
   }).join('') + '</div>';
   if (h.callTotal > calls.length) html += '<div class="note" style="margin:10px 20px 0">위 ' + calls.length + '명을 마치면 다음 고객이 이어서 떠요.</div>';
-  return html;
+  return html + recentHtml(cm);
+}
+/* 콜 매니저: 오늘 내 기록 · 잘못 누른 것 고치기 */
+function recentHtml(cm) {
+  var l = cm.recent || [];
+  var html = '<div class="sec" id="recent"><h2>오늘 내 기록</h2><span class="mute" style="font-size:12px">잘못 눌렀으면 눌러서 고치기</span></div>';
+  if (!l.length) return html + '<div class="empty">오늘 남긴 기록이 없어요</div>';
+  return html + '<div class="list">' + l.map(function (r, i) {
+    var cls = r.res === 'AP확보' ? 'c-blue' : r.res === '거절' ? 'c-or' : r.res === '부재' ? 'c-gray' : 'c-teal';
+    return '<button class="item" data-fix="' + i + '"><span class="t"><span class="l1"><span class="chip ' + cls + '">' + esc(r.res) + '</span><span class="nm">' + esc(r.name) + ' 고객님</span></span>' +
+      '<span class="l2">' + esc(['담당 ' + r.who, r.memo].filter(Boolean).join(' · ')) + '</span></span>' + CHEV + '</button>';
+  }).join('') + '</div>';
+}
+function fixSheet(r) {
+  var opts = ['부재', 'AP확보', '재컨택', '거절', '번호상이', '보류'].filter(function (x) { return x !== r.res; });
+  var html = '<span class="chip c-gray">기록 고치기</span><h4 style="margin-top:6px">' + esc(r.name) + ' 고객님 · 지금 ' + esc(r.res) + '</h4>' +
+    '<div class="sub">담당 ' + esc(r.who) + ' TFA' + (r.res === 'AP확보' ? ' · 바꾸거나 지우면 잡아 둔 캘린더 일정도 같이 지워져요' : '') + '</div>' +
+    '<div class="lbl">이 결과로 바꾸기</div><div class="g3">' + opts.map(function (x) {
+      return '<button class="btn" data-fixres="' + x + '">' + ({ 'AP확보': 'AP 확보' }[x] || x) + '</button>';
+    }).join('') + '</div>' +
+    '<button class="btn" style="width:100%;margin-top:10px;color:var(--warn)" id="fixDel">기록 지우기 (통화 안 한 걸로)</button>' +
+    '<button class="btn" style="width:100%;margin-top:10px;border-style:dashed;color:var(--mute)" id="closeBtn">닫기</button>';
+  openSheet(html);
+  document.getElementById('closeBtn').onclick = closeSheet;
+  var run = function (btn, res) {
+    document.querySelectorAll('[data-fixres],#fixDel').forEach(function (x) { x.disabled = true; });
+    btn.textContent = '고치는 중…';
+    call('apiFixTA', KEY, r.row, r.id, res).then(function (info) {
+      var calNote = info.cal > 0 ? ' · 캘린더 일정도 지웠어요' : info.cal < 0 ? ' · 캘린더 일정은 직접 지워 주세요' : '';
+      if (res === 'AP확보') {
+        S.as = r.who; S.data.who = r.who; toast('AP 일정을 입력해 주세요' + calNote);
+        S.apBackFn = function () { closeSheet(); load(); };
+        apSheet({ id: r.id, name: r.name, addr: '' }, r.res === 'AP확보' ? '' : r.memo); return;
+      }
+      closeSheet(); toast(r.name + ' 고객님 · ' + (res ? res + '(으)로 고쳤어요' : '기록을 지웠어요') + calNote);
+      load();
+    }).catch(function (m) { toast(m); closeSheet(); load(); });
+  };
+  document.querySelectorAll('[data-fixres]').forEach(function (b) { b.onclick = function () { run(b, b.dataset.fixres); }; });
+  document.getElementById('fixDel').onclick = function () { run(this, ''); };
 }
 
 /* ---------- 홈 화면에 추가 ---------- */
@@ -685,7 +726,7 @@ function apSheet(c, memo0) {
       '<div class="sub">담당 ' + esc(who) + ' TFA 캘린더에 등록돼요 · 보유 계약도 일정에 같이 들어가요</div>' +
       (c.prod ? '<div class="card" style="margin:10px 0 0;background:var(--bg);font-size:13px"><b>보유 계약</b> · ' + esc(c.co) + '<br>' + esc(c.prod) + (c.prem ? ' · 월 ' + won(c.prem) : '') + '</div>' : '') +
       '<div class="g2" style="margin-top:12px"><input class="fld" id="apDate" type="date" value="' + esc(a.date) + '"><input class="fld" id="apTime" type="time" step="600" value="' + esc(a.time) + '"></div>' +
-      '<div class="lbl">장소</div><input class="fld" id="apPlace" placeholder="방문 장소" value="' + esc(a.place) + '">' +
+      '<div class="lbl">장소</div><input class="fld" id="apPlace" placeholder="비워 두면 고객 주소로 등록돼요" value="' + esc(a.place) + '">' +
       '<div class="lbl">고객 요청사항</div><div class="picks">' + ['전체 가입내역 리포트', '보장분석', '청구 상담'].map(function (x) {
         return '<button data-need="' + esc(x) + '"' + (a.needs.indexOf(x) >= 0 ? ' class="on"' : '') + '>' + esc(x) + '</button>';
       }).join('') + '</div>' +
@@ -1155,6 +1196,7 @@ function callSheet(id) {
     (apMode ? ['PT완료', '재방문', '청약', 'AP취소'] : ['부재', 'AP확보', '재컨택', '거절', '번호상이', '보류']).map(function (r) {
       return '<button class="btn' + (r === '청약' ? ' pri' : '') + '" data-res="' + r + '">' + ({ 'AP확보': 'AP 확보', 'PT완료': 'PT 완료', 'AP취소': 'AP 취소' }[r] || r) + '</button>';
     }).join('') + '</div>' +
+    (apMode ? '' : '<div class="note" style="margin-top:8px;font-size:12px;line-height:1.5">📅 <b>AP 확보</b>를 누르면 날짜·시간·주소만 넣으면 돼요 → 담당 TFA 캘린더에 고객명·방문 안내·보유 계약이 자동으로 들어가요</div>') +
     (apMode ? '<button class="btn" style="width:100%;margin-top:8px" id="visitBtn">방문 도착 기록</button>' : '') +
     '<div class="lbl">짧은 메모 (선택)</div><textarea id="memo" placeholder="예: 다음 주 화요일 오후 재통화 요청"></textarea>' +
     '<button class="btn" style="width:100%;margin-top:10px;border-style:dashed;color:var(--mute)" id="closeBtn">닫기</button>';
@@ -1369,6 +1411,11 @@ function bind() {
     loadReject();
     renderBehind();
   };
+  var tr = document.getElementById('toRecent');
+  if (tr) tr.onclick = function () { var el = document.getElementById('recent'); if (el) el.scrollIntoView({ behavior: 'smooth' }); };
+  document.querySelectorAll('[data-fix]').forEach(function (b) {
+    b.onclick = function () { var r = ((S.data.cm || {}).recent || [])[Number(b.dataset.fix)]; if (r) fixSheet(r); };
+  });
   document.querySelectorAll('[data-rjf]').forEach(function (b) { b.onclick = function () { S.rjF = b.dataset.rjf; renderBehind(); }; });
   document.querySelectorAll('[data-view]').forEach(function (b) {
     b.onclick = function () {
