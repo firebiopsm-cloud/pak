@@ -492,8 +492,15 @@ function rejectHtml() {
   var who = S.data && S.data.who;
   if (!who) return '';
   var open = S.rjOpen && S.rjWho === who;
-  var html = '<div class="sec" style="margin-top:6px"><h2>거절 고객</h2><button class="link" id="rjBtn">' + (open ? '접기' : '보기 &gt;') + '</button></div>';
-  if (!open) return html;
+  if (!open) {
+    var cnt = S.rjN && S.rjN[who];
+    return '<button id="rjBtn" style="display:flex;align-items:center;gap:12px;width:calc(100% - 40px);margin:12px 20px 0;padding:14px 16px;border:1.5px solid #F2C9A8;background:#FFF6EE;border-radius:16px;text-align:left;font:inherit;cursor:pointer">' +
+      '<span style="flex:none;width:42px;height:42px;border-radius:12px;background:#F08A3C;color:#fff;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></span>' +
+      '<span style="flex:1;min-width:0"><span style="display:block;font-size:16px;font-weight:900;color:#15211E">거절 고객 다시 보기</span>' +
+      '<span style="display:block;font-size:12.5px;color:#7A5A44;margin-top:2px">' + (cnt != null ? '지금 재접촉 가능 <b style="color:#D9691C">' + cnt + '명</b> · ' : '') + '90일 지나면 다시 연락할 수 있어요</span></span>' +
+      '<span style="flex:none;font-size:13px;font-weight:800;color:#D9691C">열기 ›</span></button>';
+  }
+  var html = '<div class="sec" style="margin-top:12px"><h2>↩ 거절 고객</h2><button class="link" id="rjBtn" style="font-weight:800">접기 ✕</button></div>';
   var l = S.rj;
   if (!l) return html + '<div class="loading" style="padding:20px">불러오는 중…</div>';
   if (!l.length) return html + '<div class="empty">' + esc(who) + ' 담당 거절 고객이 없어요</div>';
@@ -514,7 +521,7 @@ function rejectHtml() {
 function loadReject() {
   var who = S.data.who;
   S.rj = null; S.rjWho = who;
-  call('apiRejectList', KEY, S.as, who).then(function (l) { if (S.rjWho !== who) return; S.rj = l; renderBehind(); }).catch(toast);
+  call('apiRejectList', KEY, S.as, who).then(function (l) { if (S.rjWho !== who) return; S.rj = l; S.rjN = S.rjN || {}; S.rjN[who] = l.filter(function (r) { return !r.left; }).length; renderBehind(); }).catch(toast);
 }
 /* 홈 · 고객 조회: 이름이나 번호 뒤 4자리 → 누르면 계약 내용 */
 function grpChip(r) {
