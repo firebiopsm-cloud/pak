@@ -354,7 +354,8 @@ function naviLink() {
 function calLink() {
   var ua = navigator.userAgent;
   // 안드로이드 표준 방식: 캘린더 앱을 오늘 날짜로 열기 (content://com.android.calendar/time/밀리초)
-  if (/Android/i.test(ua)) return 'intent://com.android.calendar/time/' + Date.now() + '#Intent;scheme=content;action=android.intent.action.VIEW;package=com.google.android.calendar;S.browser_fallback_url=' + encodeURIComponent('https://calendar.google.com/calendar/r/day') + ';end';
+  // 크롬은 '웹 링크로 열 수 있는' 앱 주소만 넘겨줌 → 구글 캘린더 앱이 받는 https 주소를 앱 지정해서 보냄
+  if (/Android/i.test(ua)) return 'intent://calendar.google.com/calendar/r#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.google.android.calendar;S.browser_fallback_url=' + encodeURIComponent('https://calendar.google.com/calendar/r/day') + ';end';
   if (isIOS()) return 'googlecalendar://';
   return 'https://calendar.google.com/calendar/r/day';
 }
