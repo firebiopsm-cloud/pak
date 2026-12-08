@@ -375,6 +375,49 @@ function kakaoSendLink(text) {
   if (/Android/i.test(navigator.userAgent)) return 'intent:#Intent;action=android.intent.action.SEND;type=text/plain;S.android.intent.extra.TEXT=' + encodeURIComponent(text) + ';package=com.kakao.talk;end';
   return 'kakaotalk://';
 }
+/* 네이버지도: 주소 → 좌표를 미리 받아 두고 길찾기(자동차)로 바로 열기. 좌표 전이면 주소 검색으로 열림 */
+var NMAP_APP = 'https://firebiopsm-cloud.github.io/pak/app/';
+S.geo = S.geo || {};
+function nmapLink(path, web) {
+  if (/Android/i.test(navigator.userAgent)) return 'intent://' + path + '#Intent;scheme=nmap;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.nhn.android.nmap;S.browser_fallback_url=' + encodeURIComponent(web) + ';end';
+  if (isIOS()) return 'nmap://' + path;
+  return web;
+}
+function naverLink(addr, label) {
+  var app = '&appname=' + encodeURIComponent(NMAP_APP);
+  if (!addr) return nmapLink('map?' + app.slice(1), 'https://map.naver.com/');
+  var web = 'https://map.naver.com/p/search/' + encodeURIComponent(addr), g = S.geo[addr];
+  if (g) return nmapLink('route/car?dlat=' + g.lat + '&dlng=' + g.lng + '&dname=' + encodeURIComponent(label || addr) + app, web);
+  return nmapLink('search?query=' + encodeURIComponent(addr) + app, web);
+}
+function tmapLink(addr, label) {
+  var g = S.geo[addr];
+  var path = g ? 'route?rGoName=' + encodeURIComponent(label || addr) + '&rGoX=' + g.lng + '&rGoY=' + g.lat : 'search?name=' + encodeURIComponent(addr);
+  if (/Android/i.test(navigator.userAgent)) return 'intent://' + path + '#Intent;scheme=tmap;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.skt.tmap.ku;S.browser_fallback_url=' + encodeURIComponent('https://play.google.com/store/apps/details?id=com.skt.tmap.ku') + ';end';
+  return 'tmap://' + path;
+}
+/* 주소 좌표를 받아 오면 data-nav 링크들을 길찾기 주소로 바꿔 끼움 */
+function prepNav(addr) {
+  if (!addr || S.geo[addr] !== undefined) return;
+  S.geo[addr] = null;
+  call('apiGeocode', KEY, addr).then(function (p) {
+    if (!p) { delete S.geo[addr]; return; }
+    S.geo[addr] = p;
+    document.querySelectorAll('[data-nav]').forEach(function (a) {
+      if (a.dataset.addr !== addr) return;
+      a.href = a.dataset.nav === 'tmap' ? tmapLink(addr, a.dataset.label) : naverLink(addr, a.dataset.label);
+    });
+  }).catch(function () { delete S.geo[addr]; });
+}
+function visitDest(c) { return (c.visit && c.visit.place) || c.addr || ''; }
+/* 오늘 이후 가장 가까운 방문 일정 (홈 네이버지도 버튼 목적지) */
+function nextVisit() {
+  var h = S.data && S.data.home, t = S.data && S.data.today;
+  if (!h) return null;
+  var l = h.calls.filter(function (c) { return c.visit && c.visit.date >= t && visitDest(c); })
+    .sort(function (a, b) { return (a.visit.date + ('0' + a.visit.time).slice(-5)).localeCompare(b.visit.date + ('0' + b.visit.time).slice(-5)); });
+  return l[0] || null;
+}
 function naviLink() {
   // 안드로이드: 카카오내비 앱 바로 실행, 아이폰: 카카오맵 앱
   if (/Android/i.test(navigator.userAgent)) return 'intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.locnall.KimGiSa;S.browser_fallback_url=' + encodeURIComponent('https://map.kakao.com/') + ';end';
@@ -454,10 +497,19 @@ function homeSearchBind() {
     }, 350);
   };
 }
+function navQuick() {
+  var nv = nextVisit(), addr = nv ? visitDest(nv) : '', label = nv ? nv.name + ' 고객' : '';
+  if (addr) setTimeout(function () { prepNav(addr); }, 0);
+  return '<a href="' + naverLink(addr, label) + '" data-nav="naver" data-addr="' + esc(addr) + '" data-label="' + esc(label) + '" target="' + EXT + '" rel="noopener"' + (nv ? ' title="' + esc(nv.name + ' 고객 · ' + addr) + '"' : '') + '><span class="ico" style="background:#03C75A;color:#fff;font-weight:900">N</span>네이버지도' + (nv ? '<small style="display:block;font-size:10px;color:var(--mute);margin-top:1px;max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(nv.name) + ' ' + esc(nv.visit.date === S.data.today ? nv.visit.time : nv.visit.date.slice(5).replace('-', '/')) + '</small>' : '') + '</a>';
+}
+function tmapQuick() {
+  var nv = nextVisit(), addr = nv ? visitDest(nv) : '', label = nv ? nv.name + ' 고객' : '';
+  return '<a href="' + (addr ? tmapLink(addr, label) : 'tmap://') + '"' + (addr ? ' data-nav="tmap" data-addr="' + esc(addr) + '" data-label="' + esc(label) + '"' : '') + ' target="' + EXT + '" rel="noopener"><span class="ico" style="background:#E5383B;color:#fff">T</span>T맵</a>';
+}
 function quickHtml() {
   return '<div class="quick">' +
-    '<a href="' + naviLink() + '" target="' + EXT + '" rel="noopener"><span class="ico" style="background:#2C7BE5;color:#fff"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l7 19-7-4-7 4z"/></svg></span>카카오내비</a>' +
-    '<a href="tmap://" target="' + EXT + '" rel="noopener"><span class="ico" style="background:#E5383B;color:#fff">T</span>T맵</a>' +
+    navQuick() +
+    tmapQuick() +
     '<a href="' + calLink() + '" target="' + EXT + '" rel="noopener"><span class="ico" style="background:#E2ECFA;color:#1F4E96">' + new Date().getDate() + '</span>캘린더</a>' +
     '<a href="' + kakaoOpenLink() + '" target="' + EXT + '" rel="noopener"><span class="ico" style="background:var(--kakao);color:var(--kink)">' + KICON.replace('width="20" height="20"', 'width="15" height="15"') + '</span>카카오톡</a>' +
     '</div>';
@@ -736,7 +788,7 @@ function apSheet(c, memo0, kind) {
   var d = S.data, who = d.who;
   var t = new Date(Date.now() + 86400000), dd = t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2);
   var v = c.visit && c.visit.date >= d.today ? c.visit : null;
-  S.ap = { date: v ? v.date : dd, time: v ? ('0' + v.time).slice(-5) : '14:00', place: c.addr || '', needs: [], memo: memo0 || '', kind: kind || 'AP확보' };
+  S.ap = { date: v ? v.date : dd, time: v ? ('0' + v.time).slice(-5) : '14:00', place: (v && v.place) || c.addr || '', needs: [], memo: memo0 || '', kind: kind || 'AP확보' };
   var draw = function () {
     var a = S.ap, lab = a.kind === '재방문' ? '재방문' : 'AP';
     var html = '<span class="chip c-blue">' + (kind ? '일정 등록' : 'AP 확보') + '</span><h4 style="margin-top:6px">' + esc(c.name) + ' 고객님 · ' + lab + ' 일정</h4>' +
@@ -1206,7 +1258,7 @@ function callSheet(id) {
   var info = [c.co, c.recruiter ? '원모집자 ' + c.recruiter : '', c.month ? c.month + ' 분배' : ''].filter(Boolean).join(' · ');
   if (c.prod) info += '\n' + c.prod + (c.prem ? ' · 월 ' + won(c.prem) : '');
   var last = c.last ? '마지막 결과 ' + c.last + (c.lastDate ? ' (' + c.lastDate + ')' : '') : '아직 연락 기록 없음';
-  var apMode = ['AP확보', 'PT완료', '재방문'].indexOf(c.status) >= 0;
+  var apMode = ['AP확보', 'PT완료', '재방문'].indexOf(c.status) >= 0, dest = visitDest(c);
   var html = '<span class="chip c-teal">' + esc(c.status) + '</span>' + visitChip(c) + '<h4 style="margin-top:6px">' + esc(c.name) + ' 고객님</h4>' +
     '<div class="sub" style="white-space:pre-line">' + esc(info) + '</div><div class="sub">' + esc(last) + '</div>' +
     (c.visit ? '<div class="sub" style="font-weight:700;color:' + (c.visit.date < S.data.today ? 'var(--warn)' : 'var(--g)') + '">📅 ' + esc((c.visit.kind === '재방문' ? '재방문 ' : 'AP 방문 ') + korDate(c.visit.date, c.visit.time)) + (c.visit.date < S.data.today ? ' · 지났어요, 결과를 넣어 주세요' : '') + '</div>' : '') +
@@ -1214,7 +1266,7 @@ function callSheet(id) {
     '<div class="g2" style="margin-top:14px">' +
     (c.phone ? '<a class="btn pri" href="tel:' + digits(c.phone) + '" target="_top">전화 걸기</a><a class="btn soft" href="' + smsUrl(c.phone, '') + '" target="_top">문자 보내기</a>' : '<div class="btn" style="grid-column:1/3;color:var(--mute)">연락처가 없어요 · 지점장님께 요청</div>') +
     '</div>' +
-    (c.addr ? '<div class="g2" style="margin-top:8px"><button class="btn" id="kmapBtn">카카오맵 길찾기</button><button class="btn" id="tmapBtn">T맵 길안내</button></div>' : '') +
+    (dest ? '<div class="g2" style="margin-top:8px"><a class="btn" data-nav="naver" data-addr="' + esc(dest) + '" data-label="' + esc(c.name + ' 고객') + '" href="' + naverLink(dest, c.name + ' 고객') + '" target="' + EXT + '" rel="noopener">네이버지도 길찾기</a><a class="btn" data-nav="tmap" data-addr="' + esc(dest) + '" data-label="' + esc(c.name + ' 고객') + '" href="' + tmapLink(dest, c.name + ' 고객') + '" target="' + EXT + '" rel="noopener">T맵 길안내</a></div><div class="note" style="margin-top:4px;font-size:12px">목적지: ' + esc(dest) + (c.visit && c.visit.place ? ' (방문 주소)' : '') + '</div>' : '') +
     (apMode ? '<div class="lbl">방문 결과를 누르면 기록돼요</div><div class="g2">' : '<div class="lbl">통화 결과를 누르면 기록되고 목록에서 빠져요</div><div class="g3">') +
     (apMode ? ['PT완료', '재방문', '청약', 'AP취소'] : ['부재', 'AP확보', '재컨택', '거절', '번호상이', '보류']).map(function (r) {
       return '<button class="btn' + (r === '청약' ? ' pri' : '') + '" data-res="' + r + '">' + ({ 'AP확보': 'AP 확보', 'PT완료': 'PT 완료', 'AP취소': 'AP 취소' }[r] || r) + '</button>';
@@ -1227,25 +1279,8 @@ function callSheet(id) {
   document.getElementById('closeBtn').onclick = closeSheet;
   var sb = document.getElementById('schBtn'); if (sb) sb.onclick = function () { S.apBackFn = null; apSheet(c, '', c.status === 'AP확보' ? 'AP확보' : '재방문'); };
   var vb = document.getElementById('visitBtn'); if (vb) vb.onclick = function () { visitSheet(c, function () { callSheet(c.id); }); };
-  // 카카오맵 앱으로 바로 길찾기 (앱 키 없이 쓰는 공식 주소 kakaomap://route)
-  var km = document.getElementById('kmapBtn');
-  if (km) km.onclick = function () {
-    km.textContent = '위치 찾는 중…';
-    call('apiGeocode', KEY, c.addr).then(function (p) {
-      km.textContent = '카카오맵 길찾기';
-      if (!p) { go('https://map.kakao.com/link/search/' + encodeURIComponent(c.addr), EXT); return; }
-      go('kakaomap://route?ep=' + p.lat + ',' + p.lng + '&by=CAR', EXT);
-    }).catch(function (m) { toast(m); km.textContent = '카카오맵 길찾기'; });
-  };
-  var tm = document.getElementById('tmapBtn');
-  if (tm) tm.onclick = function () {
-    tm.textContent = '위치 찾는 중…';
-    call('apiGeocode', KEY, c.addr).then(function (p) {
-      if (!p) { toast('주소 위치를 찾지 못했어요'); tm.textContent = 'T맵 길안내'; return; }
-      go('tmap://route?rGoName=' + encodeURIComponent(c.name + ' 고객') + '&rGoX=' + p.lng + '&rGoY=' + p.lat, EXT);
-      tm.textContent = 'T맵 길안내';
-    }).catch(function (m) { toast(m); tm.textContent = 'T맵 길안내'; });
-  };
+  // 네이버지도·T맵: 시트를 여는 순간 방문 주소 좌표를 받아 두고, 누르면 바로 길찾기
+  prepNav(dest);
   document.querySelectorAll('[data-res]').forEach(function (b) {
     b.onclick = function () {
       var memo = document.getElementById('memo').value;
