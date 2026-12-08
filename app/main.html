@@ -147,6 +147,30 @@ textarea{width:100%;min-height:60px;border:1.5px solid var(--line);border-radius
 .guide .box{position:absolute;left:16px;right:16px;background:#fff;color:#14201C;border-radius:18px;padding:18px}
 .guide .box h4{margin:0;font-size:17px}.guide .arw{position:absolute;font-size:44px;line-height:1;animation:bob 1s ease-in-out infinite alternate}
 @keyframes bob{from{transform:translateY(0)}to{transform:translateY(8px)}}
+
+/* ---------- PC 전용 배치 (넓은 화면): 왼쪽 메뉴 · 가운데 목록 · 오른쪽 상세 ---------- */
+#paneHint{display:none}
+@media (min-width:1100px){
+  body{background:#E9EFED}
+  nav{top:0;bottom:0;right:auto;width:212px;flex-direction:column;justify-content:flex-start;align-items:stretch;border-top:0;border-right:1px solid var(--line2);padding:22px 12px}
+  nav::before{content:'서울중앙지점';display:block;font-size:17px;font-weight:900;color:var(--g);padding:0 12px 18px}
+  nav .in{display:flex!important;flex-direction:column;gap:4px;max-width:none}
+  nav button{flex-direction:row;justify-content:flex-start;gap:12px;padding:0 14px;font-size:14px;border-radius:12px;min-height:46px}
+  nav button.on{background:var(--gl)}
+  nav button:hover{background:#F2F6F5}
+  .wrap{max-width:none;margin:0 452px 0 212px;padding:8px 24px 40px}
+  body.wide .wrap{margin-right:0}
+  .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+  .item:hover,.fav:hover{box-shadow:0 0 0 2px var(--gl)}
+  .quick{grid-template-columns:repeat(8,minmax(0,1fr))}
+  .chips{flex-wrap:wrap}
+  .dim{display:none}
+  .sheet{left:auto;right:0;top:0;bottom:0;width:452px;max-width:none;max-height:none;margin:0;border-radius:0;border-left:1px solid var(--line2);box-shadow:-6px 0 24px rgba(21,33,30,.06);padding:20px 24px 28px}
+  .grab{display:none}
+  #paneHint{display:flex;position:fixed;right:0;top:0;bottom:0;width:452px;border-left:1px solid var(--line2);background:#F6F9F8;align-items:center;justify-content:center;text-align:center;color:var(--mute);font-size:14px;line-height:1.7;z-index:1}
+  body.wide #paneHint{display:none}
+  .toast{bottom:28px}
+}
 </style>
 </head>
 <body>
@@ -157,6 +181,7 @@ textarea{width:100%;min-height:60px;border:1.5px solid var(--line);border-radius
   <button data-tab="ins"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5.5 6.5-5.5s5.7 2.1 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.9 2.6 2.7 3 5.2"/></svg>원수사 연락처</button>
   <button data-tab="soon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>더보기</button>
 </div></nav>
+<div id="paneHint">고객이나 항목을 누르면<br>여기에 자세히 떠요</div>
 <div id="layer"></div>
 
 <script>
@@ -244,6 +269,10 @@ function staleBadge(on) {
   if (!on && b) b.remove();
 }
 
+function setWide() {
+  var open = !!document.querySelector('#layer .sheet');
+  document.body.classList.toggle('wide', !open && (S.tab === 'boss' || S.tab === 'perf'));
+}
 function render() {
   document.getElementById('nav').classList.remove('hide');
   var boss = S.data.me.role === '지점장', cmUser = S.data.me.role === '콜 매니저';
@@ -260,6 +289,7 @@ function render() {
   else if (S.tab === 'perf') { app.innerHTML = perfHtml(); if (!S.perf) loadPerf(); }
   else app.innerHTML = soonHtml();
   bind();
+  setWide();
   window.scrollTo(0, 0);
 }
 
@@ -765,8 +795,11 @@ function bossHtml() {
 function openSheet(html) {
   document.getElementById('layer').innerHTML = '<div class="dim" id="dim"></div><div class="sheet" role="dialog"><div class="grab"></div>' + html + '</div>';
   document.getElementById('dim').onclick = closeSheet;
+  setWide();
+  var sh = document.querySelector('#layer .sheet'); if (sh) sh.scrollTop = 0;
 }
-function closeSheet() { document.getElementById('layer').innerHTML = ''; }
+function closeSheet() { document.getElementById('layer').innerHTML = ''; setWide(); }
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.querySelector('#layer .sheet')) closeSheet(); });
 
 /* ---------- AP 일정 잡기 ---------- */
 function korDate(ymd, hm) {
