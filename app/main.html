@@ -1776,7 +1776,8 @@ function boardHtml() {
   if (!nt) return '';
   var un = nt.unread.length, mm = Number(S.data.today.slice(5, 7));
   return '<div class="board"><button id="bdNt"><span class="bi" style="background:#FDECEC">📢</span><span style="min-width:0"><b>공지사항</b><small>' + (nt.boss ? '쓰기 · 읽음 확인' : un ? '안 읽은 공지 ' + un + '건' : '모두 읽었어요') + '</small></span>' + (un ? '<span class="badge">' + un + '</span>' : '') + '</button>' +
-    '<button id="bdPr"><span class="bi" style="background:#E8F0FB">📑</span><span style="min-width:0"><b>' + mm + '월 시책·상품</b><small>원수사 시책 · 상품 정리</small></span></button></div>';
+    '<button id="bdPr"><span class="bi" style="background:#E8F0FB">📑</span><span style="min-width:0"><b>' + mm + '월 시책·상품</b><small>원수사 시책 · 상품 정리</small></span></button>' +
+    (S.data.me.role === '콜 매니저' ? '' : '<button id="bdClaim" style="grid-column:1/3"><span class="bi" style="background:#FFF1DA">💰</span><span style="min-width:0;flex:1"><b>고객 보험금 청구 링크</b><small>내 고객에게 카톡으로 보내면 바로 청구 접수</small></span><span style="font-size:12px;font-weight:800;color:var(--g)">보내기 ›</span></button>') + '</div>';
 }
 /* 앱을 열 때: 어제까지 올라온 공지를 안 읽었으면 바로 알림 */
 function ntCheck() {
@@ -1960,6 +1961,32 @@ function perfImgSheet() {
     document.getElementById('piClose').onclick = closeSheet; bindUp();
   }).catch(function (e) { toast(e); closeSheet(); });
 }
+/* 고객 보험금 청구 링크: 내 이름·번호가 들어간 청구 안내 페이지 → 카톡으로 공유 (번호는 이 휴대폰에만 저장) */
+var CLAIM_BASE = 'https://firebiopsm-cloud.github.io/pak/claim/';
+function claimSheet() {
+  var get = function (k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+  var me = S.data.me, phone = get('claimPhone_' + KEY), title = get('claimTitle_' + KEY) || (me.role === '지점장' ? '지점장' : '매니저');
+  var link = function () { return CLAIM_BASE + '?p=' + phone + '&t=' + encodeURIComponent(title) + '&n=' + encodeURIComponent(me.name); };
+  var msg = function () { return '안녕하세요, ' + me.name + ' ' + title + '입니다 🙂\n병원 다녀오신 일 있으시면 보험금 놓치지 마세요!\n영수증 사진만 올리시면 청구 접수돼요. 어느 보험사에 청구할지는 제가 챙겨 드릴게요.\n\n👉 보험금 청구하기\n' + link(); };
+  var draw = function () {
+    var ok = /^01\d{8,9}$/.test(phone);
+    var html = '<h4>💰 고객 보험금 청구 링크</h4><div class="sub">내 이름과 번호가 들어간 청구 안내 페이지예요. 고객이 누르면 보케어 청구 화면으로 바로 이어지고, 접수는 내 담당으로 들어와요.</div>' +
+      '<div class="lbl">내 휴대폰 번호 (보케어에 등록된 번호)</div><input class="fld" id="clP" type="tel" inputmode="tel" placeholder="01012345678" value="' + esc(phone) + '">' +
+      '<div class="lbl">호칭</div><div class="picks">' + ['매니저', '팀장', '지점장', '설계사'].map(function (t) { return '<button data-clt="' + t + '"' + (t === title ? ' class="on"' : '') + '>' + t + '</button>'; }).join('') + '</div>';
+    if (ok) html += '<div class="lbl">고객에게 보낼 메시지</div><div class="card" style="margin:6px 0 0;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-all;background:var(--bg)">' + esc(msg()) + '</div>' +
+      '<a class="btn kakao" style="width:100%;margin-top:12px" href="' + kakaoSendLink(msg()) + '" target="' + EXT + '" rel="noopener">' + KICON + ' 카카오톡으로 보내기</a>' +
+      '<div class="g2" style="margin-top:8px"><button class="btn" id="clCopy">링크 복사</button><a class="btn" href="' + esc(link()) + '" target="_blank" rel="noopener">미리보기</a></div>';
+    else html += '<div class="note">번호를 넣으면 보낼 링크가 만들어져요 · 번호는 이 휴대폰에만 저장돼요</div>';
+    html += '<div class="note" style="font-size:12px">보험금 예상 조회는 넣지 않았어요. 청구 접수만 돼요.</div><button class="btn" style="width:100%;margin-top:8px;border-style:dashed;color:var(--mute)" id="clClose">닫기</button>';
+    openSheet(html);
+    var pi = document.getElementById('clP');
+    pi.onchange = function () { phone = pi.value.replace(/\D/g, ''); try { localStorage.setItem('claimPhone_' + KEY, phone); } catch (e) { } if (phone && !/^01\d{8,9}$/.test(phone)) toast('휴대폰 번호를 확인해 주세요'); draw(); };
+    document.querySelectorAll('[data-clt]').forEach(function (b) { b.onclick = function () { title = b.dataset.clt; try { localStorage.setItem('claimTitle_' + KEY, title); } catch (e) { } draw(); }; });
+    var cp = document.getElementById('clCopy'); if (cp) cp.onclick = function () { toast(copy(msg()) ? '메시지와 링크를 복사했어요' : link()); };
+    document.getElementById('clClose').onclick = closeSheet;
+  };
+  draw();
+}
 function renderBehind() {
   var app = document.getElementById('app');
   app.innerHTML = S.tab === 'boss' ? bossHtml() : S.tab === 'home' ? homeHtml() : S.tab === 'ins' ? insHtml() : S.tab === 'cust' ? custHtml() : S.tab === 'perf' ? perfHtml() : soonHtml();
@@ -2141,6 +2168,7 @@ function bind() {
   };
   var bn = document.getElementById('bdNt'); if (bn) bn.onclick = function () { ntSheet(); };
   var bp = document.getElementById('bdPr'); if (bp) bp.onclick = function () { prSheet(); };
+  var bcl = document.getElementById('bdClaim'); if (bcl) bcl.onclick = claimSheet;
   document.querySelectorAll('[data-navpick]').forEach(function (b) { b.onclick = function (e) { e.preventDefault(); navPickSheet(b.dataset.navpick); }; });
   var rce = document.getElementById('rjCert'); if (rce) rce.onclick = function () { rejCertSheet(); };
   var rjc = document.getElementById('rjClose');
