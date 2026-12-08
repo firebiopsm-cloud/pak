@@ -345,6 +345,12 @@ function kakaoSendLink(text) {
   if (/Android/i.test(navigator.userAgent)) return 'intent:#Intent;action=android.intent.action.SEND;type=text/plain;S.android.intent.extra.TEXT=' + encodeURIComponent(text) + ';package=com.kakao.talk;end';
   return 'kakaotalk://';
 }
+function naviLink() {
+  // 안드로이드: 카카오내비 앱 바로 실행, 아이폰: 카카오맵 앱
+  if (/Android/i.test(navigator.userAgent)) return 'intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.locnall.KimGiSa;S.browser_fallback_url=' + encodeURIComponent('https://map.kakao.com/') + ';end';
+  if (isIOS()) return 'kakaomap://open';
+  return 'https://map.kakao.com/';
+}
 function calLink() {
   var ua = navigator.userAgent;
   // 안드로이드 표준 방식: 캘린더 앱을 오늘 날짜로 열기 (content://com.android.calendar/time/밀리초)
@@ -382,8 +388,8 @@ function homeSearchBind() {
 }
 function quickHtml() {
   return '<div class="quick">' +
-    '<a href="https://map.kakao.com/" target="_top"><span class="ico" style="background:#2C7BE5;color:#fff"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l7 19-7-4-7 4z"/></svg></span>카카오내비</a>' +
-    '<a href="tmap://" target="_top"><span class="ico" style="background:#E5383B;color:#fff">T</span>T맵</a>' +
+    '<a href="' + naviLink() + '" target="' + EXT + '" rel="noopener"><span class="ico" style="background:#2C7BE5;color:#fff"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l7 19-7-4-7 4z"/></svg></span>카카오내비</a>' +
+    '<a href="tmap://" target="' + EXT + '" rel="noopener"><span class="ico" style="background:#E5383B;color:#fff">T</span>T맵</a>' +
     '<a href="' + calLink() + '" target="' + EXT + '" rel="noopener"><span class="ico" style="background:#E2ECFA;color:#1F4E96">' + new Date().getDate() + '</span>캘린더</a>' +
     '<a href="' + kakaoOpenLink() + '" target="' + EXT + '" rel="noopener"><span class="ico" style="background:var(--kakao);color:var(--kink)">' + KICON.replace('width="20" height="20"', 'width="15" height="15"') + '</span>카카오톡</a>' +
     '</div>';
@@ -1076,7 +1082,7 @@ function callSheet(id) {
     '<div class="g2" style="margin-top:14px">' +
     (c.phone ? '<a class="btn pri" href="tel:' + digits(c.phone) + '" target="_top">전화 걸기</a><a class="btn soft" href="' + smsUrl(c.phone, '') + '" target="_top">문자 보내기</a>' : '<div class="btn" style="grid-column:1/3;color:var(--mute)">연락처가 없어요 · 지점장님께 요청</div>') +
     '</div>' +
-    (c.addr ? '<div class="g2" style="margin-top:8px"><a class="btn" href="https://map.kakao.com/link/search/' + encodeURIComponent(c.addr) + '" target="_top">카카오맵 길찾기</a><button class="btn" id="tmapBtn">T맵 길안내</button></div>' : '') +
+    (c.addr ? '<div class="g2" style="margin-top:8px"><button class="btn" id="kmapBtn">카카오맵 길찾기</button><button class="btn" id="tmapBtn">T맵 길안내</button></div>' : '') +
     (apMode ? '<div class="lbl">방문 결과를 누르면 기록돼요</div><div class="g2">' : '<div class="lbl">통화 결과를 누르면 기록되고 목록에서 빠져요</div><div class="g3">') +
     (apMode ? ['PT완료', '재방문', '청약', 'AP취소'] : ['부재', 'AP확보', '재컨택', '거절', '번호상이', '보류']).map(function (r) {
       return '<button class="btn' + (r === '청약' ? ' pri' : '') + '" data-res="' + r + '">' + ({ 'AP확보': 'AP 확보', 'PT완료': 'PT 완료', 'AP취소': 'AP 취소' }[r] || r) + '</button>';
@@ -1087,12 +1093,22 @@ function callSheet(id) {
   openSheet(html);
   document.getElementById('closeBtn').onclick = closeSheet;
   var vb = document.getElementById('visitBtn'); if (vb) vb.onclick = function () { visitSheet(c, function () { callSheet(c.id); }); };
+  // 카카오맵 앱으로 바로 길찾기 (앱 키 없이 쓰는 공식 주소 kakaomap://route)
+  var km = document.getElementById('kmapBtn');
+  if (km) km.onclick = function () {
+    km.textContent = '위치 찾는 중…';
+    call('apiGeocode', KEY, c.addr).then(function (p) {
+      km.textContent = '카카오맵 길찾기';
+      if (!p) { go('https://map.kakao.com/link/search/' + encodeURIComponent(c.addr), EXT); return; }
+      go('kakaomap://route?ep=' + p.lat + ',' + p.lng + '&by=CAR', EXT);
+    }).catch(function (m) { toast(m); km.textContent = '카카오맵 길찾기'; });
+  };
   var tm = document.getElementById('tmapBtn');
   if (tm) tm.onclick = function () {
     tm.textContent = '위치 찾는 중…';
     call('apiGeocode', KEY, c.addr).then(function (p) {
       if (!p) { toast('주소 위치를 찾지 못했어요'); tm.textContent = 'T맵 길안내'; return; }
-      go('tmap://route?rGoName=' + encodeURIComponent(c.name + ' 고객') + '&rGoX=' + p.lng + '&rGoY=' + p.lat);
+      go('tmap://route?rGoName=' + encodeURIComponent(c.name + ' 고객') + '&rGoX=' + p.lng + '&rGoY=' + p.lat, EXT);
       tm.textContent = 'T맵 길안내';
     }).catch(function (m) { toast(m); tm.textContent = 'T맵 길안내'; });
   };
