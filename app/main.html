@@ -364,8 +364,8 @@ function homeHtml() {
   if (d.mplan === false) nud.push('<button id="mpNudge" style="border:1.5px solid #B9D7CF;background:var(--gl);color:var(--g)"><b>📋 ' + mm + '월 계획 세우기</b><span>내 분석 보고 목표 넣기 ›</span></button>');
   if (d.wgoal === false) nud.push('<button id="wgNudge" style="border:1.5px solid #E9C29F;background:var(--warnbg);color:var(--warn)"><b>🎯 이번 주 목표</b><span>AP·PT·청약 목표 넣기 ›</span></button>');
   // 배치: ① 지금 할 일(검색·버튼·오늘 방문·다음 전화·오늘 할 일) → ② 이번 주/달 설정 → ③ 도구 → ④ 참고 정보
-  var html = head + viewSwitch() + sel + homeSearchHtml() + acts + rejectHtml(false) + visitBanner(h, d.today) + (nud.length ? '<div class="nudge2">' + nud.join('') + '</div>' : '') + (statUp ? stat : '');
-  var tail = goalCardHome(d) + quickHtml() + gaHtml() + (statUp ? '' : stat) + arriveOptIn();
+  var html = head + viewSwitch() + sel + homeSearchHtml() + acts + rejectHtml(false) + quickHtml() + gaHtml() + visitBanner(h, d.today) + (nud.length ? '<div class="nudge2">' + nud.join('') + '</div>' : '') + (statUp ? stat : '');
+  var tail = goalCardHome(d) + (statUp ? '' : stat) + arriveOptIn();
   var calls = h.calls.slice();
   var nxt = calls.filter(function (c) { return c.phone; })[0];
   if (nxt) {
@@ -587,14 +587,48 @@ function homeSearchBind() {
     }, 350);
   };
 }
+function upcomingVisits() {
+  var h = S.data && S.data.home, t = S.data && S.data.today;
+  if (!h) return [];
+  return h.calls.filter(function (c) { return c.visit && c.visit.date >= t && visitDest(c); })
+    .sort(function (a, b) { return (a.visit.date + ('0' + a.visit.time).slice(-5)).localeCompare(b.visit.date + ('0' + b.visit.time).slice(-5)); }).slice(0, 8);
+}
 function navQuick() {
-  var nv = nextVisit(), addr = nv ? visitDest(nv) : '', label = nv ? nv.name + ' 고객' : '';
-  if (addr) setTimeout(function () { prepNav(addr); }, 0);
-  return '<a href="' + naverLink(addr, label) + '" data-nav="naver" data-addr="' + esc(addr) + '" data-label="' + esc(label) + '" target="' + EXT + '" rel="noopener"' + (nv ? ' title="' + esc(nv.name + ' 고객 · ' + addr) + '"' : '') + '><span class="ico" style="background:#03C75A;color:#fff;font-weight:900">N</span>네이버지도' + (nv ? '<small style="display:block;font-size:10px;color:var(--mute);margin-top:1px;max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(nv.name) + ' ' + esc(nv.visit.date === S.data.today ? nv.visit.time : nv.visit.date.slice(5).replace('-', '/')) + '</small>' : '') + '</a>';
+  var nv = nextVisit();
+  return '<a href="#" data-navpick="naver"><span class="ico" style="background:#03C75A;color:#fff;font-weight:900">N</span>네이버지도' + (nv ? '<small style="display:block;font-size:10px;color:var(--mute);margin-top:1px;max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(nv.name) + ' ' + esc(nv.visit.date === S.data.today ? nv.visit.time : nv.visit.date.slice(5).replace('-', '/')) + '</small>' : '') + '</a>';
 }
 function tmapQuick() {
-  var nv = nextVisit(), addr = nv ? visitDest(nv) : '', label = nv ? nv.name + ' 고객' : '';
-  return '<a href="' + (addr ? tmapLink(addr, label) : 'tmap://') + '"' + (addr ? ' data-nav="tmap" data-addr="' + esc(addr) + '" data-label="' + esc(label) + '"' : '') + ' target="' + EXT + '" rel="noopener"><span class="ico" style="background:#E5383B;color:#fff">T</span>T맵</a>';
+  return '<a href="#" data-navpick="tmap"><span class="ico" style="background:#E5383B;color:#fff">T</span>T맵</a>';
+}
+function navBtns(addr, label) {
+  return '<div class="g2" style="margin-top:8px"><a class="btn" style="min-height:44px;font-size:13px" data-nav="naver" data-addr="' + esc(addr) + '" data-label="' + esc(label) + '" href="' + naverLink(addr, label) + '" target="' + EXT + '" rel="noopener"><b style="color:#03C75A">N</b> 네이버지도</a>' +
+    '<a class="btn" style="min-height:44px;font-size:13px" data-nav="tmap" data-addr="' + esc(addr) + '" data-label="' + esc(label) + '" href="' + tmapLink(addr, label) + '" target="' + EXT + '" rel="noopener"><b style="color:#E5383B">T</b> T맵</a></div>';
+}
+/* 네이버지도·T맵 버튼: 어디로 갈지 고르면 주소가 자동으로 들어간 길찾기로 열림 */
+function navPickSheet(app) {
+  var l = upcomingVisits(), t = S.data.today;
+  var html = '<h4>어디로 갈까요?</h4><div class="sub">고르면 ' + (app === 'tmap' ? 'T맵' : '네이버지도') + '에 주소가 자동으로 들어가요</div>';
+  if (l.length) {
+    html += '<div class="lbl">잡아 둔 방문 일정</div>' + l.map(function (c) {
+      var a = visitDest(c), d = c.visit.date === t ? '오늘 ' + c.visit.time : c.visit.date.slice(5).replace('-', '/') + ' ' + c.visit.time;
+      return '<div class="card" style="margin:8px 0 0;padding:12px 14px"><div class="row"><b style="font-size:15px">' + esc(c.name) + ' 고객님</b><span class="chip ' + (c.visit.date === t ? 'c-blue' : 'c-gray') + '">' + esc(d) + '</span></div><div class="mute" style="font-size:12.5px;margin-top:3px">' + esc(a) + '</div>' + navBtns(a, c.name + ' 고객') + '</div>';
+    }).join('');
+  } else html += '<div class="note">잡아 둔 방문 일정이 없어요 · AP 확보 때 주소를 넣으면 여기에 떠요</div>';
+  html += '<div class="lbl">주소 직접 넣기</div><div style="display:flex;gap:8px"><input class="fld" id="navAddr" placeholder="예: 강동구 길동 380-18" style="flex:1;margin:0"><button class="btn pri" id="navGo" style="padding:0 16px">길찾기</button></div>' +
+    '<a class="btn" style="width:100%;margin-top:14px" href="' + (app === 'tmap' ? 'tmap://' : naverLink('', '')) + '" target="' + EXT + '" rel="noopener">주소 없이 ' + (app === 'tmap' ? 'T맵' : '네이버지도') + ' 열기</a>' +
+    '<button class="btn" style="width:100%;margin-top:8px;border-style:dashed;color:var(--mute)" id="navClose">닫기</button>';
+  openSheet(html);
+  l.forEach(function (c) { prepNav(visitDest(c)); });
+  document.getElementById('navClose').onclick = closeSheet;
+  document.getElementById('navGo').onclick = function () {
+    var a = document.getElementById('navAddr').value.trim();
+    if (!a) { toast('주소를 넣어 주세요'); return; }
+    var btn = this; btn.disabled = true; btn.textContent = '찾는 중…';
+    call('apiGeocode', KEY, a).then(function (g) { if (g) S.geo[a] = g; }).catch(function () { }).then(function () {
+      btn.disabled = false; btn.textContent = '길찾기';
+      window.open(app === 'tmap' ? tmapLink(a, a) : naverLink(a, a), EXT);
+    });
+  };
 }
 /* 보장분석 접수 대상자: 내 드라이브 폴더 바로 열기 (지점장은 전체 보관·지점원 폴더도) */
 function gaHtml() {
@@ -1231,6 +1265,7 @@ function custDraw(c) {
   var html = grpChip(c).replace('</span>', (c.stage ? ' · ' + esc(c.stage) : '') + '</span>') +
     '<h4 style="margin-top:6px">' + esc(c.name) + ' 고객님</h4><div class="sub">' + esc([c.birth, c.phone, c.src ? '경로 ' + c.src : ''].filter(Boolean).join(' · ')) + '</div>' +
     (c.addr ? '<div class="sub">' + esc(c.addr) + '</div>' : '') +
+    (c.addr ? navBtns(c.addr, c.name + ' 고객') : '') +
     '<div class="g2" style="margin-top:12px">' + (c.phone ? '<a class="btn pri" href="tel:' + digits(c.phone) + '" target="_top">전화</a><a class="btn soft" href="' + smsUrl(c.phone, '') + '" target="_top">문자</a>' : '<div class="btn" style="grid-column:1/3;color:var(--mute)">연락처 없음</div>') + '</div>' +
     '<div class="g2" style="margin-top:8px"><button class="btn" id="cuAp">AP 일정</button><button class="btn" id="cuVisit">방문 기록</button><button class="btn" id="cuCt">계약 등록</button><button class="btn" id="cuMemo">메모</button></div>';
   if (c.kind === '가망고객') {
@@ -1251,6 +1286,7 @@ function custDraw(c) {
   }).join('') : '<div class="note">아직 기록이 없어요</div>');
   html += '<button class="btn" style="width:100%;margin-top:12px;border-style:dashed;color:var(--mute)" id="closeBtn">닫기</button>';
   openSheet(html);
+  if (c.addr) prepNav(c.addr);
   document.getElementById('closeBtn').onclick = closeSheet;
   document.querySelectorAll('[data-stage]').forEach(function (b) {
     b.onclick = function () { call('apiSetStage', KEY, S.as, c.id, b.dataset.stage).then(function (d) { custDraw(d); S.pros = null; toast('단계를 ' + b.dataset.stage + '(으)로 바꿨어요'); }).catch(toast); };
@@ -1910,6 +1946,7 @@ function bind() {
     loadReject();
     renderBehind();
   };
+  document.querySelectorAll('[data-navpick]').forEach(function (b) { b.onclick = function (e) { e.preventDefault(); navPickSheet(b.dataset.navpick); }; });
   var rce = document.getElementById('rjCert'); if (rce) rce.onclick = function () { rejCertSheet(); };
   var rjc = document.getElementById('rjClose');
   if (rjc) rjc.onclick = function () { S.rjOpen = false; renderBehind(); };
