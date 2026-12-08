@@ -327,6 +327,33 @@ function homeHtml() {
 
 /* 앱은 구글 틀(샌드박스) 안이라 카톡·캘린더 같은 앱 주소는 새 창(_blank)으로 열어야 휴대폰이 받아 줌 */
 /* 연락처 저장: 안드로이드는 '새 연락처' 화면이 채워진 채로 열림, 아이폰은 연락처 카드(vcf)가 열림 */
+/* 연락처 저장: 휴대폰 안에서 연락처 파일(vcf)을 바로 만들어 내려받음 → 열면 연락처 앱이 저장해 줌 */
+function vcardOf(c) {
+  var label = shortCo(c.co) + ' ' + c.name + (c.title ? ' ' + c.title : '');
+  return ['BEGIN:VCARD', 'VERSION:3.0', 'FN:' + label, 'N:' + label + ';;;;', 'ORG:' + c.co, 'TITLE:' + (c.title || c.role || ''),
+    'TEL;TYPE=CELL:' + c.phone, 'NOTE:서울중앙지점 원수사 연락처', 'END:VCARD'].join('\r\n');
+}
+function saveContacts(which) {
+  var all = (S.data.ins.contacts || []).filter(function (c) { return c.type === '휴대폰'; });
+  var list = which === 'all' ? all : all.filter(function (c) { return digits(c.phone) === which; });
+  if (!list.length) { toast('저장할 휴대폰 번호가 없어요'); return; }
+  var text = list.map(vcardOf).join('\r\n');
+  var name = which === 'all' ? '원수사_담당자_' + list.length + '명.vcf' : shortCo(list[0].co) + '_' + list[0].name + '.vcf';
+  var file = null;
+  try { file = new File([text], name, { type: 'text/vcard' }); } catch (e) { }
+  // 1) 휴대폰 공유 창(연락처 앱 선택) → 2) 안 되면 파일 내려받기
+  if (file && navigator.canShare && navigator.canShare({ files: [file] }) && which !== 'all') {
+    navigator.share({ files: [file], title: name }).catch(function (e) { if (e && e.name !== 'AbortError') dl(); });
+    return;
+  }
+  dl();
+  function dl() {
+    var url = URL.createObjectURL(new Blob([text], { type: 'text/vcard;charset=utf-8' }));
+    var a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+    toast(isIOS() ? '연락처 카드가 열리면 \'새로운 연락처 생성\'을 누르세요' : '파일을 받았어요 · 알림에서 열면 연락처에 저장돼요');
+  }
+}
 function contactLink(c, p) {
   if (/Android/i.test(navigator.userAgent)) {
     var label = shortCo(c.co) + ' ' + c.name + (c.title ? ' ' + c.title : '');
@@ -442,7 +469,7 @@ function insHtml() {
   var nFav = ins.favs.length;
   var html = '<div class="top"><div><small>원수사 ' + Object.keys(cos).length + '곳 · 휴대폰 ' + mobile + '명</small><h1>원수사 연락처</h1></div></div>' +
     '<div class="save"><span style="flex:1;min-width:0"><b style="font-size:14px">담당자 전체 저장</b><br><span class="mute" style="font-size:12px">저장하면 카톡 친구로 바로 찾아져요</span></span>' +
-    '<a href="' + esc(APP_URL + '?k=' + encodeURIComponent(KEY) + '&vcf=all') + '" target="_blank" rel="noopener">' + mobile + '명 저장</a></div>' +
+    '<a href="#" data-vcf="all">' + mobile + '명 저장</a></div>' +
     '<div class="search"><input id="q" type="search" placeholder="보험사 또는 담당자 검색" value="' + esc(S.q) + '"></div>' +
     '<div class="chips">' +
     '<button class="star' + (f === 'fav' ? ' on' : '') + '" data-f="fav">★ 즐겨찾기 ' + nFav + '</button>' +
@@ -1211,7 +1238,7 @@ function personSheet(p) {
   html += '<div style="margin-top:14px;display:flex;flex-direction:column;gap:8px">';
   if (c.kakao) html += '<button class="btn kakao" id="kakaoBtn">' + KICON + ' 카카오톡으로 보내기</button>';
   html += '<div class="g3">' +
-    (c.type === '휴대폰' ? '<a class="btn tall" href="' + esc(contactLink(c, p)) + '" target="' + EXT + '" rel="noopener">저장</a>' : '<span class="btn tall" style="color:var(--mute)">저장 불가</span>') +
+    (c.type === '휴대폰' ? '<button class="btn tall" data-vcf="' + esc(p) + '">저장</button>' : '<span class="btn tall" style="color:var(--mute)">저장 불가</span>') +
     '<button class="btn tall" id="telBtn">전화</button>' +
     (c.type === '휴대폰' ? '<button class="btn tall" id="smsBtn">문자</button>' : '<span class="btn tall" style="color:var(--mute)">문자 불가</span>') +
     '</div></div>' +
@@ -1220,6 +1247,7 @@ function personSheet(p) {
   openSheet(html);
 
   document.querySelectorAll('[data-kind]').forEach(function (b) { b.onclick = function () { S.kind = Number(b.dataset.kind); personSheet(p); }; });
+  document.querySelectorAll('#layer [data-vcf]').forEach(function (x) { x.onclick = function () { saveContacts(x.dataset.vcf); }; });
   document.getElementById('favBtn').onclick = function () {
     call('apiToggleFav', KEY, c.co, c.name, c.phone).then(function (favs) { ins.favs = favs; personSheet(p); if (S.tab === 'ins' || S.tab === 'home') renderBehind(); toast(favs.indexOf(p) >= 0 ? '즐겨찾기에 넣었어요' : '즐겨찾기에서 뺐어요'); }).catch(toast);
   };
@@ -1252,6 +1280,7 @@ function renderBehind() {
 /* ---------- 이벤트 ---------- */
 function bind() {
   homeSearchBind();
+  document.querySelectorAll('[data-vcf]').forEach(function (b) { b.onclick = function (e) { e.preventDefault(); saveContacts(b.dataset.vcf); }; });
   document.querySelectorAll('[data-cust]').forEach(function (b) { if (!b.onclick) b.onclick = function () { custSheet(b.dataset.cust); }; });
   document.querySelectorAll('[data-call]').forEach(function (b) { b.onclick = function () { callSheet(b.dataset.call); }; });
   document.querySelectorAll('[data-fill]').forEach(function (b) { b.onclick = function () { fillSheet(Number(b.dataset.fill)); }; });
