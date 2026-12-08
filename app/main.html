@@ -110,6 +110,15 @@ textarea{width:100%;min-height:60px;border:1.5px solid var(--line);border-radius
 .hide{display:none!important}
 .acts2{margin:12px 20px 0;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px}
 .acts2 .btn{min-height:52px;font-size:15px}
+.acts3{margin:12px 20px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr);gap:8px}
+.acts3 .btn{min-height:56px;font-size:15px;flex-direction:column;gap:2px;line-height:1.15}
+.acts3 .btn small{font-size:11px;font-weight:700;opacity:.85}
+.acts3 .btn.rj{border-color:#F2C9A8;background:#FFF6EE;color:#C25A12}
+.acts3 .btn.rj.on{background:#F08A3C;border-color:#F08A3C;color:#fff}
+.nudge2{margin:12px 20px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
+.nudge2 button{border-radius:14px;padding:12px;text-align:left;font:inherit;cursor:pointer}
+.nudge2 b{display:block;font-size:14px}
+.nudge2 span{display:block;font-size:11.5px;margin-top:3px;opacity:.85}
 .manual{background:var(--bg);border-radius:14px;padding:10px 14px;margin:10px 0 4px;font-size:13px;line-height:1.55}
 .manual summary{font-weight:800;cursor:pointer;color:var(--g)}
 .manual ol{margin:8px 0 2px;padding-left:18px}
@@ -330,7 +339,16 @@ function homeHtml() {
   var stat = '<div class="card"><div class="row" style="font-size:13px"><span class="mute">콜 매니저 지원 조건 · 이번 달 거절 콜</span>' +
     '<span class="' + (h.rejectMonth >= 5 ? '' : 'warn') + '" style="font-weight:800">' + h.rejectMonth + ' / 5회' + (h.rejectMonth >= 5 ? ' · 지원 가능' : ' · ' + (5 - h.rejectMonth) + '회 남음') + '</span></div></div>';
 
-  var html = head + viewSwitch() + sel + homeSearchHtml() + '<div class="acts2"><button class="btn pri" id="ctBtn">＋ 계약 등록</button><button class="btn" id="backBtn">' + (d.back ? '귀소 ' + esc(d.back.time) + ' ✓' : '귀소') + '</button></div>' + stat + visitBanner(h, d.today) + arriveOptIn() + goalCardHome(d) + (d.mplan === false ? '<button class="card" id="mpNudge" style="width:calc(100% - 40px);border:1.5px solid #B9D7CF;background:var(--gl);text-align:left;cursor:pointer"><div class="row" style="font-size:14px"><b style="color:var(--g)">📋 ' + Number(d.today.slice(5, 7)) + '월 계획을 세워 주세요</b><span style="font-size:12px;color:var(--g);font-weight:700">내 분석 보기 ›</span></div><div class="mute" style="font-size:12px;margin-top:4px">지난 실적·내 DB를 보고 가동 예정일과 이번 달 목표를 넣어요</div></button>' : '') + (d.wgoal === false ? '<button class="card" id="wgNudge" style="width:calc(100% - 40px);border:1.5px solid #E9C29F;background:var(--warnbg);text-align:left;cursor:pointer"><div class="row" style="font-size:14px"><b style="color:var(--warn)">🎯 이번 주 목표를 넣어 주세요</b><span style="font-size:12px;color:var(--warn);font-weight:700">넣기 ›</span></div><div class="mute" style="font-size:12px;margin-top:4px">AP·PT·청약 목표를 넣으면 주간 달성률이 지점 현황에 잡혀요</div></button>' : '') + quickHtml() + gaHtml() + favHtml();
+  var rjOpen = S.rjOpen && S.rjWho === d.who, rjN = S.rjN && S.rjN[d.who];
+  var acts = '<div class="acts3"><button class="btn rj' + (rjOpen ? ' on' : '') + '" id="rjBtn">↩ 거절 고객<small>' + (rjOpen ? '접기' : rjN != null ? '재접촉 ' + rjN + '명' : '다시 연락') + '</small></button>' +
+    '<button class="btn pri" id="ctBtn">＋ 계약 등록</button>' +
+    '<button class="btn" id="backBtn">' + (d.back ? '귀소 ✓<small>' + esc(d.back.time) + '</small>' : '🏢 귀소') + '</button></div>';
+  var mm = Number(d.today.slice(5, 7)), nud = [];
+  if (d.mplan === false) nud.push('<button id="mpNudge" style="border:1.5px solid #B9D7CF;background:var(--gl);color:var(--g)"><b>📋 ' + mm + '월 계획 세우기</b><span>내 분석 보고 목표 넣기 ›</span></button>');
+  if (d.wgoal === false) nud.push('<button id="wgNudge" style="border:1.5px solid #E9C29F;background:var(--warnbg);color:var(--warn)"><b>🎯 이번 주 목표</b><span>AP·PT·청약 목표 넣기 ›</span></button>');
+  // 배치: ① 지금 할 일(검색·버튼·오늘 방문·다음 전화·오늘 할 일) → ② 이번 주/달 설정 → ③ 도구 → ④ 참고 정보
+  var html = head + viewSwitch() + sel + homeSearchHtml() + acts + rejectHtml(false) + visitBanner(h, d.today) + (nud.length ? '<div class="nudge2">' + nud.join('') + '</div>' : '');
+  var tail = goalCardHome(d) + quickHtml() + gaHtml() + stat + arriveOptIn() + favHtml();
   var calls = h.calls.slice();
   var nxt = calls.filter(function (c) { return c.phone; })[0];
   if (nxt) {
@@ -370,7 +388,7 @@ function homeHtml() {
     html += items.length ? '<div class="list">' + items.join('') + '</div>' : '<div class="empty">오늘 할 일을 모두 끝냈어요</div>';
     if (!S.showAll && calls.length > 6) html += '<button class="more" id="moreBtn">전화할 고객 더 보기 (' + (calls.length - 6) + '명)</button>';
   }
-  html += a2hsBanner();
+  html += tail + a2hsBanner();
   return html;
 }
 
@@ -488,11 +506,12 @@ function viewSwitch() {
   }).join('') + '</div>';
 }
 /* 거절 고객: 마지막 결과가 거절·AP취소인 고객, 90일 지나면 재접촉 가능 */
-function rejectHtml() {
+function rejectHtml(withBtn) {
   var who = S.data && S.data.who;
   if (!who) return '';
   var open = S.rjOpen && S.rjWho === who;
   if (!open) {
+    if (!withBtn) return '';
     var cnt = S.rjN && S.rjN[who];
     return '<button id="rjBtn" style="display:flex;align-items:center;gap:12px;width:calc(100% - 40px);margin:12px 20px 0;padding:14px 16px;border:1.5px solid #F2C9A8;background:#FFF6EE;border-radius:16px;text-align:left;font:inherit;cursor:pointer">' +
       '<span style="flex:none;width:42px;height:42px;border-radius:12px;background:#F08A3C;color:#fff;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></span>' +
@@ -500,7 +519,7 @@ function rejectHtml() {
       '<span style="display:block;font-size:12.5px;color:#7A5A44;margin-top:2px">' + (cnt != null ? '지금 재접촉 가능 <b style="color:#D9691C">' + cnt + '명</b> · ' : '') + '90일 지나면 다시 연락할 수 있어요</span></span>' +
       '<span style="flex:none;font-size:13px;font-weight:800;color:#D9691C">열기 ›</span></button>';
   }
-  var html = '<div class="sec" style="margin-top:12px"><h2>↩ 거절 고객</h2><button class="link" id="rjBtn" style="font-weight:800">접기 ✕</button></div>';
+  var html = '<div class="sec" style="margin-top:12px"><h2>↩ 거절 고객</h2><button class="link" id="rjClose" style="font-weight:800">접기 ✕</button></div>';
   var l = S.rj;
   if (!l) return html + '<div class="loading" style="padding:20px">불러오는 중…</div>';
   if (!l.length) return html + '<div class="empty">' + esc(who) + ' 담당 거절 고객이 없어요</div>';
@@ -530,7 +549,6 @@ function grpChip(r) {
 }
 function homeSearchHtml() {
   var html = '<div class="search" style="margin-top:12px"><input id="hq" type="search" placeholder="고객 조회 · 이름 또는 번호 뒤 4자리" value="' + esc(S.hq || '') + '"></div>';
-  if (!S.hq) html += rejectHtml();
   if (S.hq && S.hres) {
     html += S.hres.length ? '<div class="list" style="margin-top:8px">' + S.hres.slice(0, 8).map(function (r) {
       return '<button class="item" data-cust="' + esc(r.id) + '"><span class="t"><span class="l1">' + grpChip(r) + '<span class="nm">' + esc(r.name) + '</span></span><span class="l2">' + esc([r.birth, r.phone4 ? '…' + r.phone4 : ''].filter(Boolean).join(' · ')) + '</span></span>' + CHEV + '</button>';
@@ -699,7 +717,7 @@ function cmHtml() {
       (nxt.prod ? '<div class="sub">' + esc(nxt.prod) + (nxt.prem ? ' · 월 ' + won(nxt.prem) : '') + '</div>' : '') + '</div>' +
       '<div class="acts"><a href="tel:' + digits(nxt.phone) + '" target="_top">전화</a><button data-call="' + esc(nxt.id) + '">결과 입력</button></div></div>';
   }
-  html += rejectHtml();
+  html += rejectHtml(true);
   html += '<div class="sec"><h2>' + esc(d.who) + ' TA 대상</h2><span class="mute" style="font-size:12px">' + h.callTotal + '명' + (h.callTotal > calls.length ? ' 중 ' + calls.length + '명' : '') + '</span></div>';
   var cats = h.cats || {}, f = S.cmF || '';
   html += '<div class="chips" style="flex-wrap:wrap;margin-bottom:8px">' + [['', '전체', h.callAll || h.callTotal], ['미터치', '미터치'], ['재컨택', '재컨택'], ['부재1', '부재 1회'], ['부재2', '부재 2회'], ['부재3', '부재 3회'], ['부재4', '부재 4회+'], ['거절', '거절 재접촉']].map(function (x) {
@@ -1813,6 +1831,8 @@ function bind() {
     loadReject();
     renderBehind();
   };
+  var rjc = document.getElementById('rjClose');
+  if (rjc) rjc.onclick = function () { S.rjOpen = false; renderBehind(); };
   var tr = document.getElementById('toRecent');
   if (tr) tr.onclick = function () { var el = document.getElementById('recent'); if (el) el.scrollIntoView({ behavior: 'smooth' }); };
   document.querySelectorAll('[data-wk]').forEach(function (b) { b.onclick = function () { S.wkIdx = Number(b.dataset.wk); renderBehind(); }; });
