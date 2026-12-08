@@ -182,7 +182,7 @@ var EXT = IN_GAS ? '_blank' : '_self'; // 구글 틀 안에서는 새 창, 깃�
 function call(fn) {
   var args = Array.prototype.slice.call(arguments, 1);
   if (!IN_GAS) {
-    return fetch(APP_URL, { method: 'POST', body: JSON.stringify({ fn: fn, args: args, mode: S.cmView ? 'cm' : '' }) })
+    return fetch(APP_URL, { method: 'POST', body: JSON.stringify({ fn: fn, args: args, mode: S.cmView ? 'cm' : '', cmf: S.cmF || '' }) })
       .then(function (r) { return r.json(); })
       .catch(function () { throw '연결이 잠시 끊겼어요. 다시 눌러 주세요.'; })
       .then(function (j) { if (j.error) throw j.error; return j.result; });
@@ -215,7 +215,7 @@ function smsUrl(phone, body) { return 'sms:' + digits(phone) + (isIOS() ? '&' : 
 function shortCo(co) { return String(co || '').replace(/\(.*\)/, '').replace(/손해보험$/, '손보').trim(); }
 
 /* ---------- 불러오기 ---------- */
-function bootKey() { return 'boot_' + KEY + '_' + (S.as || '') + (S.cmView ? '_cm' : ''); }
+function bootKey() { return 'boot_' + KEY + '_' + (S.as || '') + (S.cmView ? '_cm' : '') + (S.cmF ? '_' + S.cmF : ''); }
 function load() {
   // 지난번 화면을 먼저 보여 주고, 새 데이터가 오면 바꿔 끼움
   var first = !S.data, cached = null;
@@ -631,11 +631,17 @@ function cmHtml() {
   }
   html += rejectHtml();
   html += '<div class="sec"><h2>' + esc(d.who) + ' TA 대상</h2><span class="mute" style="font-size:12px">' + h.callTotal + '명' + (h.callTotal > calls.length ? ' 중 ' + calls.length + '명' : '') + '</span></div>';
-  if (!calls.length) return html + '<div class="empty">오늘 전화할 TA 대상이 없어요</div>' + recentHtml(cm);
+  var cats = h.cats || {}, f = S.cmF || '';
+  html += '<div class="chips" style="flex-wrap:wrap;margin-bottom:8px">' + [['', '전체', h.callAll || h.callTotal], ['미터치', '미터치'], ['재컨택', '재컨택'], ['부재1', '부재 1회'], ['부재2', '부재 2회'], ['부재3', '부재 3회'], ['부재4', '부재 4회+'], ['거절', '거절 재접촉']].map(function (x) {
+    var n = x[2] !== undefined ? x[2] : (cats[x[0]] || 0);
+    if (x[0] && !n && f !== x[0]) return '';
+    return '<button data-cmf="' + x[0] + '"' + (f === x[0] ? ' class="on"' : '') + '>' + x[1] + ' ' + n + '</button>';
+  }).join('') + '</div>';
+  if (!calls.length) return html + '<div class="empty">' + (f ? '이 조건의 TA 대상이 없어요' : '오늘 전화할 TA 대상이 없어요') + '</div>' + recentHtml(cm);
   html += '<div class="list">' + calls.map(function (c) {
     if (nxt && c.id === nxt.id) return '';
     var cls = c.status.indexOf('부재') > 0 ? 'c-gray' : c.status.indexOf('거절') > 0 ? 'c-or' : 'c-teal';
-    return '<button class="item" data-call="' + esc(c.id) + '"><span class="t"><span class="l1"><span class="chip ' + cls + '">' + esc(c.status) + '</span><span class="nm">' + esc(c.name) + ' 고객님</span></span>' +
+    return '<button class="item" data-call="' + esc(c.id) + '"><span class="t"><span class="l1"><span class="chip ' + cls + '">' + esc(c.status === '3 부재 재통화' ? '부재 ' + c.absent + '회' : c.status) + '</span><span class="nm">' + esc(c.name) + ' 고객님</span></span>' +
       '<span class="l2">' + esc([c.month, c.recruiter, c.co, c.prem ? won(c.prem) : ''].filter(Boolean).join(' · ')) + '</span></span>' + CHEV + '</button>';
   }).join('') + '</div>';
   if (h.callTotal > calls.length) html += '<div class="note" style="margin:10px 20px 0">위 ' + calls.length + '명을 마치면 다음 고객이 이어서 떠요.</div>';
@@ -1472,6 +1478,12 @@ function bind() {
   };
   var tr = document.getElementById('toRecent');
   if (tr) tr.onclick = function () { var el = document.getElementById('recent'); if (el) el.scrollIntoView({ behavior: 'smooth' }); };
+  document.querySelectorAll('[data-cmf]').forEach(function (b) {
+    b.onclick = function () {
+      if ((S.cmF || '') === b.dataset.cmf) return;
+      S.cmF = b.dataset.cmf; document.getElementById('app').innerHTML = '<div class="loading">불러오는 중…</div>'; load();
+    };
+  });
   document.querySelectorAll('[data-fix]').forEach(function (b) {
     b.onclick = function () { var r = ((S.data.cm || {}).recent || [])[Number(b.dataset.fix)]; if (r) fixSheet(r); };
   });
