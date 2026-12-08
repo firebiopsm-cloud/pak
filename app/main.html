@@ -323,7 +323,7 @@ function homeHtml() {
   var stat = '<div class="card"><div class="row" style="font-size:13px"><span class="mute">콜 매니저 지원 조건 · 이번 달 거절 콜</span>' +
     '<span class="' + (h.rejectMonth >= 5 ? '' : 'warn') + '" style="font-weight:800">' + h.rejectMonth + ' / 5회' + (h.rejectMonth >= 5 ? ' · 지원 가능' : ' · ' + (5 - h.rejectMonth) + '회 남음') + '</span></div></div>';
 
-  var html = head + viewSwitch() + sel + homeSearchHtml() + '<div class="acts2"><button class="btn pri" id="ctBtn">＋ 계약 등록</button><button class="btn" id="backBtn">' + (d.back ? '귀소 ' + esc(d.back.time) + ' ✓' : '귀소') + '</button></div>' + stat + quickHtml() + gaHtml() + favHtml();
+  var html = head + viewSwitch() + sel + homeSearchHtml() + '<div class="acts2"><button class="btn pri" id="ctBtn">＋ 계약 등록</button><button class="btn" id="backBtn">' + (d.back ? '귀소 ' + esc(d.back.time) + ' ✓' : '귀소') + '</button></div>' + stat + (d.mplan === false ? '<button class="card" id="mpNudge" style="width:calc(100% - 40px);border:1.5px solid #B9D7CF;background:var(--gl);text-align:left;cursor:pointer"><div class="row" style="font-size:14px"><b style="color:var(--g)">📋 ' + Number(d.today.slice(5, 7)) + '월 계획을 세워 주세요</b><span style="font-size:12px;color:var(--g);font-weight:700">내 분석 보기 ›</span></div><div class="mute" style="font-size:12px;margin-top:4px">지난 실적·내 DB를 보고 가동 예정일과 이번 달 목표를 넣어요</div></button>' : '') + (d.wgoal === false ? '<button class="card" id="wgNudge" style="width:calc(100% - 40px);border:1.5px solid #E9C29F;background:var(--warnbg);text-align:left;cursor:pointer"><div class="row" style="font-size:14px"><b style="color:var(--warn)">🎯 이번 주 목표를 넣어 주세요</b><span style="font-size:12px;color:var(--warn);font-weight:700">넣기 ›</span></div><div class="mute" style="font-size:12px;margin-top:4px">AP·PT·청약 목표를 넣으면 주간 달성률이 지점 현황에 잡혀요</div></button>' : '') + quickHtml() + gaHtml() + favHtml();
   var calls = h.calls.slice();
   var nxt = calls.filter(function (c) { return c.phone; })[0];
   if (nxt) {
@@ -750,6 +750,111 @@ function a2hsSheet() {
 function loadBoss() {
   call('apiBoss', KEY).then(function (b) { S.boss = b; if (S.tab === 'boss') renderBehind(); }).catch(function (m) { toast(m); });
 }
+/* 월초 계획: 내 분석 리포트 + 가동·목표 입력 */
+function planSheet() {
+  openSheet('<div class="loading" style="padding:40px 0">내 분석을 불러오는 중…</div>');
+  call('apiMonthPlan', KEY, S.as).then(drawPlan).catch(function (m) { toast(m); closeSheet(); });
+}
+function drawPlan(r) {
+  var mm = Number(r.month.slice(5)), p = r.plan || {}, h = r.hist, db = r.db, c = db.cats || {}, la = r.lastApp;
+  var n1 = function (v) { return v == null ? '-' : (Math.round(v * 10) / 10).toLocaleString(); };
+  var html = '<span class="chip c-teal">' + mm + '월 계획</span><h4 style="margin-top:6px">' + esc(r.who) + ' · 목표 세우기 전에 보는 내 분석</h4>' +
+    '<div class="sub">숫자를 보고 가동 예정일과 이번 달 목표를 정해 주세요 · 지점장님께 바로 공유돼요</div>';
+  // 1. 최근 실적
+  html += '<div class="lbl">① 최근 실적 (환산, 만원)</div>';
+  if (h && h.months && h.months.length) {
+    html += '<div class="preview" style="margin-top:0">' + h.months.map(function (m) {
+      var rate = m.goal && m.act != null ? Math.round(m.act / m.goal * 100) : null;
+      return '<div class="row" style="font-size:14px;min-height:26px"><span>' + esc(m.m) + '</span><span style="font-variant-numeric:tabular-nums"><b>' + (m.act != null ? n1(m.act) : esc(m.note || '-')) + '</b>' + (m.goal ? ' <span class="mute">/ 목표 ' + n1(m.goal) + (rate != null ? ' · ' + rate + '%' : '') + '</span>' : '') + '</span></div>';
+    }).join('') + '<div class="row" style="font-size:14px;border-top:1px solid var(--line);margin-top:6px;padding-top:6px"><b>월평균</b><b style="color:var(--g)">' + n1(h.avg) + '만원</b></div></div>';
+  } else html += '<div class="note" style="margin-top:0">지점 업무 시트에 최근 실적이 아직 없어요</div>';
+  // 2. 내 DB·활동
+  var bad = ['부재1', '부재2', '부재3', '부재4'].reduce(function (t, k) { return t + (c[k] || 0); }, 0);
+  html += '<div class="lbl">② 내 DB · 지난달 활동</div><div class="preview" style="margin-top:0;font-size:14px;line-height:1.9">' +
+    '계약고객 <b>' + db.customers + '명</b> (이관 ' + db.moved + '명)<br>' +
+    '전화할 TA 대상 <b>' + db.callAll + '명</b> · 미터치 ' + (c['미터치'] || 0) + ' · 재컨택 ' + (c['재컨택'] || 0) + ' · 부재 ' + bad + ' · 거절 재접촉 ' + (c['거절'] || 0) + '<br>' +
+    Number(r.prevMonth.slice(5)) + '월 앱 기록: 통화 ' + la.calls + ' · AP ' + la.ap + ' · PT ' + la.pt + ' · 청약 ' + la.sub + '</div>';
+  // 3. 멈춘 고객
+  var st = r.stuck, sn = st.past + st.noDate + st.ptStop;
+  html += '<div class="lbl">③ 이어서 챙길 고객 ' + sn + '명</div>' + (sn ? '<div class="preview" style="margin-top:0;font-size:13px;line-height:1.8">' + st.list.map(function (x) { return '· ' + esc(x.name) + ' — ' + esc(x.why); }).join('<br>') + (sn > st.list.length ? '<br><span class="mute">외 ' + (sn - st.list.length) + '명</span>' : '') + '</div>' : '<div class="note" style="margin-top:0">멈춘 고객이 없어요</div>');
+  // 4. 권장 범위
+  if (h && h.avg) html += '<div class="note" style="font-size:13px">💡 참고: 월평균 ' + n1(h.avg) + '만원 → 이번 달 권장 범위 <b>' + n1(h.avg) + ' ~ ' + n1(Math.round(h.avg * 1.3)) + '만원</b></div>';
+  // 입력
+  html += '<div class="lbl" style="margin-top:18px">④ ' + mm + '월 계획 입력</div>' +
+    '<div class="picks" style="margin:0">' + ['가동', '휴가'].map(function (x) { return '<button data-on="' + x + '"' + ((p.on || '가동') === x ? ' class="on"' : '') + '>' + x + '</button>'; }).join('') + '</div>' +
+    '<div class="lbl">첫 가동 예정일</div><input class="fld" id="mp_start" placeholder="예: 12/10" value="' + esc(p.start || '') + '">' +
+    '<div class="lbl">' + mm + '월 목표 (환산, 만원)</div><input class="fld" id="mp_goal" inputmode="decimal" placeholder="예: 120" value="' + esc(p.goal || '') + '">' +
+    '<div class="lbl">목표 설정 이유</div><input class="fld" id="mp_why" placeholder="예: 지난달 평균보다 20% 올림" value="' + esc(p.why || '') + '">' +
+    '<div class="lbl">검토 중인 고객·건수</div><input class="fld" id="mp_review" placeholder="예: 3명 (김OO 암보험, …)" value="' + esc(p.review || '') + '">' +
+    '<div class="lbl">검토 건 예상 환산 (만원)</div><input class="fld" id="mp_expect" inputmode="decimal" placeholder="예: 40" value="' + esc(p.expect || '') + '">' +
+    '<div class="lbl">달성 전략 (한 줄)</div><input class="fld" id="mp_plan" placeholder="예: 미터치 100명 콜 → AP 10건 → 청약 4건" value="' + esc(p.plan || '') + '">' +
+    '<div class="g2" style="margin-top:16px"><button class="btn" id="mpClose">닫기</button><button class="btn pri" id="mpSave">' + (r.plan ? '고쳐서 저장' : '저장하고 공유') + '</button></div>' +
+    (r.plan ? '<div class="note">마지막 저장 ' + esc(r.plan.saved) + '</div>' : '');
+  openSheet(html);
+  var on = p.on || '가동';
+  document.querySelectorAll('[data-on]').forEach(function (b) { b.onclick = function () { on = b.dataset.on; document.querySelectorAll('[data-on]').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
+  document.getElementById('mpClose').onclick = closeSheet;
+  document.getElementById('mpSave').onclick = function () {
+    var v = { on: on }; ['start', 'goal', 'why', 'review', 'expect', 'plan'].forEach(function (k) { v[k] = document.getElementById('mp_' + k).value; });
+    if (on === '가동' && !String(v.goal).trim()) { toast('이번 달 목표를 넣어 주세요'); return; }
+    this.disabled = true; this.textContent = '저장 중…';
+    call('apiSaveMonthPlan', KEY, S.as, v).then(function (r2) { if (S.data) S.data.mplan = true; S.boss = null; closeSheet(); render(); toast(Number(r2.month.slice(5)) + '월 계획을 저장했어요'); }).catch(function (m) { toast(m); drawPlan(r); });
+  };
+}
+/* 지점장: 이번 달 계획 취합 */
+function plansHtml(pl, today) {
+  if (!pl) return '';
+  var mm = Number(today.slice(5, 7)), done = pl.filter(function (x) { return x.plan; });
+  var sum = done.reduce(function (t, x) { return t + (x.plan.on === '휴가' ? 0 : x.plan.goal || 0); }, 0);
+  var html = '<div class="sec"><h2>' + mm + '월 계획 취합</h2><span class="mute" style="font-size:12px">입력 ' + done.length + ' / ' + pl.length + '명 · 목표 합계 ' + (Math.round(sum * 10) / 10) + '만원</span></div>';
+  html += '<div class="list">' + pl.slice().sort(function (a, b) { return (b.plan ? 1 : 0) - (a.plan ? 1 : 0); }).map(function (x) {
+    var p = x.plan, avg = x.avg != null ? '월평균 ' + x.avg + '만' : '';
+    if (!p) return '<button class="item" data-as="' + esc(x.name) + '"><span class="t"><span class="l1"><span class="chip c-gray">미입력</span><span class="nm">' + esc(x.name) + '</span></span><span class="l2">' + esc(avg || '최근 실적 없음') + '</span></span>' + CHEV + '</button>';
+    var up = x.avg ? Math.round(p.goal / x.avg * 100) : null;
+    return '<button class="item" data-as="' + esc(x.name) + '"><span class="t"><span class="l1"><span class="chip ' + (p.on === '휴가' ? 'c-pur' : 'c-teal') + '">' + esc(p.on) + '</span><span class="nm">' + esc(x.name) + (p.on === '휴가' ? '' : ' · ' + p.goal + '만원') + '</span>' + (up != null && p.on !== '휴가' ? '<span class="chip ' + (up >= 100 ? 'c-blue' : 'c-or') + '">평균의 ' + up + '%</span>' : '') + '</span>' +
+      '<span class="l2">' + esc([p.start ? '가동 ' + p.start : '', avg, p.plan].filter(Boolean).join(' · ')) + '</span></span>' + CHEV + '</button>';
+  }).join('') + '</div>';
+  return html;
+}
+/* 지점장: 주간 목표 대비 실적 (TFA가 넣은 목표) · 멈춘 고객 경고 */
+function weeklyHtml(wk) {
+  if (!wk) return '';
+  var i = S.wkIdx == null ? wk.weeks.length - 1 : S.wkIdx, w = wk.weeks[i], cur = i === wk.weeks.length - 1;
+  var lab = function (x) { var d = new Date(x + 'T00:00:00'); return (d.getMonth() + 1) + '/' + d.getDate() + '주'; };
+  var html = '<div class="sec"><h2>주간 목표 대비 실적</h2><span class="mute" style="font-size:12px">목표는 TFA가 직접 입력</span></div>' +
+    '<div class="chips">' + wk.weeks.map(function (x, j) { return '<button data-wk="' + j + '"' + (j === i ? ' class="on"' : '') + '>' + (j === wk.weeks.length - 1 ? '이번 주' : lab(x)) + '</button>'; }).slice().reverse().join('') + '</div>';
+  var cell = function (a, g) { return g ? '<b style="color:' + (a >= g ? 'var(--g)' : 'var(--ink)') + '">' + a + '</b><span class="mute">/' + g + '</span>' : (a ? String(a) : '<span class="z">0</span>'); };
+  var rate = function (a, g) {
+    var ks = ['ap', 'pt', 'sub', 'prem'].filter(function (k) { return g[k]; });
+    if (!ks.length) return null;
+    return Math.round(ks.reduce(function (t, k) { return t + Math.min(1, a[k] / g[k]); }, 0) / ks.length * 100);
+  };
+  var rows = wk.rows.map(function (r) { var a = r.act[w], g = r.goal[w]; return { r: r, a: a, g: g, pct: g ? rate(a, g) : null }; });
+  var set = rows.filter(function (x) { return x.g; }), avg = set.length ? Math.round(set.reduce(function (t, x) { return t + (x.pct || 0); }, 0) / set.length) : null;
+  html += '<div class="card" style="font-size:13px"><div class="row"><span class="mute">목표 입력 ' + set.length + ' / ' + rows.length + '명' + (rows.length - set.length ? ' · 미입력 ' + (rows.length - set.length) + '명' : '') + '</span><b style="color:var(--g)">' + (avg == null ? '-' : '평균 달성 ' + avg + '%') + '</b></div></div>';
+  html += '<div class="tbl"><div class="tr th"><span>지점원</span><span>AP</span><span>PT</span><span>청약</span><span>보험료</span><span>달성</span></div>' +
+    rows.sort(function (x, y) { return (y.pct == null ? -1 : y.pct) - (x.pct == null ? -1 : x.pct) || y.a.ap - x.a.ap; }).map(function (x) {
+      var g = x.g || {}, man = function (v) { return Math.round(v / 10000); };
+      return '<button class="tr' + (x.g ? '' : ' zero') + '" data-as="' + esc(x.r.name) + '"><span>' + esc(x.r.name) + '</span><span>' + cell(x.a.ap, g.ap) + '</span><span>' + cell(x.a.pt, g.pt) + '</span><span>' + cell(x.a.sub, g.sub) + '</span><span>' + cell(man(x.a.prem), g.prem ? man(g.prem) : 0) + '</span><span>' +
+        (x.pct == null ? '<span class="warn" style="font-size:12px">미입력</span>' : '<b style="color:' + (x.pct >= 80 ? 'var(--g)' : x.pct >= 50 ? 'var(--ink)' : 'var(--warn)') + '">' + x.pct + '%</b>') + '</span></button>';
+    }).join('') + '</div><div class="note" style="margin:6px 20px 0">보험료는 만원 · 앱 계약 등록 기준 · 칸은 실적/목표</div>';
+  // 최근 8주 흐름 (지점 합계)
+  html += '<div class="card"><div class="mute" style="font-size:12px;font-weight:700;margin-bottom:6px">최근 8주 지점 합계 · AP / PT / 청약 (목표 대비)</div>' + wk.weeks.map(function (x, j) {
+    var t = { ap: 0, pt: 0, sub: 0 }, tg = { ap: 0, pt: 0, sub: 0 };
+    wk.rows.forEach(function (r) { ['ap', 'pt', 'sub'].forEach(function (k) { t[k] += r.act[x][k]; if (r.goal[x]) tg[k] += r.goal[x][k]; }); });
+    return '<div class="row" style="font-size:13px;min-height:26px' + (j === i ? ';font-weight:800' : '') + '"><span>' + (j === wk.weeks.length - 1 ? '이번 주' : lab(x)) + '</span><span style="font-variant-numeric:tabular-nums">' +
+      ['ap', 'pt', 'sub'].map(function (k) { return t[k] + (tg[k] ? '<span class="mute">/' + tg[k] + '</span>' : ''); }).join(' · ') + '</span></div>';
+  }).join('') + '</div>';
+  // 멈춘 고객 경고
+  var st = wk.rows.filter(function (r) { return r.stuck.past + r.stuck.noDate + r.stuck.ptStop; })
+    .sort(function (a, c) { return (c.stuck.past * 3 + c.stuck.ptStop * 2 + c.stuck.noDate) - (a.stuck.past * 3 + a.stuck.ptStop * 2 + a.stuck.noDate); });
+  html += '<div class="sec"><h2>멈춘 고객 경고</h2><span class="mute" style="font-size:12px">누르면 그 지점원 화면</span></div>';
+  html += st.length ? '<div class="list">' + st.map(function (r) {
+    var s = r.stuck, parts = [s.past ? '방문일 지남 ' + s.past : '', s.ptStop ? 'PT 후 멈춤 ' + s.ptStop : '', s.noDate ? 'AP 일정 없음 ' + s.noDate : ''].filter(Boolean);
+    return '<button class="item" data-as="' + esc(r.name) + '"><span class="t"><span class="l1"><span class="chip ' + (s.past ? 'c-red' : 'c-or') + '">' + (s.past + s.ptStop + s.noDate) + '명</span><span class="nm">' + esc(r.name) + '</span></span><span class="l2">' + esc(parts.join(' · ') + (s.list[0] ? ' · 예: ' + s.list[0].name + ' ' + s.list[0].why : '')) + '</span></span>' + CHEV + '</button>';
+  }).join('') + '</div>' : '<div class="empty">멈춘 고객이 없어요</div>';
+  return html;
+}
 function bossHtml() {
   var b = S.boss, d = S.data;
   var head = '<div class="top"><div><small>' + esc(d.today) + ' 기준 · 지점원 ' + d.me.tfas.length + '명</small><h1>지점 현황</h1></div><button class="pill" style="border:0" id="bossReload">새로고침</button></div>';
@@ -766,6 +871,8 @@ function bossHtml() {
     '<div class="kpis"><div class="kpi main"><span>AP</span><b>' + t.ap + '</b></div><div class="kpi"><span>PT</span><b>' + t.pt + '</b></div><div class="kpi"><span>청약</span><b>' + t.sub + '</b></div></div>' +
     '<div class="card" style="font-size:13px"><div class="row"><span class="mute">' + pname + ' 통화 ' + t.calls + '건 · 방문 ' + (t.visit || 0) + '건 · 연락처 ' + t.fill + '건</span>' +
     (idle.length ? '<span class="warn">기록 없음 ' + idle.length + '명</span>' : '<span style="color:var(--g);font-weight:800">전원 활동</span>') + '</div></div>';
+  html += plansHtml(b.plans, d.today);
+  html += weeklyHtml(b.weekly);
   var z = function (n) { return n ? String(n) : '<span class="z">0</span>'; };
   html += '<div class="sec"><h2>지점원별 · ' + pname + '</h2><span class="mute" style="font-size:12px">누르면 그 지점원 화면</span></div>' +
     '<div class="tbl"><div class="tr th"><span>지점원</span><span>통화</span><span>AP</span><span>PT</span><span>청약</span><span>연락처</span></div>' +
@@ -930,20 +1037,24 @@ function visitSheet(c, back) {
 }
 
 /* ---------- 내 성과 · 목표 ---------- */
-function loadPerf() { call('apiMyPerf', KEY, S.as).then(function (p) { S.perf = p; if (S.tab === 'perf') renderBehind(); }).catch(toast); }
+function loadPerf() { call('apiMyPerf', KEY, S.as).then(function (p) { S.perf = p; if (S.tab === 'perf') { renderBehind(); if (S.openWg) { S.openWg = false; weekGoalSheet(); } } }).catch(toast); }
 function perfHtml() {
   var p = S.perf;
   var head = '<div class="top"><div><small><button class="link" style="border:0;background:none;padding:0;color:var(--g);font-weight:700;font-size:13px" data-tab-go="soon">‹ 더보기</button></small><h1>' + esc((p && p.who) || S.data.who || '') + ' 내 성과</h1></div>' +
-    '<button class="pill" style="border:0" id="goalBtn">목표 설정</button></div>';
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="pill" style="border:0" id="mplanBtn">월초 계획</button><button class="pill" style="border:0" id="wgoalBtn">주간 목표</button><button class="pill" style="border:0" id="goalBtn">월 목표</button></div></div>';
   if (!p) return head + '<div class="loading" style="padding:40px 20px">불러오는 중…</div>';
   var per = S.pPeriod || 'month', x = p.stats[per];
   var html = head + '<div class="chips">' + [['today', '오늘'], ['week', '이번 주'], ['month', '이번 달']].map(function (a) { return '<button data-pp="' + a[0] + '"' + (per === a[0] ? ' class="on"' : '') + '>' + a[1] + '</button>'; }).join('') + '</div>' +
     '<div class="kpis"><div class="kpi main"><span>AP</span><b>' + x.ap + '</b></div><div class="kpi"><span>PT</span><b>' + x.pt + '</b></div><div class="kpi"><span>청약</span><b>' + x.sub + '</b></div></div>' +
     '<div class="kpis" style="margin-top:8px"><div class="kpi"><span>통화</span><b>' + x.calls + '</b></div><div class="kpi"><span>방문</span><b>' + x.visit + '</b></div><div class="kpi"><span>연락처 채움</span><b>' + x.fill + '</b></div></div>' +
     '<div class="card"><div class="row" style="font-size:13px"><span class="mute">앱 계약 등록</span><b>' + x.ct + '건 · 월 ' + won(x.prem) + '</b></div></div>';
+  var wg = p.weekGoal, w = p.stats.week;
+  html += '<div class="sec"><h2>이번 주 목표 (' + esc(p.week.slice(5).replace('-', '/')) + '~)</h2><span class="mute" style="font-size:12px">내가 정하는 목표</span></div>';
+  html += wg ? goalCard([['AP', w.ap, wg.ap, '건'], ['PT', w.pt, wg.pt, '건'], ['청약', w.sub, wg.sub, '건'], ['월보험료', w.prem, wg.prem, '원']], 0)
+    : '<button class="empty" style="width:calc(100% - 40px);border:1.5px dashed var(--line);cursor:pointer" id="wgoalEmpty">이번 주 목표를 아직 안 넣었어요 · <b style="color:var(--g)">눌러서 넣기</b></button>';
   var g = p.goal, m = p.stats.month;
   html += '<div class="sec"><h2>' + esc(p.month.replace('-', '년 ')) + '월 목표</h2><span class="mute" style="font-size:12px">남은 ' + p.daysLeft + '일</span></div>';
-  if (!g) return html + '<div class="empty">이번 달 목표가 아직 없어요 · 오른쪽 위 [목표 설정]</div>';
+  if (!g) return html + '<div class="empty">이번 달 건수 목표가 아직 없어요 · 오른쪽 위 [월 목표]</div>';
   var weeks = Math.max(1, Math.ceil(p.daysLeft / 7));
   html += '<div class="card">' + [['AP', m.ap, g.ap, '건'], ['PT', m.pt, g.pt, '건'], ['청약', m.sub, g.sub, '건'], ['월보험료', m.prem, g.prem, '원']].filter(function (r) { return r[2]; }).map(function (r) {
     var pct = Math.min(100, Math.round(r[1] / r[2] * 100)), left = Math.max(0, r[2] - r[1]);
@@ -954,8 +1065,34 @@ function perfHtml() {
   }).join('') + '</div>';
   return html;
 }
+function goalCard(list, weeks) {
+  return '<div class="card">' + list.filter(function (r) { return r[2]; }).map(function (r) {
+    var pct = Math.min(100, Math.round(r[1] / r[2] * 100)), left = Math.max(0, r[2] - r[1]);
+    var fmt = function (v) { return r[3] === '원' ? won(v) : v + '건'; };
+    return '<div style="margin:6px 0 14px"><div class="row" style="font-size:13px"><b>' + r[0] + '</b><span style="font-weight:700' + (pct >= 100 ? ';color:var(--g)' : '') + '">' + fmt(r[1]) + ' / ' + fmt(r[2]) + ' · ' + pct + '%</span></div>' +
+      '<div class="bar" style="height:8px"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="mute" style="font-size:12px;margin-top:4px">' + (left ? '남은 ' + fmt(left) + (weeks ? ' · 주 ' + (r[3] === '원' ? won(Math.ceil(left / weeks)) : Math.ceil(left / weeks) + '건') + '씩' : '') : '목표 달성') + '</div></div>';
+  }).join('') + '</div>';
+}
+function weekGoalSheet() {
+  var g = (S.perf && S.perf.weekGoal) || {};
+  openSheet('<h4>이번 주 목표</h4><div class="sub">' + esc((S.perf && S.perf.week || '').slice(5).replace('-', '/')) + ' 월요일부터 · 지점장님도 같이 봐요 · 언제든 고칠 수 있어요</div>' +
+    [['ap', 'AP (건)'], ['pt', 'PT (건)'], ['sub', '청약 (건)'], ['prem', '앱 계약 월보험료 합 (원)']].map(function (a) {
+      return '<div class="lbl">' + a[1] + '</div><input class="fld" id="w_' + a[0] + '" inputmode="numeric" value="' + esc(g[a[0]] || '') + '">';
+    }).join('') +
+    '<div class="g2" style="margin-top:14px"><button class="btn" id="wClose">닫기</button><button class="btn pri" id="wSave">저장</button></div>');
+  document.getElementById('wClose').onclick = closeSheet;
+  document.getElementById('wSave').onclick = function () {
+    var v = {}; ['ap', 'pt', 'sub', 'prem'].forEach(function (k) { v[k] = document.getElementById('w_' + k).value; });
+    this.disabled = true;
+    call('apiSetWeekGoal', KEY, S.as, v).then(function (p) { S.perf = p; if (S.data) S.data.wgoal = true; closeSheet(); renderBehind(); toast('이번 주 목표를 저장했어요'); }).catch(toast);
+  };
+}
 function perfBind() {
   document.querySelectorAll('[data-pp]').forEach(function (b) { b.onclick = function () { S.pPeriod = b.dataset.pp; renderBehind(); }; });
+  ['wgoalBtn', 'wgoalEmpty'].forEach(function (id) { var e = document.getElementById(id); if (e) e.onclick = weekGoalSheet; });
+  var mp = document.getElementById('mplanBtn'); if (mp) mp.onclick = planSheet;
+  if (S.openWg && S.perf) { S.openWg = false; weekGoalSheet(); }
   var gb = document.getElementById('goalBtn'); if (!gb) return;
   gb.onclick = function () {
     var g = (S.perf && S.perf.goal) || {};
@@ -1524,6 +1661,10 @@ function bind() {
   };
   var tr = document.getElementById('toRecent');
   if (tr) tr.onclick = function () { var el = document.getElementById('recent'); if (el) el.scrollIntoView({ behavior: 'smooth' }); };
+  document.querySelectorAll('[data-wk]').forEach(function (b) { b.onclick = function () { S.wkIdx = Number(b.dataset.wk); renderBehind(); }; });
+  var mn = document.getElementById('mpNudge'); if (mn) mn.onclick = planSheet;
+  var wn = document.getElementById('wgNudge');
+  if (wn) wn.onclick = function () { S.tab = 'perf'; S.perf = null; S.openWg = true; render(); };
   document.querySelectorAll('[data-cmf]').forEach(function (b) {
     b.onclick = function () {
       if ((S.cmF || '') === b.dataset.cmf) return;
