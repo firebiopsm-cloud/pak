@@ -759,7 +759,7 @@ function heldLine(held) {
 }
 function apDone(c, a, r) {
   var who = S.data.who, when = korDate(a.date, a.time);
-  var sms = '안녕하세요 ' + r.name + '님, 에이플러스에셋 서울중앙지점입니다.\n' + when + '에 담당 ' + who + ' 매니저가 ' + (r.place ? r.place + '(으)로 ' : '') + '찾아뵙겠습니다.' +
+  var sms = r.guide ? r.guide : '안녕하세요 ' + r.name + '님, 에이플러스에셋 서울중앙지점입니다.\n' + when + '에 담당 ' + who + ' 매니저가 ' + (r.place ? r.place + '(으)로 ' : '') + '찾아뵙겠습니다.' +
     (a.needs.length ? '\n준비해 갈 내용: ' + a.needs.join(', ') : '') + heldLine(r.held) + '\n일정 변경이 필요하시면 편하게 연락 주세요. 감사합니다.';
   var ok = r.cal === 'ok';
   var html = '<span class="chip c-blue">AP 확보 완료</span><h4 style="margin-top:6px">' + esc(r.name) + ' 고객님 · ' + esc(when) + '</h4>' +
