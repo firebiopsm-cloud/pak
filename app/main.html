@@ -642,7 +642,7 @@ function gaHtml() {
   var g = S.data && S.data.ga;
   if (!g) return '';
   var ic = function (bg, t) { return '<span class="ico" style="background:' + bg + ';color:#fff;font-size:15px">' + t + '</span>'; };
-  var l = [[g.res, ic('#0F6B5C', '📄'), '분석결과'], [g.up, ic('#2C7BE5', '⬆'), '업로드'], [g.root, ic('#E0A100', '📁'), '내 폴더']];
+  var l = [['https://docs.google.com/forms/d/1luysWPhOC0oEpi2T0clJ1lGTeK-nFRsBeZv0VRvZsqM/viewform', ic('#2C7BE5', '✍'), '보장분석 접수'], [g.res, ic('#0F6B5C', '📄'), '분석결과'], [g.root, ic('#E0A100', '📁'), '내 폴더']];
   if (g.all) l.push([g.all, ic('#5B3A8C', '🗂'), '전체 보관']);
   if (g.members) l.push([g.members, ic('#3E4A47', '👥'), '지점원 폴더']);
   return '<div class="sec"><h2>보장분석 자료</h2><span class="mute" style="font-size:12px">구글 드라이브</span></div>' +
