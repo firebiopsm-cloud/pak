@@ -55,13 +55,14 @@ h1{margin:18px 0 0;text-align:center;font-size:23px;line-height:1.35}
   var root = document.getElementById('root');
   var appUrl = APP + '?k=' + encodeURIComponent(k);
   var here = location.origin + location.pathname + '?k=' + encodeURIComponent(k);
+  var mainUrl = 'main.html?k=' + encodeURIComponent(k);
 
   if (!k) {
     root.innerHTML = '<img class="ico" src="icon-192.png" alt=""><h1>서울중앙지점</h1><div class="err">개인 링크로 들어와 주세요.<br>지점장님께 받은 카톡 링크를 다시 눌러 주세요.</div>';
     return;
   }
   // 홈 화면 아이콘으로 열면 바로 앱으로
-  if (standalone) { location.replace(appUrl + '&src=home'); return; }
+  if (standalone) { location.replace(mainUrl + '&src=home'); return; }
 
   var head = '<img class="ico" src="icon-192.png" alt="">';
   if (inApp) {
@@ -75,11 +76,11 @@ h1{margin:18px 0 0;text-align:center;font-size:23px;line-height:1.35}
         : '<a class="big" href="x-safari-' + here + '">Safari로 열기</a>';
       alt = '<a class="alt" href="googlechromes://' + bare + '">Chrome으로 열기 (Chrome 있는 분)</a>';
     } else {
-      main = '<a class="big" href="' + appUrl + '">앱 열기</a>';
+      main = '<a class="big" href="' + mainUrl + '">앱 열기</a>';
     }
     root.innerHTML = head + '<h1>' + (android ? 'Chrome' : ios ? 'Safari' : '브라우저') + '에서 열어 주세요</h1>' +
       '<p class="sub">카카오톡 안에서는 홈 화면에 아이콘을 만들 수 없어요.<br>아래 버튼을 누르면 바로 넘어가요.</p>' + main + alt +
-      '<a class="alt" style="border:0;background:none;color:var(--mute);font-weight:400;font-size:13px;text-decoration:underline" href="' + appUrl + '">그냥 카톡 안에서 볼게요</a>';
+      '<a class="alt" style="border:0;background:none;color:var(--mute);font-weight:400;font-size:13px;text-decoration:underline" href="' + mainUrl + '">그냥 카톡 안에서 볼게요</a>';
     return;
   }
 
@@ -91,8 +92,8 @@ h1{margin:18px 0 0;text-align:center;font-size:23px;line-height:1.35}
     '<p class="sub">한 번만 하면 다음부터는<br>홈 화면의 <b>서울중앙지점</b> 아이콘으로 바로 열려요.</p>' +
     '<div class="card"><h2>' + (safari ? 'iPhone · Safari' : ios ? 'iPhone · Chrome' : 'Android · Chrome') + '</h2>' +
     steps.map(function (s, i) { return '<div class="step"><i>' + (i + 1) + '</i><span>' + s + '</span></div>'; }).join('') + '</div>' +
-    (ios ? '<p class="note">아이콘으로 처음 열 때 구글 로그인이 한 번 더 나올 수 있어요. 본인 계정으로 로그인해 주세요.</p>' : '') +
-    '<a class="alt" href="' + appUrl + '">지금은 그냥 앱 열기</a>' +
+    
+    '<a class="alt" href="' + mainUrl + '">지금은 그냥 앱 열기</a>' +
     '<p class="note">이 링크는 본인만 쓰는 열쇠예요. 다른 사람에게 보내지 마세요.</p>' +
     '<span class="arw" style="' + (safari ? 'bottom:10px;left:50%;margin-left:-18px">⬇' : 'top:4px;right:12px">⬆') + '</span>';
 
