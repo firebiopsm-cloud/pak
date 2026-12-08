@@ -61,7 +61,7 @@ h1{margin:18px 0 0;text-align:center;font-size:23px;line-height:1.35}
     return;
   }
   // 홈 화면 아이콘으로 열면 바로 앱으로
-  if (standalone) { location.replace(appUrl); return; }
+  if (standalone) { location.replace(appUrl + '&src=home'); return; }
 
   var head = '<img class="ico" src="icon-192.png" alt="">';
   if (inApp) {
