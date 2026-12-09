@@ -2171,25 +2171,99 @@ function scoreLine() {
 function eventCard() {
   var sc = S.data && S.data.score; if (!sc || !sc.list || sc.month !== EVENT.month) return '';
   var x = myScore(), top = sc.list.slice(0, 3);
-  return '<button class="card" id="evCard" style="width:calc(100% - 40px);text-align:left;cursor:pointer;margin-top:10px;border:1.5px solid #E9C29F;background:linear-gradient(180deg,#FFF6EA,#fff)">' +
-    '<div class="row"><span style="font-size:12px;font-weight:800;color:var(--warn)">' + esc(EVENT.title) + '</span><span style="font-size:13px;font-weight:800;color:var(--warn)">순위 ›</span></div>' +
+  return '<div class="card" style="width:calc(100% - 40px);margin-top:10px;border:1.5px solid #E9C29F;background:linear-gradient(180deg,#FFF6EA,#fff)">' +
+    '<div style="font-size:12px;font-weight:800;color:var(--warn)">' + esc(EVENT.title) + '</div>' +
     '<div style="font-size:17px;font-weight:800;margin-top:4px">🏆 ' + esc(EVENT.name) + '</div>' +
     '<div class="mute" style="font-size:12.5px;margin-top:2px">' + esc(EVENT.prize) + '</div>' +
     '<div style="margin-top:8px;font-size:13px">' + top.map(function (t) { return '<span class="chip ' + (t.rank === 1 ? 'c-or' : 'c-gray') + '" style="display:inline-block;margin:3px 4px 0 0">' + t.rank + '위 ' + esc(t.name) + ' ' + t.pts + '점</span>'; }).join('') + '</div>' +
-    (x ? '<div style="margin-top:6px;font-size:13px">나는 <b style="color:var(--g)">' + x.rank + '위 · ' + x.pts + '점</b> (오늘 ' + x.today + '점)</div>' : '') + '</button>';
+    (x ? '<div style="margin-top:6px;font-size:13px">나는 <b style="color:var(--g)">' + x.rank + '위 · ' + x.pts + '점</b> (오늘 ' + x.today + '점)</div>' : '') +
+    '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn pri" style="flex:1.4;min-height:44px" id="actBtn">✅ 활동 인증하기</button><button class="btn" style="flex:1;min-height:44px" id="evCard">순위 보기</button></div></div>';
 }
+var ACT_RULE = '<div class="card" style="margin:12px 0 0;font-size:13px;line-height:1.75"><b>점수 기준</b> <span class="mute">(하루 최대 30점)</span><br>' +
+  '📞 <b>TA 1점</b> · 고객 조회 → 통화 결과 입력 (통화된 결과만, 부재·번호상이 제외)<br>' +
+  '📍 <b>AP 3점</b> · AP 일정(주소) 등록 → 그 장소에서 현장 인증<br>' +
+  '💬 <b>비대면 AP·PT 2점</b> · 제안 내용 캡처 → AI 확인 후 자동 점수<br>' +
+  '🏁 <b>클로징 5점</b> · 지점장 실적 업데이트에서 자동 반영 (계약자 기준)</div>';
 function scoreSheet(sc) {
   sc = sc || S.data.score;
   var me = S.data.who || S.data.me.name;
-  openSheet('<h4>🏆 ' + esc(EVENT.name) + '</h4><div class="sub">' + esc(EVENT.title) + ' · ' + esc(EVENT.prize) + '</div>' +
-    '<div class="card" style="margin:12px 0 0;font-size:13px;line-height:1.7"><b>점수 기준</b><br>통화 기록(TA) 1점 · AP 3점 · 클로징 5점<br><span class="mute">클로징은 계약자 기준(한 고객은 한 달 한 번) · 하루 최대 ' + sc.max + '점 · 앱에 남긴 기록으로 계산해요</span></div>' +
+  openSheet('<h4>🏆 ' + esc(EVENT.name) + '</h4><div class="sub">' + esc(EVENT.title) + ' · ' + esc(EVENT.prize) + '</div>' + ACT_RULE +
     '<div class="list" style="margin-top:12px">' + sc.list.map(function (x) {
       return '<div class="item" style="cursor:default' + (x.name === me ? ';border:1.5px solid #B9D7CF;background:var(--gl)' : '') + '"><span class="t"><span class="l1"><span class="chip ' + (x.rank === 1 ? 'c-or' : x.rank <= 3 ? 'c-teal' : 'c-gray') + '">' + x.rank + '위</span><span class="nm">' + esc(x.name) + '</span></span>' +
-        '<span class="l2">TA ' + x.ta + ' · AP ' + x.ap + ' · 클로징 ' + x.close + ' · 오늘 ' + x.today + '점</span></span><b style="font-size:16px;color:var(--g);white-space:nowrap">' + x.pts + '점</b></div>';
+        '<span class="l2">TA ' + x.ta + ' · AP ' + x.ap + ' · 비대면 ' + (x.remote || 0) + ' · 클로징 ' + x.close + ' · 오늘 ' + x.today + '점</span></span><b style="font-size:16px;color:var(--g);white-space:nowrap">' + x.pts + '점</b></div>';
     }).join('') + '</div>' +
     '<button class="btn" style="width:100%;margin-top:12px" id="scRe">새로고침</button><button class="btn" style="width:100%;margin-top:8px;border-style:dashed;color:var(--mute)" id="scClose">닫기</button>');
   document.getElementById('scClose').onclick = closeSheet;
   document.getElementById('scRe').onclick = function () { this.disabled = true; call('apiScore', KEY).then(function (r) { S.data.score = r; scoreSheet(r); renderBehind(); }).catch(function (e) { toast(e.message || e); }); };
+}
+/* ---------- 활동 인증: AP 현장 인증 · 비대면 캡처 ---------- */
+function actSheet() {
+  var d = S.data, h = d.home, vis = h && h.brief ? h.brief.visits : [];
+  var self = !mirror();
+  var html = '<h4>✅ 활동 인증</h4><div class="sub">인증하면 활동 점수가 바로 올라가요</div>' + ACT_RULE +
+    '<div class="lbl" style="margin-top:16px">📍 오늘 AP 현장 인증 (3점)</div>' +
+    (vis.length ? '<div class="list">' + vis.map(function (v) {
+      return '<div class="item" style="cursor:default"><span class="t"><span class="l1"><span class="nm">' + esc(v.name) + '</span></span><span class="l2">' + esc(v.time) + (v.place ? ' · ' + esc(v.place) : '') + '</span></span><button class="btn pri" style="min-height:38px;padding:0 12px;font-size:13px;flex-shrink:0" data-apck="' + esc(v.id) + '">여기서 인증</button></div>';
+    }).join('') + '</div>' : '<div class="note">오늘 잡힌 AP 일정이 없어요. 고객 카드에서 AP 일정을 주소와 함께 등록하면, 그날 고객을 만나는 곳에서 인증할 수 있어요.</div>') +
+    '<div class="lbl" style="margin-top:16px">💬 비대면 AP·PT 캡처 인증 (2점)</div>' +
+    '<input class="fld" id="rmQ" type="search" placeholder="고객 이름 또는 번호 뒤 4자리로 찾기">' +
+    '<div id="rmList"></div><div id="rmPick"></div>' +
+    '<div class="lbl" style="margin-top:16px">🏁 클로징 (5점)</div><div class="note" style="margin-top:4px">지점장 실적 업데이트 때 자동으로 반영돼요. 따로 하실 건 없어요.</div>' +
+    '<div class="lbl" style="margin-top:16px">이번 달 내 인증</div><div id="actMine"><div class="loading" style="padding:14px">불러오는 중…</div></div>' +
+    '<button class="btn" style="width:100%;margin-top:12px;border-style:dashed;color:var(--mute)" id="actClose">닫기</button>';
+  openSheet(html);
+  document.getElementById('actClose').onclick = closeSheet;
+  var gotScore = function (r) { if (r && r.score) { S.data.score = r.score; renderBehind(); } };
+  document.querySelectorAll('[data-apck]').forEach(function (b) {
+    b.onclick = function () {
+      if (!self) { toast(d.who + '님 화면 미리보기라 인증은 본인 휴대폰에서 해요'); return; }
+      if (!navigator.geolocation) { toast('이 화면에서는 위치를 쓸 수 없어요'); return; }
+      b.disabled = true; b.textContent = '위치 확인 중…';
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        call('apiApCheck', KEY, S.as, b.dataset.apck, pos.coords.latitude, pos.coords.longitude).then(function (r) { gotScore(r); b.textContent = '✓ 인증됨'; toast(r.name + '님 AP 현장 인증 · 3점'); loadMine(); })
+          .catch(function (e) { b.disabled = false; b.textContent = '여기서 인증'; toast(e.message || e); });
+      }, function () { b.disabled = false; b.textContent = '여기서 인증'; toast('위치 권한을 허용해 주세요'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+    };
+  });
+  var q = document.getElementById('rmQ'), tmr = null;
+  q.oninput = function () {
+    clearTimeout(tmr); var v = q.value.trim();
+    if (v.length < 2) { document.getElementById('rmList').innerHTML = ''; return; }
+    tmr = setTimeout(function () {
+      call('apiSearchCust', KEY, S.as, v).then(function (l) {
+        if (q.value.trim() !== v) return;
+        document.getElementById('rmList').innerHTML = l.length ? '<div class="list">' + l.slice(0, 6).map(function (c) { return '<button class="item" data-rmc="' + esc(c.id) + '" data-rmn="' + esc(c.name) + '"><span class="t"><span class="l1">' + grpChip(c) + '<span class="nm">' + esc(c.name) + '</span></span><span class="l2">' + esc([c.birth, c.phone4 ? '…' + c.phone4 : ''].filter(Boolean).join(' · ')) + '</span></span></button>'; }).join('') + '</div>' : '<div class="note">찾는 고객이 없어요. 고객 탭에서 가망고객으로 먼저 등록해 주세요.</div>';
+        document.querySelectorAll('[data-rmc]').forEach(function (x) { x.onclick = function () { rmPick(x.dataset.rmc, x.dataset.rmn); }; });
+      }).catch(toast);
+    }, 350);
+  };
+  function rmPick(cid, name) {
+    document.getElementById('rmList').innerHTML = '';
+    var box = document.getElementById('rmPick'); var kind = 'AP';
+    box.innerHTML = '<div class="card" style="margin:8px 0 0"><b>' + esc(name) + '</b><div class="chips" style="margin:8px 0 0"><button data-rmk="AP" class="on">비대면 AP</button><button data-rmk="PT">비대면 PT</button></div>' +
+      '<button class="btn pri" style="width:100%;margin-top:10px" id="rmUp">📷 제안 내용 캡처 올리기</button><input type="file" id="rmF" accept="image/*" style="display:none"><div class="note" id="rmRes">설계서·보장분석표 화면이나, 고객에게 제안한 카톡 대화 캡처를 올려 주세요.</div></div>';
+    box.querySelectorAll('[data-rmk]').forEach(function (b) { b.onclick = function () { kind = b.dataset.rmk; box.querySelectorAll('[data-rmk]').forEach(function (x) { x.className = x === b ? 'on' : ''; }); }; });
+    var f = document.getElementById('rmF'), up = document.getElementById('rmUp');
+    up.onclick = function () { if (!self) { toast(d.who + '님 화면 미리보기라 인증은 본인 휴대폰에서 해요'); return; } f.value = ''; f.click(); };
+    f.onchange = function () {
+      var file = f.files[0]; if (!file) return;
+      up.disabled = true; up.textContent = 'AI가 확인하는 중…';
+      fileB64(file, function (b64) {
+        call('apiRemote', KEY, S.as, cid, kind, file.name, file.type, b64).then(function (r) {
+          gotScore(r);
+          document.getElementById('rmRes').innerHTML = r.ok ? '<b style="color:var(--g)">✓ 인정 · 2점</b> ' + esc(r.why) : '<b style="color:var(--warn)">확인 필요</b> ' + esc(r.why) + '<br>제안 내용이 잘 보이게 다시 캡처해 주세요.';
+          up.disabled = false; up.textContent = '📷 다른 캡처 올리기'; loadMine();
+        }).catch(function (e) { up.disabled = false; up.textContent = '📷 제안 내용 캡처 올리기'; toast(e.message || e); });
+      });
+    };
+  }
+  function loadMine() {
+    call('apiActList', KEY, S.as).then(function (l) {
+      var el = document.getElementById('actMine'); if (!el) return;
+      el.innerHTML = l.length ? '<div class="list">' + l.map(function (a) { return '<div class="item" style="cursor:default"><span class="t"><span class="l1"><span class="chip ' + (a.status === '인정' ? 'c-teal' : 'c-or') + '">' + esc(a.status) + '</span><span class="nm">' + esc(a.kind + ' · ' + a.name) + '</span></span><span class="l2">' + esc(a.date.slice(5).replace('-', '/') + ' · ' + a.why) + '</span></span><b style="color:var(--g);white-space:nowrap">' + (a.pts ? '+' + a.pts : '') + '</b></div>'; }).join('') + '</div>' : '<div class="note">아직 없어요</div>';
+    }).catch(function () { });
+  }
+  loadMine();
 }
 /* ---------- 월요일 주간 시작: 응원 · 이번 주 목표 · 만날 가망/예정 고객 → 캘린더 ---------- */
 function weekHead(b) {
@@ -2539,6 +2613,7 @@ function bind() {
   var pib = document.getElementById('pImg'); if (pib) pib.onclick = perfImgSheet;
   var inb = document.getElementById('instC'); if (inb) inb.onclick = instSheet;
   var evc = document.getElementById('evCard'); if (evc) evc.onclick = function () { scoreSheet(); };
+  var acb = document.getElementById('actBtn'); if (acb) acb.onclick = function () { actSheet(); };
   var cob = document.getElementById('coachGo'); if (cob) cob.onclick = function () { if (cob.dataset.go === 'rj') rejCertSheet(); };
   var fbb = document.getElementById('fbBtn'); if (fbb) fbb.onclick = function () { fbSheet(); };
   var fbc = document.getElementById('fbBoss'); if (fbc) fbc.onclick = function () { fbSheet(); };
