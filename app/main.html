@@ -289,6 +289,7 @@ function load() {
     staleBadge(false);
     try { localStorage.setItem(bootKey(), JSON.stringify(d)); } catch (e) { }
     if (first) arriveCheck(true);
+    if (first) setTimeout(checkinPrompt, 400);
     if (first) setTimeout(ntCheck, 900);
     if (first) instPing();
   }).catch(function (m) {
@@ -368,13 +369,13 @@ function homeHtml() {
   var rjOpen = S.rjOpen && S.rjWho === d.who, rjN = S.rjN && S.rjN[d.who];
   var acts = '<div class="acts3"><button class="btn rj' + (rjOpen ? ' on' : '') + '" id="rjBtn">↩ 거절 고객<small>' + (rjOpen ? '접기' : rjN != null ? '재접촉 ' + rjN + '명' : '다시 연락') + '</small></button>' +
     '<button class="btn pri" id="ctBtn">🚗 다이렉트 요청</button>' +
-    '<button class="btn" id="backBtn">' + (d.back ? '귀소 ✓<small>' + esc(d.back.time) + '</small>' : '🏢 귀소') + '</button></div>';
+    '<button class="btn" id="backBtn">' + (d.back ? '출근 ✓<small>' + esc(d.back.time) + '</small>' : '🏢 출근 인증') + '</button></div>';
   var mm = Number(d.today.slice(5, 7)), nud = [];
   if (d.mplan === false) nud.push('<button id="mpNudge" style="border:1.5px solid #B9D7CF;background:var(--gl);color:var(--g)"><b>📋 ' + mm + '월 계획 세우기</b><span>내 분석 보고 목표 넣기 ›</span></button>');
   if (d.wgoal === false) nud.push('<button id="wgNudge" style="border:1.5px solid #E9C29F;background:var(--warnbg);color:var(--warn)"><b>🎯 이번 주 목표</b><span>AP·PT·청약 목표 넣기 ›</span></button>');
   // 배치: ① 지금 할 일(검색·버튼·오늘 방문·다음 전화·오늘 할 일) → ② 이번 주/달 설정 → ③ 도구 → ④ 참고 정보
-  var html = head + viewSwitch() + sel + coachHtml(h) + homeSearchHtml() + acts + rejectHtml(false) + quickHtml() + nearBtn() + boardHtml() + instCard() + perfImgCard() + gaHtml() + visitBanner(h, d.today) + (nud.length ? '<div class="nudge2">' + nud.join('') + '</div>' : '') + (statUp ? stat : '');
-  var tail = goalCardHome(d) + (statUp ? '' : stat) + arriveOptIn();
+  var html = head + viewSwitch() + sel + checkinBanner() + coachHtml(h) + homeSearchHtml() + acts + rejectHtml(false) + quickHtml() + nearBtn() + boardHtml() + instCard() + perfImgCard() + gaHtml() + visitBanner(h, d.today) + (nud.length ? '<div class="nudge2">' + nud.join('') + '</div>' : '') + (statUp ? stat : '');
+  var tail = goalCardHome(d) + (statUp ? '' : stat) + arriveOptIn() + fbBtn();
   var calls = h.calls.slice();
   var nxt = calls.filter(function (c) { return c.phone; })[0];
   if (nxt) {
@@ -746,7 +747,7 @@ function soonHtml() {
     '<div class="a2hs"><span style="flex:1;min-width:0"><b>홈 화면에 추가</b><p>휴대폰 홈 화면에 아이콘을 만들어 앱처럼 바로 열어요</p></span><button class="btn pri" style="min-height:40px;padding:0 14px;font-size:13px" data-a2hs="1">방법 보기</button></div>' +
     '<div class="list" style="margin-top:14px">' +
     (S.data.home ? '<button class="item" data-more="ct"><span class="t"><span class="nm">자동차 다이렉트 요청</span><span class="l2">갱신일 자동 확인 → 40일 전 캘린더 등록</span></span><span class="chip c-teal">사용 가능</span></button>' +
-      '<button class="item" data-more="back"><span class="t"><span class="nm">귀소</span><span class="l2">' + (S.data.back ? '오늘 ' + esc(S.data.back.time) + ' 등록됨' : '첫 화면 [귀소]와 같아요') + '</span></span><span class="chip c-teal">사용 가능</span></button>' : '') +
+      '<button class="item" data-more="back"><span class="t"><span class="nm">출근 인증</span><span class="l2">' + (S.data.back ? '오늘 ' + esc(S.data.back.time) + ' 등록됨' : '첫 화면 [출근 인증]과 같아요') + '</span></span><span class="chip c-teal">사용 가능</span></button>' : '') +
     (S.data.home ? '<button class="item" data-more="cust"><span class="t"><span class="nm">고객 · 가망고객 추가 · 메모</span><span class="l2">고객 찾기, 보유 계약·이력 보기, 가망고객 관리</span></span><span class="chip c-teal">사용 가능</span></button>' : '') +
     (S.data.home ? '<button class="item" data-more="perf"><span class="t"><span class="nm">내 성과 · 목표</span><span class="l2">오늘·이번 주·이번 달 AP·PT·청약, 이번 달 목표</span></span><span class="chip c-teal">사용 가능</span></button>' +
       '<button class="item" data-more="cust"><span class="t"><span class="nm">방문 위치 기록</span><span class="l2">고객 카드 [방문 기록] · AP 고객 [방문 도착 기록]</span></span><span class="chip c-teal">사용 가능</span></button>' : '') +
@@ -987,7 +988,7 @@ function bossHtml() {
   var t = { calls: 0, ap: 0, pt: 0, sub: 0, fill: 0, visit: 0 };
   b.rows.forEach(function (r) { for (var k in t) t[k] += r[p][k]; });
   var idle = b.rows.filter(function (r) { return !r[p].calls && !r[p].fill; });
-  var html = head + instCard(true) + chips +
+  var html = head + checkinBanner() + fbBossCard() + instCard(true) + usageHtml() + chips +
     '<div class="kpis"><div class="kpi main"><span>AP</span><b>' + t.ap + '</b></div><div class="kpi"><span>PT</span><b>' + t.pt + '</b></div><div class="kpi"><span>청약</span><b>' + t.sub + '</b></div></div>' +
     '<div class="card" style="font-size:13px"><div class="row"><span class="mute">' + pname + ' 통화 ' + t.calls + '건 · 방문 ' + (t.visit || 0) + '건 · 연락처 ' + t.fill + '건</span>' +
     (idle.length ? '<span class="warn">기록 없음 ' + idle.length + '명</span>' : '<span style="color:var(--g);font-weight:800">전원 활동</span>') + '</div></div>';
@@ -1012,7 +1013,7 @@ function bossHtml() {
     return '<button class="item" data-as="' + esc(c.owner) + '"><span class="t"><span class="l1"><span class="chip c-teal">' + esc(c.type) + '</span><span class="nm">' + esc(c.name) + ' 고객님</span></span><span class="l2">' + esc([c.owner, c.date.slice(5), c.co, c.prem ? won(c.prem) : ''].filter(Boolean).join(' · ')) + '</span></span>' + CHEV + '</button>';
   }).join('') + '</div>' : '<div class="empty">이번 달 앱으로 등록한 계약이 아직 없어요</div>';
   var bks = b.backs || {};
-  html += '<div class="sec"><h2>오늘 귀소</h2><span class="mute" style="font-size:12px">' + Object.keys(bks).length + ' / ' + b.rows.length + '명</span></div><div class="card">' +
+  html += '<div class="sec"><h2>오늘 출근 인증</h2><span class="mute" style="font-size:12px">' + Object.keys(bks).length + ' / ' + b.rows.length + '명</span></div><div class="card">' +
     b.rows.map(function (r) {
       var k = bks[r.name];
       return '<div class="row" style="font-size:13px;min-height:28px"><span>' + esc(r.name) + '</span><span class="' + (k ? '' : 'mute') + '" style="font-weight:700">' + (k ? esc(k.time) + (k.way === '수기' ? ' · 수기' : '') : '미등록') + '</span></div>';
@@ -1522,21 +1523,21 @@ function backSheet(msg, manual) {
   var d = S.data, b = d.back, h = d.home;
   var pend = h ? h.calls.filter(function (c) { return c.visit ? c.visit.date < d.today : (c.status === 'AP확보' || c.status === 'PT완료' || c.status === '재방문') && c.lastDate && c.lastDate < d.today; }).length : 0;
   var now = new Date(), hm = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
-  var html = '<h4>귀소</h4><div class="sub">' + (b ? '오늘 ' + esc(b.time) + ' 귀소 등록됨' + (b.way === '수기' ? ' (수기)' : '') : esc(d.office || '사무실') + ' 근처에서 누르면 바로 등록돼요') + '</div>' +
-    (pend ? '<div class="card" style="margin:12px 0 0;background:var(--warnbg);color:var(--warn);font-size:13px;font-weight:700">방문 결과를 안 넣은 AP 고객 ' + pend + '명 · 넣고 마무리해 주세요</div>' : '') +
+  var html = '<h4>출근 인증</h4>' + attHtml() + '<div class="sub">' + (b ? '오늘 ' + esc(b.time) + ' 출근 인증됨' + (b.way === '수기' ? ' (수기)' : '') : esc(d.office || '사무실') + ' 근처에서 누르면 바로 등록돼요') + '</div>' +
+    (pend ? '<div class="card" style="margin:12px 0 0;background:var(--warnbg);color:var(--warn);font-size:13px;font-weight:700">방문 결과를 안 넣은 AP 고객 ' + pend + '명 · 넣어 주세요</div>' : '') +
     (msg ? '<div class="note" style="color:var(--warn);font-weight:700">' + esc(msg) + '</div>' : '') +
-    '<button class="btn pri" style="width:100%;margin-top:14px" id="backGps">' + (b ? '다시 등록 (위치)' : '위치로 귀소 등록') + '</button>' +
+    '<button class="btn pri" style="width:100%;margin-top:14px" id="backGps">' + (b ? '다시 등록 (위치)' : '위치로 출근 인증') + '</button>' +
     '<div class="note">누른 순간 위치를 한 번만 확인해요. 좌표는 남기지 않고 사무실까지 거리만 기록해요.</div>' +
     '<details class="manual"' + (manual ? ' open' : '') + '><summary>사무실이 아니거나 위치가 안 되면 · 직접 입력</summary>' +
     '<input class="fld" style="margin-top:8px" id="backTime" type="time" value="' + hm + '">' +
-    '<textarea id="backWhy" style="margin-top:8px" placeholder="사유 (예: 고객 방문 후 바로 퇴근)"></textarea>' +
-    '<button class="btn" style="width:100%;margin-top:8px" id="backManual">수기로 귀소 등록</button></details>' +
+    '<textarea id="backWhy" style="margin-top:8px" placeholder="사유 (예: 오전 고객 방문 후 출근)"></textarea>' +
+    '<button class="btn" style="width:100%;margin-top:8px" id="backManual">수기로 출근 인증</button></details>' +
     '<button class="btn" style="width:100%;margin-top:10px;border-style:dashed;color:var(--mute)" id="closeBtn">닫기</button>';
   openSheet(html);
-  document.getElementById('closeBtn').onclick = closeSheet;
+  document.getElementById('closeBtn').onclick = function () { closeSheet(); briefNext(); };
   var done = function (r) {
     if (!r.ok) { backSheet('사무실에서 약 ' + r.dist + 'm 떨어져 있어요. 아래 직접 입력으로 남겨 주세요.', true); return; }
-    S.data.back = r.back; S.boss = null; closeSheet(); render(); toast('귀소 ' + r.back.time + ' 등록했어요');
+    S.data.back = r.back; if (r.att) S.data.att = r.att; S.boss = null; closeSheet(); render(); briefNext(); toast('출근 인증 ' + r.back.time + ' 완료했어요');
   };
   document.getElementById('backGps').onclick = function () {
     var btn = this; btn.disabled = true; btn.textContent = '위치 확인 중…';
@@ -2039,6 +2040,143 @@ function coachHtml(h) {
     (c.go ? '<button class="link" id="coachGo" data-go="' + esc(c.go) + '" style="border:0;background:none;padding:6px 0 0;color:var(--g);font-weight:800;font-size:13px;cursor:pointer">지금 보기 ›</button>' : '') +
     '</div>';
 }
+/* ---------- 출근 인증 유도: 평일, 오늘 인증 전이면 앱을 열자마자 팝업 1번 + 홈 맨 위 안내 (지점장 포함) ---------- */
+function attHtml() {
+  var a = S.data && S.data.att;
+  if (!a || !a.list || !a.list.length) return '';
+  var md = function (x) { return Number(x.slice(5, 7)) + '/' + Number(x.slice(8, 10)); };
+  var chip = function (x) { return '<span class="chip ' + (x.done ? 'c-teal' : 'c-or') + '" style="display:inline-block;margin:4px 4px 0 0">' + esc(x.name) + (x.type ? ' · ' + esc(x.type) : '') + '</span>'; };
+  var on = a.list.filter(function (x) { return x.done; }), off = a.list.filter(function (x) { return !x.done && x.req; }), free = a.list.filter(function (x) { return !x.done && !x.req; });
+  return '<div class="card" style="margin:10px 0 0;font-size:13px"><div class="row"><b>이번 주 출근 현황</b><span class="mute">' + md(a.week) + ' ~ ' + md(a.fri) + ' (월~금)</span></div>' +
+    '<div style="margin-top:8px"><b style="color:var(--g)">출근 ' + on.length + '명</b><div>' + (on.length ? on.map(chip).join('') : '<span class="mute">아직 없어요</span>') + '</div></div>' +
+    '<div style="margin-top:8px"><b style="color:var(--warn)">미출근 ' + off.length + '명</b><div>' + (off.length ? off.map(chip).join('') : '<span class="mute">모두 출근했어요 ✓</span>') + '</div></div>' +
+    (free.length ? '<div style="margin-top:8px"><b class="mute">출근 인증 대상 아님 ' + free.length + '명</b><div>' + free.map(function (x) { return '<span class="chip" style="display:inline-block;margin:4px 4px 0 0;background:#F1F1EE;color:var(--mute)">' + esc(x.name) + (x.type ? ' · ' + esc(x.type) : '') + '</span>'; }).join('') + '</div></div>' : '') +
+    (a.list.some(function (x) { return x.type === '자율형'; }) ? '<div class="note" style="margin-top:8px">자율형은 월~금 중 한 번도 출근 인증이 없으면 독립형으로 바뀌어요</div>' : '') +
+    '</div>';
+}
+/* ---------- 출근 인증 다음: 어제 한 일 · 오늘 할 일 브리핑 (하루 한 번) ---------- */
+function briefNext() { if (S.briefNext) { S.briefNext = false; S.briefAtt = true; setTimeout(briefPrompt, 250); } }
+function briefPrompt() {
+  var d = S.data, h = d && d.home;
+  if (!h || !h.brief || d.me.role === '콜 매니저' || document.querySelector('#layer .sheet')) return;
+  var k = 'brief_' + KEY + '_' + d.today;
+  try { if (localStorage.getItem(k) === '1') { fbPrompt(); return; } localStorage.setItem(k, '1'); } catch (e) { }
+  briefSheet();
+}
+function briefSheet() {
+  var d = S.data, b = d.home.brief, y = b.y;
+  var md = function (x) { return Number(x.slice(5, 7)) + '/' + Number(x.slice(8, 10)); };
+  var wd = ['일', '월', '화', '수', '목', '금', '토'][new Date(b.prev + 'T00:00:00').getDay()];
+  var none = !y.calls;
+  var num = function (label, n) { return '<div style="flex:1;text-align:center"><b style="font-size:20px">' + n + '</b><div class="mute" style="font-size:12px">' + label + '</div></div>'; };
+  var html = '<h4>' + esc(d.who || d.me.name) + '님, 오늘도 시작해 볼까요?</h4>' + (S.briefAtt ? '' : attHtml()) +
+    '<div class="lbl" style="margin-top:12px">어제 한 일 <span class="mute" style="font-weight:600">(' + md(b.prev) + ' ' + wd + ')</span></div>' +
+    (none ? '<div class="card" style="margin:6px 0 0;background:var(--warnbg);color:var(--warn);font-size:13.5px;font-weight:700;line-height:1.55">어제는 앱에 남긴 활동 기록이 없어요.<br><span style="font-weight:600">바쁘셨다면 오늘은 통화 결과부터 하나씩 남겨 주세요. 기록이 쌓여야 코칭과 지원도 정확해져요.</span></div>'
+      : '<div class="card" style="margin:6px 0 0;display:flex">' + num('통화', y.calls) + num('AP', y.ap) + num('PT', y.pt) + num('청약', y.sub) + '</div>') +
+    '<div class="lbl" style="margin-top:14px">오늘 할 일</div><div class="card" style="margin:6px 0 0;font-size:13.5px;line-height:1.8">' +
+    (b.visits.length ? '📍 방문 ' + b.visits.map(function (v) { return esc(v.time + ' ' + v.name); }).join(', ') + '<br>' : '') +
+    (b.todos ? '✅ 할 일 ' + b.todos + '건<br>' : '') +
+    (b.recall ? '📞 약속한 재통화 ' + b.recall + '명<br>' : '') +
+    '☎️ 전화할 고객 ' + b.calls + '명' +
+    '</div>' +
+    '<button class="btn pri" style="width:100%;margin-top:14px" id="brGo">오늘 할 일 시작하기</button>' +
+    '<button class="btn" style="width:100%;margin-top:8px;border-style:dashed;color:var(--mute)" id="brClose">닫기</button>';
+  openSheet(html);
+  document.getElementById('brGo').onclick = function () { closeSheet(); if (S.tab !== 'home') { S.tab = 'home'; render(); } setTimeout(fbPrompt, 250); };
+  document.getElementById('brClose').onclick = function () { closeSheet(); setTimeout(fbPrompt, 250); };
+}
+function usageHtml() {
+  var u = S.data && S.data.usage;
+  if (!u || !u.length) return '';
+  var used = u.filter(function (x) { return x.open; }).length;
+  var row = function (x) {
+    var tag = function (t, on) { return '<span class="chip ' + (on ? 'c-teal' : '') + '" style="display:inline-block;margin:3px 4px 0 0;' + (on ? '' : 'background:#F1F1EE;color:var(--mute)') + '">' + t + '</span>'; };
+    return '<div style="padding:8px 0;border-top:1px solid var(--line2)"><div class="row"><b style="font-size:14px">' + esc(x.name) + '</b><span class="mute" style="font-size:12px">' + (x.open ? '오늘 ' + esc(x.open) + ' 접속' : x.last ? '마지막 ' + esc(x.last.slice(5).replace('-', '/')) : '접속 기록 없음') + '</span></div>' +
+      '<div>' + tag(x.back ? '출근 ' + esc(x.back) : '출근 –', !!x.back) + tag('통화 ' + x.calls, x.calls > 0) + tag('AP ' + x.ap, x.ap > 0) + tag('이번 주 통화 ' + x.wk, x.wk > 0) + '</div></div>';
+  };
+  return '<details class="card" style="width:calc(100% - 40px);margin-top:10px"><summary style="cursor:pointer;font-weight:800;font-size:15px">📊 지점원 앱 사용 · 오늘 ' + used + ' / ' + u.length + '명 접속</summary>' +
+    '<div class="mute" style="font-size:12px;margin:6px 0 2px">통화·AP는 지점원이 앱에 직접 남긴 기록만 세요</div>' + u.map(row).join('') + '</details>';
+}
+/* ---------- 불편 신고: 홈 맨 아래 버튼 + 안내 팝업(금요일에 한 번, 첫 회는 위치 안내 문구) · 지점장 승인 ---------- */
+function fbBtn() {
+  if (!S.data || S.data.me.role === '지점장') return '';
+  return '<button class="btn" id="fbBtn" style="width:calc(100% - 40px);margin:14px 20px 0;border-style:dashed;color:var(--mute)">💡 앱 같이 만들기 · 아이디어·불편한 점 남기기</button>';
+}
+function fbBossCard() {
+  var n = S.data && S.data.fbWait;
+  return '<button class="card" id="fbBoss" style="width:calc(100% - 40px);display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;margin-top:10px' + (n ? ';border:1.5px solid #E9C29F' : '') + '"><span style="font-size:22px">💡</span><span style="flex:1;min-width:0"><b style="font-size:15px">💡 앱 같이 만들기 ' + (n ? '· 승인 대기 ' + n + '건' : '') + '</b><span class="mute" style="display:block;font-size:12px;margin-top:2px">지점원 아이디어 · 승인한 것만 앱에 반영해요</span></span><span style="font-size:13px;font-weight:800;color:var(--g)">보기 ›</span></button>';
+}
+function fbPrompt() {
+  var d = S.data;
+  if (!d || d.me.role === '지점장' || document.querySelector('#layer .sheet')) return;
+  var first = false, fri = new Date().getDay() === 5; // 금요일에만 (그날 처음 열 때 한 번)
+  try {
+    first = localStorage.getItem('fbIntro_' + KEY) !== '1';
+    var fk = 'fbFri_' + KEY + '_' + d.today;
+    if (!fri || localStorage.getItem(fk) === '1') return;
+    localStorage.setItem('fbIntro_' + KEY, '1'); if (fri) localStorage.setItem(fk, '1');
+  } catch (e) { return; }
+  openSheet('<h4>💡 ' + (first ? '앱, 같이 만들어요' : '이번 주 앱 쓰면서 "이게 있으면 좋겠다" 싶은 게 있었나요?') + '</h4>' +
+    '<div class="sub" style="line-height:1.6">아이디어든 불편한 점이든 <b>홈 화면 맨 아래 「💡 앱 같이 만들기」</b>에 한 줄만 남겨 주세요. 지점장님이 승인한 아이디어는 앱에 바로 반영돼요.</div>' +
+    '<button class="btn pri" style="width:100%;margin-top:14px" id="fbNow">지금 남기기</button>' +
+    '<button class="btn" style="width:100%;margin-top:8px;border-style:dashed;color:var(--mute)" id="fbLater">닫기</button>');
+  document.getElementById('fbNow').onclick = function () { closeSheet(); fbSheet(); };
+  document.getElementById('fbLater').onclick = closeSheet;
+}
+var FB_ST = { '대기': 'c-or', '승인': 'c-teal', '완료': 'c-blue', '보류': '' };
+function fbSheet() {
+  openSheet('<h4>💡 ' + (S.data.me.role === '지점장' ? '앱 같이 만들기 · 지점원 아이디어' : '앱 같이 만들기') + '</h4><div id="fbBody"><div class="loading" style="padding:30px 10px">불러오는 중…</div></div>');
+  call('apiFeedbackList', KEY).then(drawFb).catch(function (e) { var b = document.getElementById('fbBody'); if (b) b.innerHTML = '<div class="note">' + esc(e.message || e) + '</div>'; });
+}
+function drawFb(r) {
+  var b = document.getElementById('fbBody'); if (!b) return;
+  var scr = { home: '홈', boss: '지점 현황', ins: '원수사', cust: '고객', perf: '실적', soon: '더보기' }[S.tab] || S.tab || '';
+  var item = function (x) {
+    return '<div class="item" style="display:block;cursor:default"><div class="row"><span><span class="chip ' + (FB_ST[x.status] || '') + '">' + esc(x.status) + '</span> ' + (r.boss ? '<b>' + esc(x.name) + '</b> · ' : '') + '<span class="mute" style="font-size:12px">' + esc(x.at.slice(5)) + (x.screen ? ' · ' + esc(x.screen) : '') + '</span></span></div>' +
+      '<div style="font-size:13.5px;margin-top:6px;white-space:pre-wrap;line-height:1.5">' + esc(x.text) + '</div>' +
+      (x.memo ? '<div class="mute" style="font-size:12px;margin-top:4px">지점장: ' + esc(x.memo) + '</div>' : '') +
+      (r.boss ? '<div style="display:flex;gap:6px;margin-top:8px">' + ['승인', '보류', '완료'].map(function (st) { return '<button class="btn' + (st === '승인' ? ' pri' : '') + '" style="flex:1;min-height:36px;font-size:13px" data-fbset="' + x.row + '|' + st + '">' + st + '</button>'; }).join('') + '</div>' : '') + '</div>';
+  };
+  b.innerHTML = (r.boss ? '' : '<textarea id="fbText" style="margin-top:10px;min-height:90px" placeholder="예: 고객 카드에서 바로 문자 보내기가 있으면 좋겠어요 / 네비 버튼이 안 눌려요"></textarea>' +
+      '<button class="btn pri" style="width:100%;margin-top:8px" id="fbSend">보내기</button><div class="note">지점장님이 승인한 아이디어는 앱에 반영돼요.</div>') +
+    '<div class="lbl" style="margin-top:14px">' + (r.boss ? '들어온 아이디어 ' + r.list.length + '건' : '내가 남긴 아이디어') + '</div>' +
+    (r.list.length ? '<div class="list">' + r.list.map(item).join('') + '</div>' : '<div class="note">아직 없어요</div>') +
+    '<button class="btn" style="width:100%;margin-top:12px;border-style:dashed;color:var(--mute)" id="fbClose">닫기</button>';
+  document.getElementById('fbClose').onclick = function () { closeSheet(); if (r.boss) { S.data.fbWait = r.list.filter(function (x) { return x.status === '대기'; }).length; renderBehind(); } };
+  var send = document.getElementById('fbSend');
+  if (send) send.onclick = function () {
+    var t = document.getElementById('fbText').value.trim(); if (!t) { toast('내용을 적어 주세요'); return; }
+    send.disabled = true; send.textContent = '보내는 중…';
+    call('apiFeedback', KEY, scr, t).then(function (r2) { toast('보냈어요 · 고마워요'); drawFb(r2); }).catch(function (e) { send.disabled = false; send.textContent = '보내기'; toast(e.message || e); });
+  };
+  b.querySelectorAll('[data-fbset]').forEach(function (x) {
+    x.onclick = function () {
+      var p = x.dataset.fbset.split('|'), memo = '';
+      x.disabled = true;
+      call('apiFeedbackSet', KEY, Number(p[0]), p[1], memo).then(drawFb).catch(function (e) { x.disabled = false; toast(e.message || e); });
+    };
+  });
+}
+function checkinNeed() {
+  var d = S.data;
+  if (!d || d.back || d.me.role === '콜 매니저') return false;
+  var mine = d.att && d.att.list ? d.att.list.filter(function (x) { return x.name === d.me.name; })[0] : null;
+  if (mine && !mine.req) return false; // 독립형은 출근 인증 팝업 없음
+  var w = new Date(d.today + 'T00:00:00').getDay();
+  return w >= 1 && w <= 5;
+}
+function checkinBanner() {
+  if (!checkinNeed()) return '';
+  return '<button class="card" id="ciBanner" style="width:calc(100% - 40px);display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;margin-top:10px;background:var(--warnbg);border:1.5px solid #E9C29F"><span style="font-size:22px">🏢</span><span style="flex:1;min-width:0"><b style="font-size:15px;color:var(--warn)">출근 인증하셨나요?</b><span class="mute" style="display:block;font-size:12.5px;margin-top:2px">사무실에서 눌러 출근 인증을 해 주세요</span></span><span style="font-size:13px;font-weight:800;color:var(--warn);white-space:nowrap">인증하기 ›</span></button>';
+}
+function checkinPrompt() {
+  if (document.querySelector('#layer .sheet')) return;
+  if (!checkinNeed()) { briefPrompt(); return; }
+  var k = 'ciAsk_' + KEY + '_' + S.data.today;
+  try { if (localStorage.getItem(k) === '1') { briefPrompt(); return; } localStorage.setItem(k, '1'); } catch (e) { }
+  S.briefNext = true;
+  backSheet('출근 인증하셨나요? 사무실에서 아래 버튼을 눌러 주세요');
+}
 /* ---------- 내 주변 고객: 지금 위치에서 가까운 담당 고객 (기본 5km, 거리 바꾸기) ---------- */
 var NEAR_KMS = [1, 3, 5, 10, 20];
 function nearBtn() {
@@ -2190,14 +2328,14 @@ function arriveAsked(set) {
 function arriveCheck(onLoad) {
   var d = S.data;
   if (!d || d.back || d.me.role === '콜 매니저' || !navigator.geolocation) return;
-  if (onLoad && Q_.get('back') === '1') { backSheet('🏢 사무실 도착 · 아래 버튼으로 귀소를 등록해 주세요'); return; }
-  if (new Date().getHours() < 12 || arriveAsked()) return;
+  if (onLoad && Q_.get('back') === '1') { backSheet('🏢 사무실 도착 · 아래 버튼으로 출근 인증을 해 주세요'); return; }
+  if (new Date().getHours() < 6 || arriveAsked()) return;
   var go = function () {
     navigator.geolocation.getCurrentPosition(function (pos) {
       if (distM(pos.coords.latitude, pos.coords.longitude, OFFICE_LL.lat, OFFICE_LL.lng) > OFFICE_LL.r || S.data.back) return;
       arriveAsked(true);
       if (navigator.vibrate) try { navigator.vibrate(200); } catch (e) { }
-      backSheet('🏢 사무실에 도착했어요 · 귀소를 눌러 오늘 하루를 마무리해 주세요');
+      backSheet('🏢 사무실에 도착했어요 · 출근 인증을 눌러 주세요');
     }, function () { }, { maximumAge: 120000, timeout: 10000 });
   };
   try { navigator.permissions.query({ name: 'geolocation' }).then(function (p) { if (p.state === 'granted') go(); }).catch(function () { }); } catch (e) { }
@@ -2209,7 +2347,7 @@ function arriveOptIn() {
   var d = S.data;
   if (!d || d.back || d.me.role === '콜 매니저' || !navigator.geolocation) return '';
   try { if (localStorage.getItem('arriveOn_' + KEY) === '1') return ''; } catch (e) { }
-  return '<button class="card" id="arriveOn" style="width:calc(100% - 40px);text-align:left;border:1.5px dashed var(--line);cursor:pointer;display:flex;align-items:center;gap:12px"><span class="ico" style="width:36px;height:36px;border-radius:10px;background:var(--gl);font-size:18px">🏢</span><span style="flex:1"><b style="font-size:14px">사무실 도착하면 귀소 알림 받기</b><span class="mute" style="display:block;font-size:12px;margin-top:2px">한 번만 위치를 허용하면, 오후에 앱을 열 때 사무실 근처면 귀소 팝업이 떠요</span></span><span style="font-size:12px;font-weight:800;color:var(--g)">켜기 ›</span></button>';
+  return '<button class="card" id="arriveOn" style="width:calc(100% - 40px);text-align:left;border:1.5px dashed var(--line);cursor:pointer;display:flex;align-items:center;gap:12px"><span class="ico" style="width:36px;height:36px;border-radius:10px;background:var(--gl);font-size:18px">🏢</span><span style="flex:1"><b style="font-size:14px">사무실 도착하면 출근 인증 알림 받기</b><span class="mute" style="display:block;font-size:12px;margin-top:2px">한 번만 위치를 허용하면, 앱을 열 때 사무실 근처면 출근 인증 팝업이 떠요</span></span><span style="font-size:12px;font-weight:800;color:var(--g)">켜기 ›</span></button>';
 }
 /* 핸드폰: 오늘 할 일 전체는 팝업으로 */
 function todoSheet() {
@@ -2250,6 +2388,9 @@ function bind() {
   var pib = document.getElementById('pImg'); if (pib) pib.onclick = perfImgSheet;
   var inb = document.getElementById('instC'); if (inb) inb.onclick = instSheet;
   var cob = document.getElementById('coachGo'); if (cob) cob.onclick = function () { if (cob.dataset.go === 'rj') rejCertSheet(); };
+  var fbb = document.getElementById('fbBtn'); if (fbb) fbb.onclick = function () { fbSheet(); };
+  var fbc = document.getElementById('fbBoss'); if (fbc) fbc.onclick = function () { fbSheet(); };
+  var cib = document.getElementById('ciBanner'); if (cib) cib.onclick = function () { backSheet(); };
   var nrb = document.getElementById('nearBtn'); if (nrb) nrb.onclick = function () { nearSheet(); };
   var gal = document.getElementById('gaList'); if (gal) gal.onclick = gaListSheet;
   document.querySelectorAll('[data-more]').forEach(function (b) { b.onclick = function () { if (b.dataset.more === 'ct') dirSheet(); else if (b.dataset.more === 'cust') { S.tab = 'cust'; S.pros = null; S.cq = ''; S.cres = null; render(); } else if (b.dataset.more === 'perf') { S.tab = 'perf'; S.perf = null; render(); } else backSheet('', false); }; });
@@ -2293,7 +2434,7 @@ function bind() {
   var mn = document.getElementById('mpNudge'); if (mn) mn.onclick = planSheet;
   var ao = document.getElementById('arriveOn');
   if (ao) ao.onclick = function () {
-    navigator.geolocation.getCurrentPosition(function () { try { localStorage.setItem('arriveOn_' + KEY, '1'); } catch (e) { } toast('도착 알림을 켰어요 · 오후에 사무실 근처에서 앱을 열면 귀소 팝업이 떠요'); renderBehind(); arriveCheck(false); },
+    navigator.geolocation.getCurrentPosition(function () { try { localStorage.setItem('arriveOn_' + KEY, '1'); } catch (e) { } toast('도착 알림을 켰어요 · 사무실 근처에서 앱을 열면 출근 인증 팝업이 떠요'); renderBehind(); arriveCheck(false); },
       function () { toast('위치 권한이 꺼져 있어요 · 휴대폰 설정에서 이 앱(브라우저) 위치를 허용해 주세요'); }, { timeout: 12000 });
   };
   ['goalTile', 'goalEdit'].forEach(function (id) { var e = document.getElementById(id); if (e) e.onclick = function (ev) { ev.preventDefault(); planSheet(); }; });
