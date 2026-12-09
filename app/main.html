@@ -373,7 +373,7 @@ function homeHtml() {
   if (d.mplan === false) nud.push('<button id="mpNudge" style="border:1.5px solid #B9D7CF;background:var(--gl);color:var(--g)"><b>📋 ' + mm + '월 계획 세우기</b><span>내 분석 보고 목표 넣기 ›</span></button>');
   if (d.wgoal === false) nud.push('<button id="wgNudge" style="border:1.5px solid #E9C29F;background:var(--warnbg);color:var(--warn)"><b>🎯 이번 주 목표</b><span>AP·PT·청약 목표 넣기 ›</span></button>');
   // 배치: ① 지금 할 일(검색·버튼·오늘 방문·다음 전화·오늘 할 일) → ② 이번 주/달 설정 → ③ 도구 → ④ 참고 정보
-  var html = head + viewSwitch() + sel + homeSearchHtml() + acts + rejectHtml(false) + quickHtml() + nearBtn() + boardHtml() + instCard() + perfImgCard() + gaHtml() + visitBanner(h, d.today) + (nud.length ? '<div class="nudge2">' + nud.join('') + '</div>' : '') + (statUp ? stat : '');
+  var html = head + viewSwitch() + sel + coachHtml(h) + homeSearchHtml() + acts + rejectHtml(false) + quickHtml() + nearBtn() + boardHtml() + instCard() + perfImgCard() + gaHtml() + visitBanner(h, d.today) + (nud.length ? '<div class="nudge2">' + nud.join('') + '</div>' : '') + (statUp ? stat : '');
   var tail = goalCardHome(d) + (statUp ? '' : stat) + arriveOptIn();
   var calls = h.calls.slice();
   var nxt = calls.filter(function (c) { return c.phone; })[0];
@@ -2028,6 +2028,17 @@ function instSheet() {
     '<button class="btn" style="width:100%;margin-top:12px" id="inClose">닫기</button>');
   document.getElementById('inClose').onclick = function () { closeSheet(); renderBehind(); };
 }
+/* ---------- 오늘의 한마디 (홈 맨 위 코칭 한 줄) ---------- */
+function coachHtml(h) {
+  var c = h && h.coach;
+  if (!c || !c.msg) return '';
+  return '<div class="card" style="width:calc(100% - 40px);margin-top:10px;border-left:4px solid var(--g);padding:12px 14px">' +
+    '<div style="font-size:11.5px;font-weight:800;color:var(--g);letter-spacing:.02em">오늘의 한마디</div>' +
+    '<div style="font-size:15px;font-weight:800;margin-top:3px;line-height:1.4">' + esc(c.msg) + '</div>' +
+    (c.tip ? '<div class="mute" style="font-size:12.5px;margin-top:3px;line-height:1.5">' + esc(c.tip) + '</div>' : '') +
+    (c.go ? '<button class="link" id="coachGo" data-go="' + esc(c.go) + '" style="border:0;background:none;padding:6px 0 0;color:var(--g);font-weight:800;font-size:13px;cursor:pointer">지금 보기 ›</button>' : '') +
+    '</div>';
+}
 /* ---------- 내 주변 고객: 지금 위치에서 가까운 담당 고객 (기본 5km, 거리 바꾸기) ---------- */
 var NEAR_KMS = [1, 3, 5, 10, 20];
 function nearBtn() {
@@ -2238,6 +2249,7 @@ function bind() {
   var ctb = document.getElementById('ctBtn'); if (ctb) ctb.onclick = function () { dirSheet(); };
   var pib = document.getElementById('pImg'); if (pib) pib.onclick = perfImgSheet;
   var inb = document.getElementById('instC'); if (inb) inb.onclick = instSheet;
+  var cob = document.getElementById('coachGo'); if (cob) cob.onclick = function () { if (cob.dataset.go === 'rj') rejCertSheet(); };
   var nrb = document.getElementById('nearBtn'); if (nrb) nrb.onclick = function () { nearSheet(); };
   var gal = document.getElementById('gaList'); if (gal) gal.onclick = gaListSheet;
   document.querySelectorAll('[data-more]').forEach(function (b) { b.onclick = function () { if (b.dataset.more === 'ct') dirSheet(); else if (b.dataset.more === 'cust') { S.tab = 'cust'; S.pros = null; S.cq = ''; S.cres = null; render(); } else if (b.dataset.more === 'perf') { S.tab = 'perf'; S.perf = null; render(); } else backSheet('', false); }; });
