@@ -650,7 +650,24 @@ function gaHtml() {
   return '<div class="sec"><h2>🤖 AI 자동 보장분석</h2><span class="mute" style="font-size:12px">증권 올리면 분석표가 자동으로</span></div>' +
     '<div class="quick" style="margin-top:8px">' + l.filter(function (x) { return x[0]; }).map(function (x) {
       return '<a href="' + esc(x[0]) + '" target="' + EXT + '" rel="noopener">' + x[1] + x[2] + '</a>';
-    }).join('') + '</div>';
+    }).join('') + '</div>' +
+    '<button class="card" id="gaList" style="width:calc(100% - 40px);display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;margin-top:8px"><span style="font-size:20px">🗒</span><span style="flex:1"><b style="font-size:14.5px">내 분석 목록</b><span class="mute" style="display:block;font-size:12px;margin-top:2px">분석표 미리보기 · 내용 수정하기</span></span><span style="font-size:13px;font-weight:800;color:var(--g)">보기 ›</span></button>';
+}
+function gaListSheet() {
+  openSheet('<h4>🗒 내 분석 목록</h4><div class="loading" style="padding:30px">불러오는 중…</div>');
+  call('apiGaList', KEY, S.as).then(function (l) {
+    var st = function (x) { return x === '완료' ? 'c-teal' : /오류|실패/.test(x) ? 'c-red' : 'c-blue'; };
+    var html = '<h4>🗒 내 분석 목록</h4><div class="sub">맡긴 보장분석·리모델링 결과예요 · 미리보기로 확인하고, 고칠 게 있으면 수정하기를 눌러 주세요</div>';
+    html += l.length ? '<div class="list" style="margin-top:10px">' + l.map(function (x) {
+      return '<div class="item" style="display:block"><div class="l1"><span class="chip ' + st(x.status) + '">' + esc(x.status || '접수') + '</span><span class="nm">' + esc(x.name) + '</span><span class="chip c-gray">' + esc(x.mode) + '</span>' + (x.check ? '<span class="chip c-or">확인 ' + x.check + '건</span>' : '') + '</div>' +
+        '<div class="l2" style="margin-top:2px">' + esc(x.at) + '</div>' +
+        '<div class="g2" style="margin-top:8px">' + (x.pdf ? '<a class="btn" style="min-height:42px;font-size:13px" href="' + esc(x.pdf) + '" target="' + EXT + '" rel="noopener">📄 미리보기</a>' : '<span class="btn" style="min-height:42px;font-size:13px;color:var(--mute)">분석 중</span>') +
+        (x.edit ? '<a class="btn pri" style="min-height:42px;font-size:13px" href="' + esc(x.edit) + '" target="' + EXT + '" rel="noopener">✏️ 수정하기</a>' : '<span class="btn" style="min-height:42px;font-size:13px;color:var(--mute)">수정 준비 중</span>') + '</div></div>';
+    }).join('') + '</div>' : '<div class="empty">아직 맡긴 분석이 없어요<br><span class="mute" style="font-size:12px">[분석 맡기기]에서 접수하면 여기에 생겨요</span></div>';
+    html += '<button class="btn" style="width:100%;margin-top:12px" id="glClose">닫기</button>';
+    openSheet(html);
+    document.getElementById('glClose').onclick = closeSheet;
+  }).catch(function (m) { toast(m); closeSheet(); });
 }
 function quickHtml() {
   var goalTile = S.data && S.data.mplan !== true && S.data.me.role !== '콜 매니저';
@@ -2163,6 +2180,7 @@ function bind() {
   var ctb = document.getElementById('ctBtn'); if (ctb) ctb.onclick = function () { dirSheet(); };
   var pib = document.getElementById('pImg'); if (pib) pib.onclick = perfImgSheet;
   var inb = document.getElementById('instC'); if (inb) inb.onclick = instSheet;
+  var gal = document.getElementById('gaList'); if (gal) gal.onclick = gaListSheet;
   document.querySelectorAll('[data-more]').forEach(function (b) { b.onclick = function () { if (b.dataset.more === 'ct') dirSheet(); else if (b.dataset.more === 'cust') { S.tab = 'cust'; S.pros = null; S.cq = ''; S.cres = null; render(); } else if (b.dataset.more === 'perf') { S.tab = 'perf'; S.perf = null; render(); } else backSheet('', false); }; });
   custBind();
   perfBind();
