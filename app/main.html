@@ -369,12 +369,13 @@ function homeHtml() {
   var rjOpen = S.rjOpen && S.rjWho === d.who, rjN = S.rjN && S.rjN[d.who];
   var acts = '<div class="acts3"><button class="btn rj' + (rjOpen ? ' on' : '') + '" id="rjBtn">↩ 거절 고객<small>' + (rjOpen ? '접기' : rjN != null ? '재접촉 ' + rjN + '명' : '다시 연락') + '</small></button>' +
     '<button class="btn pri" id="ctBtn">🚗 다이렉트 요청</button>' +
-    '<button class="btn" id="backBtn">' + (d.back ? '출근 ✓<small>' + esc(d.back.time) + '</small>' : '🏢 출근 인증') + '</button></div>';
+    '<button class="btn" id="backBtn">' + (mirror() ? (((d.att && d.att.list || []).filter(function (x) { return x.name === d.who; })[0] || {}).today ? '출근 ✓' : '🏢 출근 인증') : d.back ? '출근 ✓<small>' + esc(d.back.time) + '</small>' : '🏢 출근 인증') + '</button></div>';
   var mm = Number(d.today.slice(5, 7)), nud = [];
   if (d.mplan === false) nud.push('<button id="mpNudge" style="border:1.5px solid #B9D7CF;background:var(--gl);color:var(--g)"><b>📋 ' + mm + '월 계획 세우기</b><span>내 분석 보고 목표 넣기 ›</span></button>');
   if (d.wgoal === false) nud.push('<button id="wgNudge" style="border:1.5px solid #E9C29F;background:var(--warnbg);color:var(--warn)"><b>🎯 이번 주 목표</b><span>AP·PT·청약 목표 넣기 ›</span></button>');
   // 배치: ① 지금 할 일(검색·버튼·오늘 방문·다음 전화·오늘 할 일) → ② 이번 주/달 설정 → ③ 도구 → ④ 참고 정보
-  var html = head + viewSwitch() + sel + checkinBanner() + coachHtml(h) + homeSearchHtml() + acts + rejectHtml(false) + quickHtml() + nearBtn() + boardHtml() + instCard() + perfImgCard() + gaHtml() + visitBanner(h, d.today) + (nud.length ? '<div class="nudge2">' + nud.join('') + '</div>' : '') + (statUp ? stat : '');
+  var mir = mirror() ? '<div class="card" style="width:calc(100% - 40px);margin-top:10px;background:#EEF3FB;border:1.5px dashed #9DB6DE;font-size:13px;font-weight:700;color:#1F4E96">👀 ' + esc(d.who) + '님 휴대폰에 보이는 화면 그대로예요 · 여기서 누르면 ' + esc(d.who) + '님 기록에 남아요</div>' : '';
+  var html = head + viewSwitch() + sel + mir + checkinBanner() + coachHtml(h) + homeSearchHtml() + acts + rejectHtml(false) + quickHtml() + nearBtn() + boardHtml() + instCard() + perfImgCard() + gaHtml() + visitBanner(h, d.today) + (nud.length ? '<div class="nudge2">' + nud.join('') + '</div>' : '') + (statUp ? stat : '');
   var tail = goalCardHome(d) + (statUp ? '' : stat) + arriveOptIn() + fbBtn() + verTag();
   var calls = h.calls.slice();
   var nxt = calls.filter(function (c) { return c.phone; })[0];
@@ -988,7 +989,7 @@ function bossHtml() {
   var t = { calls: 0, ap: 0, pt: 0, sub: 0, fill: 0, visit: 0 };
   b.rows.forEach(function (r) { for (var k in t) t[k] += r[p][k]; });
   var idle = b.rows.filter(function (r) { return !r[p].calls && !r[p].fill; });
-  var html = head + checkinBanner() + fbBossCard() + instCard(true) + usageHtml() + chips +
+  var html = head + checkinBanner(true) + fbBossCard() + instCard(true) + usageHtml() + chips +
     '<div class="kpis"><div class="kpi main"><span>AP</span><b>' + t.ap + '</b></div><div class="kpi"><span>PT</span><b>' + t.pt + '</b></div><div class="kpi"><span>청약</span><b>' + t.sub + '</b></div></div>' +
     '<div class="card" style="font-size:13px"><div class="row"><span class="mute">' + pname + ' 통화 ' + t.calls + '건 · 방문 ' + (t.visit || 0) + '건 · 연락처 ' + t.fill + '건</span>' +
     (idle.length ? '<span class="warn">기록 없음 ' + idle.length + '명</span>' : '<span style="color:var(--g);font-weight:800">전원 활동</span>') + '</div></div>';
@@ -1821,7 +1822,7 @@ function boardHtml() {
   var nt = S.data && S.data.nt;
   if (!nt) return '';
   var un = nt.unread.length, mm = Number(S.data.today.slice(5, 7));
-  return '<div class="board"><button id="bdNt"><span class="bi" style="background:#FDECEC">📢</span><span style="min-width:0"><b>공지사항</b><small>' + (nt.boss ? '쓰기 · 읽음 확인' : un ? '안 읽은 공지 ' + un + '건' : '모두 읽었어요') + '</small></span>' + (un ? '<span class="badge">' + un + '</span>' : '') + '</button>' +
+  return '<div class="board"><button id="bdNt"><span class="bi" style="background:#FDECEC">📢</span><span style="min-width:0"><b>공지사항</b><small>' + (nt.boss && !mirror() ? '쓰기 · 읽음 확인' : un ? '안 읽은 공지 ' + un + '건' : '모두 읽었어요') + '</small></span>' + (un ? '<span class="badge">' + un + '</span>' : '') + '</button>' +
     '<button id="bdPr"><span class="bi" style="background:#E8F0FB">📑</span><span style="min-width:0"><b>' + mm + '월 시책·상품</b><small>원수사 시책 · 상품 정리</small></span></button>' +
     '</div>';
 }
@@ -2010,7 +2011,7 @@ function dirForm(r, back) {
 }
 /* ---------- 오늘 지점 실적 이미지 ---------- */
 function perfImgCard() {
-  var m = S.data && S.data.perfImg, boss = S.data && S.data.me.role === '지점장';
+  var m = S.data && S.data.perfImg, boss = S.data && S.data.me.role === '지점장' && !mirror();
   if (!m && !boss) return '';
   var today = m && m.at.slice(0, 10) === S.data.today;
   return '<button class="card" id="pImg" style="width:calc(100% - 40px);display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;margin-top:10px' + (today ? ';border:1.5px solid #B9D7CF;background:linear-gradient(180deg,#EAF6F2,#fff)' : '') + '"><span style="font-size:24px">📊</span><span style="flex:1;min-width:0"><b style="font-size:15px">' + (m ? (today ? '오늘 지점 실적' : '지점 실적') : '오늘 실적 이미지 올리기') + '</b><span class="mute" style="display:block;font-size:12px;margin-top:2px">' + (m ? m.at.slice(5).replace('-', '/') + ' 올라옴' + (today ? ' · NEW' : '') : '올리면 지점원 모두 앱에서 바로 봐요') + '</span></span><span style="font-size:13px;font-weight:800;color:var(--g)">' + (m ? '보기 ›' : '올리기 ›') + '</span></button>';
@@ -2070,7 +2071,7 @@ function instPing() {
 }
 function instCard(always) {
   var i = S.data && S.data.inst;
-  if (!i) return '';
+  if (!i || (!always && mirror())) return '';
   var n = i.done.length, all = n + i.todo.length;
   if (!all || (!always && !i.todo.length && S.instSeen)) return '';
   return '<button class="card" id="instC" style="width:calc(100% - 40px);display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;margin-top:10px"><span style="font-size:22px">📲</span><span style="flex:1;min-width:0"><b style="font-size:15px">홈 화면 설치 ' + n + ' / ' + all + '명</b><span class="mute" style="display:block;font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (i.todo.length ? '아직: ' + i.todo.map(esc).join(', ') : '모두 설치했어요 ✓') + '</span></span><span style="font-size:13px;font-weight:800;color:var(--g)">보기 ›</span></button>';
@@ -2153,7 +2154,7 @@ function usageHtml() {
 }
 /* ---------- 불편 신고: 홈 맨 아래 버튼 + 안내 팝업(금요일에 한 번, 첫 회는 위치 안내 문구) · 지점장 승인 ---------- */
 function fbBtn() {
-  if (!S.data || S.data.me.role === '지점장') return '';
+  if (!S.data || (S.data.me.role === '지점장' && !mirror())) return '';
   return '<button class="btn" id="fbBtn" style="width:calc(100% - 40px);margin:14px 20px 0;border-style:dashed;color:var(--mute)">💡 앱 같이 만들기 · 아이디어·불편한 점 남기기</button>';
 }
 function fbBossCard() {
@@ -2211,20 +2212,22 @@ function drawFb(r) {
     };
   });
 }
-function checkinNeed() {
+function mirror() { var d = S.data; return !!(d && d.me.role === '지점장' && d.who && d.who !== d.me.name); }
+function checkinNeed(self) {
   var d = S.data;
+  if (!self && mirror()) { var t = d.att && d.att.list ? d.att.list.filter(function (x) { return x.name === d.who; })[0] : null; var w0 = new Date(d.today + 'T00:00:00').getDay(); return !!(t && t.req && !t.today && w0 >= 1 && w0 <= 5); }
   if (!d || d.back || d.me.role === '콜 매니저') return false;
   var mine = d.att && d.att.list ? d.att.list.filter(function (x) { return x.name === d.me.name; })[0] : null;
   if (mine && !mine.req) return false; // 독립형은 출근 인증 팝업 없음
   var w = new Date(d.today + 'T00:00:00').getDay();
   return w >= 1 && w <= 5;
 }
-function checkinBanner() {
-  if (!checkinNeed()) return '';
+function checkinBanner(self) {
+  if (!checkinNeed(self)) return '';
   return '<button class="card" id="ciBanner" style="width:calc(100% - 40px);display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;margin-top:10px;background:var(--warnbg);border:1.5px solid #E9C29F"><span style="font-size:22px">🏢</span><span style="flex:1;min-width:0"><b style="font-size:15px;color:var(--warn)">출근 인증하셨나요?</b><span class="mute" style="display:block;font-size:12.5px;margin-top:2px">사무실에서 눌러 출근 인증을 해 주세요</span></span><span style="font-size:13px;font-weight:800;color:var(--warn);white-space:nowrap">인증하기 ›</span></button>';
 }
 function checkinPrompt() {
-  if (document.querySelector('#layer .sheet')) return;
+  if (document.querySelector('#layer .sheet') || mirror()) return;
   if (!checkinNeed()) { briefPrompt(); return; }
   var k = 'ciAsk_' + KEY + '_' + S.data.today;
   try { if (localStorage.getItem(k) === '1') { briefPrompt(); return; } localStorage.setItem(k, '1'); } catch (e) { }
@@ -2444,13 +2447,13 @@ function bind() {
   var cob = document.getElementById('coachGo'); if (cob) cob.onclick = function () { if (cob.dataset.go === 'rj') rejCertSheet(); };
   var fbb = document.getElementById('fbBtn'); if (fbb) fbb.onclick = function () { fbSheet(); };
   var fbc = document.getElementById('fbBoss'); if (fbc) fbc.onclick = function () { fbSheet(); };
-  var cib = document.getElementById('ciBanner'); if (cib) cib.onclick = function () { backSheet(); };
+  var cib = document.getElementById('ciBanner'); if (cib) cib.onclick = function () { if (S.tab === 'home' && mirror()) { toast(S.data.who + '님 화면 미리보기라 인증은 본인 휴대폰에서 해요'); return; } backSheet(); };
   var nrb = document.getElementById('nearBtn'); if (nrb) nrb.onclick = function () { nearSheet(); };
   var gal = document.getElementById('gaList'); if (gal) gal.onclick = gaListSheet;
   document.querySelectorAll('[data-more]').forEach(function (b) { b.onclick = function () { if (b.dataset.more === 'ct') dirSheet(); else if (b.dataset.more === 'cust') { S.tab = 'cust'; S.pros = null; S.cq = ''; S.cres = null; render(); } else if (b.dataset.more === 'perf') { S.tab = 'perf'; S.perf = null; render(); } else backSheet('', false); }; });
   custBind();
   perfBind();
-  var bkb = document.getElementById('backBtn'); if (bkb) bkb.onclick = function () { backSheet('', false); };
+  var bkb = document.getElementById('backBtn'); if (bkb) bkb.onclick = function () { if (mirror()) { toast(S.data.who + '님 화면 미리보기라 인증은 본인 휴대폰에서 해요'); return; } backSheet('', false); };
   document.querySelectorAll('[data-todo]').forEach(function (b) {
     b.onclick = function () {
       var t = S.data.home.todos.filter(function (x) { return x.row === Number(b.dataset.todo); })[0];
