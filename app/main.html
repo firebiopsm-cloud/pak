@@ -2081,6 +2081,7 @@ function drawNear(r) {
   if (r.noAddr) foot.push('주소가 없는 고객 ' + r.noAddr + '명은 빠져요');
   if (r.wait) foot.push('위치 정리 중인 고객 ' + r.wait + '명은 곧 보여요');
   if (r.bad) foot.push('주소로 위치를 못 찾은 고객 ' + r.bad + '명');
+  if (r.upd) foot.push('고객 위치 업데이트 ' + r.upd.slice(0, 10).replace(/-/g, '.'));
   if (foot.length) html += '<div class="note" style="margin-top:10px">' + foot.join(' · ') + '</div>';
   body.innerHTML = html;
   body.querySelectorAll('[data-cust]').forEach(function (b) { b.onclick = function () { custSheet(b.dataset.cust); }; });
