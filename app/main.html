@@ -375,7 +375,7 @@ function homeHtml() {
   if (d.wgoal === false) nud.push('<button id="wgNudge" style="border:1.5px solid #E9C29F;background:var(--warnbg);color:var(--warn)"><b>🎯 이번 주 목표</b><span>AP·PT·청약 목표 넣기 ›</span></button>');
   // 배치: ① 지금 할 일(검색·버튼·오늘 방문·다음 전화·오늘 할 일) → ② 이번 주/달 설정 → ③ 도구 → ④ 참고 정보
   var html = head + viewSwitch() + sel + checkinBanner() + coachHtml(h) + homeSearchHtml() + acts + rejectHtml(false) + quickHtml() + nearBtn() + boardHtml() + instCard() + perfImgCard() + gaHtml() + visitBanner(h, d.today) + (nud.length ? '<div class="nudge2">' + nud.join('') + '</div>' : '') + (statUp ? stat : '');
-  var tail = goalCardHome(d) + (statUp ? '' : stat) + arriveOptIn() + fbBtn();
+  var tail = goalCardHome(d) + (statUp ? '' : stat) + arriveOptIn() + fbBtn() + verTag();
   var calls = h.calls.slice();
   var nxt = calls.filter(function (c) { return c.phone; })[0];
   if (nxt) {
@@ -1029,7 +1029,7 @@ function bossHtml() {
     b.rows.filter(function (r) { return r.noPhone; }).sort(function (a, c) { return c.noPhone - a.noPhone; }).map(function (r) {
       return '<div class="row" style="font-size:13px;min-height:28px"><span>' + esc(r.name) + '</span><span class="mute" style="font-variant-numeric:tabular-nums">' + r.noPhone + '명 남음</span></div>';
     }).join('') + '</div>' + '<div style="height:12px"></div>';
-  return html;
+  return html + verTag();
 }
 
 /* ---------- 팝업 ---------- */
@@ -1826,10 +1826,38 @@ function boardHtml() {
     '</div>';
 }
 /* 앱을 열 때: 어제까지 올라온 공지를 안 읽었으면 바로 알림 */
+/* ---------- 앱 업데이트 안내 팝업 (버전마다 한 번, 확인하면 공지 읽음 처리) ---------- */
+var APP_VER = '1.1', VER_ID = 'v1.1';
+var VER_ITEMS = [['출근 인증', '사무실 도착하면 앱 열고 출근 인증 · 이번 주 현황은 모두 함께 봐요'], ['오늘의 브리핑', '출근 인증 뒤 어제 한 일 · 오늘 할 일을 정리해 드려요'],
+  ['내 주변 고객', '지금 위치에서 5km 안 내 고객을 가까운 순으로'], ['원수사 담당자 수정', "담당자가 바뀌면 담당자 화면 맨 아래 '수정하기'"], ['앱 같이 만들기', '홈 맨 아래에 아이디어 · 불편한 점을 한 줄로']];
+function verTag() { return '<div class="mute" style="text-align:center;font-size:11px;margin:18px 0 6px">서울중앙지점 앱 v' + APP_VER + '</div>'; }
+function verNeed() {
+  var d = S.data; if (!d || S.verShown) return false;
+  if (d.nt && !d.nt.boss) return d.nt.unread.some(function (n) { return n.id === VER_ID; });
+  try { return localStorage.getItem('ver_' + KEY) !== APP_VER; } catch (e) { return false; }
+}
+function verSheet() {
+  S.verShown = true;
+  var li = VER_ITEMS.map(function (x, i) {
+    return '<div style="display:flex;gap:12px;padding:11px 0;border-top:1px solid var(--line2)"><span style="flex-shrink:0;width:24px;height:24px;border-radius:999px;background:var(--gl);color:var(--g);font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center">' + (i + 1) + '</span><span><b style="font-size:15px">' + esc(x[0]) + '</b><span class="mute" style="display:block;font-size:13px;margin-top:2px;line-height:1.45">' + esc(x[1]) + '</span></span></div>';
+  }).join('');
+  openSheet('<div style="display:flex;align-items:center;justify-content:space-between"><span class="chip c-teal">새 버전 v' + APP_VER + '</span><span class="mute" style="font-size:12px">12/10 · 박세민</span></div>' +
+    '<h4 style="margin-top:10px">앱이 새로워졌어요</h4><div class="sub">앱을 완전히 닫았다가 다시 열면 바로 쓸 수 있어요</div>' +
+    '<div style="margin-top:12px">' + li + '</div>' +
+    '<div class="note" style="margin-top:10px;background:var(--gl);color:var(--g);font-weight:700">통화 결과를 앱에 남길수록 코칭과 지원이 정확해져요</div>' +
+    '<button class="btn pri" style="width:100%;margin-top:12px" id="verOk">확인했어요</button>');
+  document.getElementById('verOk').onclick = function () {
+    try { localStorage.setItem('ver_' + KEY, APP_VER); } catch (e) { }
+    var nt = S.data.nt;
+    if (nt && !nt.boss) { nt.unread = nt.unread.filter(function (n) { return n.id !== VER_ID; }); call('apiNoticeRead', KEY, VER_ID).catch(function () { }); }
+    closeSheet(); renderBehind(); setTimeout(ntCheck, 300);
+  };
+}
 function ntCheck() {
   var nt = S.data && S.data.nt;
+  if (verNeed()) { if (document.querySelector('#layer .sheet')) { setTimeout(ntCheck, 3000); return; } verSheet(); return; }
   if (!nt || nt.boss || S.ntChecked) return;
-  var old = nt.unread.slice();
+  var old = nt.unread.filter(function (n) { return n.id !== VER_ID; });
   if (!old.length) return;
   if (document.querySelector('#layer .sheet')) { setTimeout(ntCheck, 3000); return; }
   S.ntChecked = true;
