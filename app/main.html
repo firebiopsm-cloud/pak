@@ -233,7 +233,8 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function
 function digits(s) { return String(s || '').replace(/\D/g, ''); }
 function isIOS() { return /iPhone|iPad|iPod/i.test(navigator.userAgent); }
 var IN_GAS = !!(window.google && google.script && google.script.run);
-var EXT = IN_GAS ? '_blank' : '_self'; // 구글 틀 안에서는 새 창, 깃허브 화면에서는 바로
+var IS_PC = !/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+var EXT = IN_GAS || IS_PC ? '_blank' : '_self'; // 구글 틀 안·PC 브라우저에서는 새 창, 휴대폰 앱 화면에서는 바로
 function call(fn) {
   var args = Array.prototype.slice.call(arguments, 1);
   if (!IN_GAS) {
