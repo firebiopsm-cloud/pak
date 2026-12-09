@@ -987,7 +987,7 @@ function bossHtml() {
   var t = { calls: 0, ap: 0, pt: 0, sub: 0, fill: 0, visit: 0 };
   b.rows.forEach(function (r) { for (var k in t) t[k] += r[p][k]; });
   var idle = b.rows.filter(function (r) { return !r[p].calls && !r[p].fill; });
-  var html = head + chips +
+  var html = head + instCard(true) + chips +
     '<div class="kpis"><div class="kpi main"><span>AP</span><b>' + t.ap + '</b></div><div class="kpi"><span>PT</span><b>' + t.pt + '</b></div><div class="kpi"><span>청약</span><b>' + t.sub + '</b></div></div>' +
     '<div class="card" style="font-size:13px"><div class="row"><span class="mute">' + pname + ' 통화 ' + t.calls + '건 · 방문 ' + (t.visit || 0) + '건 · 연락처 ' + t.fill + '건</span>' +
     (idle.length ? '<span class="warn">기록 없음 ' + idle.length + '명</span>' : '<span style="color:var(--g);font-weight:800">전원 활동</span>') + '</div></div>';
@@ -2013,11 +2013,11 @@ function instPing() {
   try { if (localStorage.getItem(k) === t) return; } catch (x) { }
   call('apiInstalled', KEY, e.ios ? 'iPhone' : e.android ? 'Android' : 'PC').then(function () { try { localStorage.setItem(k, t); } catch (x) { } }).catch(function () { });
 }
-function instCard() {
+function instCard(always) {
   var i = S.data && S.data.inst;
   if (!i) return '';
   var n = i.done.length, all = n + i.todo.length;
-  if (!all || (!i.todo.length && S.instSeen)) return '';
+  if (!all || (!always && !i.todo.length && S.instSeen)) return '';
   return '<button class="card" id="instC" style="width:calc(100% - 40px);display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;margin-top:10px"><span style="font-size:22px">📲</span><span style="flex:1;min-width:0"><b style="font-size:15px">홈 화면 설치 ' + n + ' / ' + all + '명</b><span class="mute" style="display:block;font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (i.todo.length ? '아직: ' + i.todo.map(esc).join(', ') : '모두 설치했어요 ✓') + '</span></span><span style="font-size:13px;font-weight:800;color:var(--g)">보기 ›</span></button>';
 }
 function instSheet() {
