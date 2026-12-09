@@ -289,6 +289,7 @@ function load() {
     try { localStorage.setItem(bootKey(), JSON.stringify(d)); } catch (e) { }
     if (first) arriveCheck(true);
     if (first) setTimeout(ntCheck, 900);
+    if (first) instPing();
   }).catch(function (m) {
     staleBadge(false);
     if (!S.data) document.getElementById('app').innerHTML = '<div class="err">' + esc(m) + '</div>';
@@ -371,7 +372,7 @@ function homeHtml() {
   if (d.mplan === false) nud.push('<button id="mpNudge" style="border:1.5px solid #B9D7CF;background:var(--gl);color:var(--g)"><b>📋 ' + mm + '월 계획 세우기</b><span>내 분석 보고 목표 넣기 ›</span></button>');
   if (d.wgoal === false) nud.push('<button id="wgNudge" style="border:1.5px solid #E9C29F;background:var(--warnbg);color:var(--warn)"><b>🎯 이번 주 목표</b><span>AP·PT·청약 목표 넣기 ›</span></button>');
   // 배치: ① 지금 할 일(검색·버튼·오늘 방문·다음 전화·오늘 할 일) → ② 이번 주/달 설정 → ③ 도구 → ④ 참고 정보
-  var html = head + viewSwitch() + sel + homeSearchHtml() + acts + rejectHtml(false) + quickHtml() + boardHtml() + perfImgCard() + gaHtml() + visitBanner(h, d.today) + (nud.length ? '<div class="nudge2">' + nud.join('') + '</div>' : '') + (statUp ? stat : '');
+  var html = head + viewSwitch() + sel + homeSearchHtml() + acts + rejectHtml(false) + quickHtml() + boardHtml() + instCard() + perfImgCard() + gaHtml() + visitBanner(h, d.today) + (nud.length ? '<div class="nudge2">' + nud.join('') + '</div>' : '') + (statUp ? stat : '');
   var tail = goalCardHome(d) + (statUp ? '' : stat) + arriveOptIn();
   var calls = h.calls.slice();
   var nxt = calls.filter(function (c) { return c.phone; })[0];
@@ -1783,12 +1784,12 @@ function boardHtml() {
 function ntCheck() {
   var nt = S.data && S.data.nt;
   if (!nt || nt.boss || S.ntChecked) return;
-  var old = nt.unread.filter(function (n) { return n.date < S.data.today; });
+  var old = nt.unread.slice();
   if (!old.length) return;
   if (document.querySelector('#layer .sheet')) { setTimeout(ntCheck, 3000); return; }
   S.ntChecked = true;
   try { navigator.vibrate && navigator.vibrate(150); } catch (e) { }
-  openSheet('<h4>📢 아직 안 읽은 공지가 ' + old.length + '건 있어요</h4><div class="sub">지난 공지를 확인해 주세요 · 읽으면 지점장님께 읽음으로 표시돼요</div>' +
+  openSheet('<h4>📢 ' + (old.some(function (n) { return n.date < S.data.today; }) ? '아직 안 읽은 공지가 ' : '새 공지가 ') + old.length + '건 있어요</h4><div class="sub">눌러서 확인해 주세요 · 읽으면 지점장님께 읽음으로 표시돼요</div>' +
     '<div class="list" style="margin-top:10px">' + old.map(function (n) { return '<button class="item" data-ntgo="' + esc(n.id) + '"><span class="t"><span class="l1"><span class="chip c-red">안 읽음</span><span class="nm">' + esc(n.title) + '</span></span><span class="l2">' + esc(n.date) + '</span></span>' + CHEV + '</button>'; }).join('') + '</div>' +
     '<button class="btn" style="width:100%;margin-top:12px" id="ntLater">나중에 볼게요</button>');
   document.getElementById('ntLater').onclick = closeSheet;
@@ -1987,6 +1988,28 @@ function claimSheet() {
   };
   draw();
 }
+/* 홈 화면 설치 확인 */
+function instPing() {
+  var e = env(); if (!e.standalone) return;
+  var k = 'inst_' + KEY, t = S.data && S.data.today;
+  try { if (localStorage.getItem(k) === t) return; } catch (x) { }
+  call('apiInstalled', KEY, e.ios ? 'iPhone' : e.android ? 'Android' : 'PC').then(function () { try { localStorage.setItem(k, t); } catch (x) { } }).catch(function () { });
+}
+function instCard() {
+  var i = S.data && S.data.inst;
+  if (!i) return '';
+  var n = i.done.length, all = n + i.todo.length;
+  if (!all || (!i.todo.length && S.instSeen)) return '';
+  return '<button class="card" id="instC" style="width:calc(100% - 40px);display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;margin-top:10px"><span style="font-size:22px">📲</span><span style="flex:1;min-width:0"><b style="font-size:15px">홈 화면 설치 ' + n + ' / ' + all + '명</b><span class="mute" style="display:block;font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (i.todo.length ? '아직: ' + i.todo.map(esc).join(', ') : '모두 설치했어요 ✓') + '</span></span><span style="font-size:13px;font-weight:800;color:var(--g)">보기 ›</span></button>';
+}
+function instSheet() {
+  var i = S.data.inst; S.instSeen = true;
+  openSheet('<h4>📲 홈 화면 설치 현황</h4><div class="sub">지점원이 홈 화면 아이콘으로 앱을 처음 열면 자동으로 체크돼요</div>' +
+    '<div class="lbl" style="color:var(--g)">설치 완료 ' + i.done.length + '명</div>' + (i.done.length ? '<div class="list">' + i.done.map(function (x) { return '<div class="item"><span class="t"><span class="l1"><span class="chip c-teal">완료</span><span class="nm">' + esc(x.name) + '</span></span><span class="l2">' + esc(x.at) + '</span></span></div>'; }).join('') + '</div>' : '<div class="note">아직 없어요</div>') +
+    '<div class="lbl" style="color:var(--warn)">아직 안 함 ' + i.todo.length + '명</div>' + (i.todo.length ? '<div class="list">' + i.todo.map(function (n) { return '<div class="item"><span class="t"><span class="l1"><span class="chip c-or">미설치</span><span class="nm">' + esc(n) + '</span></span></span></div>'; }).join('') + '</div>' : '<div class="note">모두 설치했어요 ✓</div>') +
+    '<button class="btn" style="width:100%;margin-top:12px" id="inClose">닫기</button>');
+  document.getElementById('inClose').onclick = function () { closeSheet(); renderBehind(); };
+}
 function renderBehind() {
   var app = document.getElementById('app');
   app.innerHTML = S.tab === 'boss' ? bossHtml() : S.tab === 'home' ? homeHtml() : S.tab === 'ins' ? insHtml() : S.tab === 'cust' ? custHtml() : S.tab === 'perf' ? perfHtml() : soonHtml();
@@ -2138,6 +2161,7 @@ function bind() {
   });
   var ctb = document.getElementById('ctBtn'); if (ctb) ctb.onclick = function () { dirSheet(); };
   var pib = document.getElementById('pImg'); if (pib) pib.onclick = perfImgSheet;
+  var inb = document.getElementById('instC'); if (inb) inb.onclick = instSheet;
   document.querySelectorAll('[data-more]').forEach(function (b) { b.onclick = function () { if (b.dataset.more === 'ct') dirSheet(); else if (b.dataset.more === 'cust') { S.tab = 'cust'; S.pros = null; S.cq = ''; S.cres = null; render(); } else if (b.dataset.more === 'perf') { S.tab = 'perf'; S.perf = null; render(); } else backSheet('', false); }; });
   custBind();
   perfBind();
