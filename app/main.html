@@ -361,7 +361,7 @@ function homeHtml() {
       '<span class="' + (rc.ok >= 5 ? '' : 'warn') + '" style="font-weight:800">' + rc.ok + ' / 5회' + (rc.ok >= 5 ? ' · 지원 가능' : '') + '</span></div>' +
       '<div style="font-size:12.5px;margin-top:6px;color:var(--mute)">' + (rc.fb ? '<b style="color:var(--warn)">💬 피드백 ' + rc.fb + '건 확인하면 인증돼요</b> · ' : '') + (rc.todo ? '🎙 녹음 올릴 거절 콜 ' + rc.todo + '건 · ' : '') + (rc.wait ? '분석 중 ' + rc.wait + '건 · ' : '') + '<b style="color:var(--g)">녹음 올리기 ›</b></div></button>';
   } else {
-    stat = '<div class="card"><div class="row" style="font-size:13px"><span class="mute">이번 달 거절 콜 · 지점장은 녹음 없이 집계</span><span style="font-weight:800">' + h.rejectMonth + '회</span></div></div>';
+    stat = '<div class="card"><div class="row" style="font-size:13px"><span class="mute">' + (ttl(d.who) === '지점장' ? '이번 달 거절 콜 · 지점장은 녹음 없이 집계' : '이번 달 거절 콜') + '</span><span style="font-weight:800">' + h.rejectMonth + '회</span></div></div>';
   }
   var statUp = rc && (rc.fb || rc.todo) && rc.ok < 5;
 
