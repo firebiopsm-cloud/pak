@@ -375,7 +375,7 @@ function homeHtml() {
   if (d.wgoal === false) nud.push('<button id="wgNudge" style="border:1.5px solid #E9C29F;background:var(--warnbg);color:var(--warn)"><b>🎯 이번 주 목표</b><span>AP·PT·청약 목표 넣기 ›</span></button>');
   // 배치: ① 지금 할 일(검색·버튼·오늘 방문·다음 전화·오늘 할 일) → ② 이번 주/달 설정 → ③ 도구 → ④ 참고 정보
   var mir = mirror() ? '<div class="card" style="width:calc(100% - 40px);margin-top:10px;background:#EEF3FB;border:1.5px dashed #9DB6DE;font-size:13px;font-weight:700;color:#1F4E96">👀 ' + esc(d.who) + '님 휴대폰에 보이는 화면 그대로예요 · 여기서 누르면 ' + esc(d.who) + '님 기록에 남아요</div>' : '';
-  var html = head + viewSwitch() + sel + mir + checkinBanner() + coachHtml(h) + homeSearchHtml() + acts + rejectHtml(false) + quickHtml() + nearBtn() + boardHtml() + instCard() + perfImgCard() + gaHtml() + visitBanner(h, d.today) + (nud.length ? '<div class="nudge2">' + nud.join('') + '</div>' : '') + (statUp ? stat : '');
+  var html = head + viewSwitch() + sel + mir + checkinBanner() + coachHtml(h) + eventCard() + homeSearchHtml() + acts + rejectHtml(false) + quickHtml() + nearBtn() + boardHtml() + instCard() + perfImgCard() + gaHtml() + visitBanner(h, d.today) + (nud.length ? '<div class="nudge2">' + nud.join('') + '</div>' : '') + (statUp ? stat : '');
   var tail = goalCardHome(d) + (statUp ? '' : stat) + arriveOptIn() + fbBtn() + verTag();
   var calls = h.calls.slice();
   var nxt = calls.filter(function (c) { return c.phone; })[0];
@@ -989,7 +989,7 @@ function bossHtml() {
   var t = { calls: 0, ap: 0, pt: 0, sub: 0, fill: 0, visit: 0 };
   b.rows.forEach(function (r) { for (var k in t) t[k] += r[p][k]; });
   var idle = b.rows.filter(function (r) { return !r[p].calls && !r[p].fill; });
-  var html = head + checkinBanner(true) + fbBossCard() + instCard(true) + usageHtml() + chips +
+  var html = head + checkinBanner(true) + eventCard() + fbBossCard() + instCard(true) + usageHtml() + chips +
     '<div class="kpis"><div class="kpi main"><span>AP</span><b>' + t.ap + '</b></div><div class="kpi"><span>PT</span><b>' + t.pt + '</b></div><div class="kpi"><span>청약</span><b>' + t.sub + '</b></div></div>' +
     '<div class="card" style="font-size:13px"><div class="row"><span class="mute">' + pname + ' 통화 ' + t.calls + '건 · 방문 ' + (t.visit || 0) + '건 · 연락처 ' + t.fill + '건</span>' +
     (idle.length ? '<span class="warn">기록 없음 ' + idle.length + '명</span>' : '<span style="color:var(--g);font-weight:800">전원 활동</span>') + '</div></div>';
@@ -2124,21 +2124,115 @@ function briefSheet() {
   var wd = ['일', '월', '화', '수', '목', '금', '토'][new Date(b.prev + 'T00:00:00').getDay()];
   var none = !y.calls;
   var num = function (label, n) { return '<div style="flex:1;text-align:center"><b style="font-size:20px">' + n + '</b><div class="mute" style="font-size:12px">' + label + '</div></div>'; };
-  var html = '<h4>' + esc(d.who || d.me.name) + '님, 오늘도 시작해 볼까요?</h4>' + (S.briefAtt ? '' : attHtml()) +
+  var mon = new Date(d.today + 'T00:00:00').getDay() === 1;
+  var html = (mon ? weekHead(b) : '<h4>' + esc(d.who || d.me.name) + '님, 오늘도 시작해 볼까요?</h4>') + (S.briefAtt ? '' : attHtml()) + perfStrip(b) + (mon ? weekPlanHtml(b) : '') +
     '<div class="lbl" style="margin-top:12px">어제 한 일 <span class="mute" style="font-weight:600">(' + md(b.prev) + ' ' + wd + ')</span></div>' +
     (none ? '<div class="card" style="margin:6px 0 0;background:var(--warnbg);color:var(--warn);font-size:13.5px;font-weight:700;line-height:1.55">어제는 앱에 남긴 활동 기록이 없어요.<br><span style="font-weight:600">바쁘셨다면 오늘은 통화 결과부터 하나씩 남겨 주세요. 기록이 쌓여야 코칭과 지원도 정확해져요.</span></div>'
       : '<div class="card" style="margin:6px 0 0;display:flex">' + num('통화', y.calls) + num('AP', y.ap) + num('PT', y.pt) + num('청약', y.sub) + '</div>') +
     '<div class="lbl" style="margin-top:14px">오늘 할 일</div><div class="card" style="margin:6px 0 0;font-size:13.5px;line-height:1.8">' +
     (b.visits.length ? '📍 방문 ' + b.visits.map(function (v) { return esc(v.time + ' ' + v.name); }).join(', ') + '<br>' : '') +
+    (b.plans || []).filter(function (x) { return x.date === d.today; }).map(function (x) { return (x.kind === '가망' ? '🌱 ' : '📌 ') + esc((x.time ? x.time + ' ' : '') + x.name) + ' (' + esc(x.kind) + ')<br>'; }).join('') +
     (b.todos ? '✅ 할 일 ' + b.todos + '건<br>' : '') +
     (b.recall ? '📞 약속한 재통화 ' + b.recall + '명<br>' : '') +
     '☎️ 전화할 고객 ' + b.calls + '명' +
     '</div>' +
-    '<button class="btn pri" style="width:100%;margin-top:14px" id="brGo">오늘 할 일 시작하기</button>' +
+    '<button class="btn pri" style="width:100%;margin-top:14px" id="brGo">' + (mon ? '이번 주 시작하기' : '오늘 할 일 시작하기') + '</button>' +
     '<button class="btn" style="width:100%;margin-top:8px;border-style:dashed;color:var(--mute)" id="brClose">닫기</button>';
   openSheet(html);
-  document.getElementById('brGo').onclick = function () { closeSheet(); if (S.tab !== 'home') { S.tab = 'home'; render(); } setTimeout(fbPrompt, 250); };
+  if (mon) bindWeekPlan(b);
+  document.getElementById('brGo').onclick = function () { if (mon) saveWeekGoal(b); closeSheet(); if (S.tab !== 'home') { S.tab = 'home'; render(); } setTimeout(fbPrompt, 250); };
   document.getElementById('brClose').onclick = function () { closeSheet(); setTimeout(fbPrompt, 250); };
+}
+/* ---------- 실적 막대 (이번 달 · 목표 대비) + 활동 점수 한 줄 ---------- */
+function workLeft(today) {
+  var d = new Date(today + 'T00:00:00'), m = d.getMonth(), n = 0;
+  while (d.getMonth() === m) { var w = d.getDay(); if (w >= 1 && w <= 5) n++; d.setDate(d.getDate() + 1); }
+  return n;
+}
+function perfStrip(b) {
+  var d = S.data, m = b.m || { ap: 0, pt: 0, sub: 0 }, g = b.goal, mm = Number(d.today.slice(5, 7)), left = workLeft(d.today);
+  var bar = function (label, n, goal, color) {
+    var pct = goal ? Math.min(100, Math.round(n / goal * 100)) : 0;
+    return '<div style="margin-top:8px"><div class="row" style="font-size:13px"><b>' + label + '</b><span><b style="color:' + color + '">' + n + '</b><span class="mute">' + (goal ? ' / 목표 ' + goal : ' · 목표 없음') + '</span></span></div>' +
+      '<div style="height:8px;border-radius:99px;background:#E9EEEC;margin-top:5px;overflow:hidden"><div style="width:' + pct + '%;height:100%;background:' + color + ';border-radius:99px"></div></div></div>';
+  };
+  var need = g && g.ap > m.ap ? g.ap - m.ap : 0;
+  var pace = !g ? '이번 달 목표를 넣으면 페이스를 알려 드려요' : need ? '목표까지 AP ' + need + '건 · 하루 ' + (Math.round(need / Math.max(1, left) * 10) / 10) + '건 페이스면 돼요' : 'AP 목표 달성! 청약까지 이어 가 봐요';
+  return '<div class="card" style="margin:12px 0 0;padding:14px"><div class="row"><b style="font-size:14px">' + mm + '월 내 실적</b><span class="mute" style="font-size:12px">남은 영업일 ' + left + '일</span></div>' +
+    bar('AP', m.ap, g && g.ap, 'var(--g)') + bar('PT', m.pt, g && g.pt, 'var(--g)') + bar('청약', m.sub, g && g.sub, 'var(--warn)') +
+    '<div class="mute" style="font-size:12px;margin-top:8px">' + pace + '</div>' + scoreLine() + '</div>';
+}
+var EVENT = { month: '2026-12', title: '12월 서울중앙지점 이벤트', name: '활동량 왕을 찾아서!', prize: '1등 시책 백화점 상품권 20만원' };
+function myScore() { var sc = S.data && S.data.score, n = S.data && (S.data.who || S.data.me.name); return sc && sc.list ? sc.list.filter(function (x) { return x.name === n; })[0] : null; }
+function scoreLine() {
+  var x = myScore(), sc = S.data.score; if (!x) return '';
+  return '<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line2);font-size:13px"><b>🏆 활동 점수</b> 오늘 <b>' + x.today + '</b>점 · ' + Number(sc.month.slice(5)) + '월 <b>' + x.pts + '</b>점 · 지점 <b style="color:var(--g)">' + x.rank + '위</b></div>';
+}
+function eventCard() {
+  var sc = S.data && S.data.score; if (!sc || !sc.list || sc.month !== EVENT.month) return '';
+  var x = myScore(), top = sc.list.slice(0, 3);
+  return '<button class="card" id="evCard" style="width:calc(100% - 40px);text-align:left;cursor:pointer;margin-top:10px;border:1.5px solid #E9C29F;background:linear-gradient(180deg,#FFF6EA,#fff)">' +
+    '<div class="row"><span style="font-size:12px;font-weight:800;color:var(--warn)">' + esc(EVENT.title) + '</span><span style="font-size:13px;font-weight:800;color:var(--warn)">순위 ›</span></div>' +
+    '<div style="font-size:17px;font-weight:800;margin-top:4px">🏆 ' + esc(EVENT.name) + '</div>' +
+    '<div class="mute" style="font-size:12.5px;margin-top:2px">' + esc(EVENT.prize) + '</div>' +
+    '<div style="margin-top:8px;font-size:13px">' + top.map(function (t) { return '<span class="chip ' + (t.rank === 1 ? 'c-or' : 'c-gray') + '" style="display:inline-block;margin:3px 4px 0 0">' + t.rank + '위 ' + esc(t.name) + ' ' + t.pts + '점</span>'; }).join('') + '</div>' +
+    (x ? '<div style="margin-top:6px;font-size:13px">나는 <b style="color:var(--g)">' + x.rank + '위 · ' + x.pts + '점</b> (오늘 ' + x.today + '점)</div>' : '') + '</button>';
+}
+function scoreSheet(sc) {
+  sc = sc || S.data.score;
+  var me = S.data.who || S.data.me.name;
+  openSheet('<h4>🏆 ' + esc(EVENT.name) + '</h4><div class="sub">' + esc(EVENT.title) + ' · ' + esc(EVENT.prize) + '</div>' +
+    '<div class="card" style="margin:12px 0 0;font-size:13px;line-height:1.7"><b>점수 기준</b><br>통화 기록(TA) 1점 · AP 3점 · 클로징 5점<br><span class="mute">클로징은 계약자 기준(한 고객은 한 달 한 번) · 하루 최대 ' + sc.max + '점 · 앱에 남긴 기록으로 계산해요</span></div>' +
+    '<div class="list" style="margin-top:12px">' + sc.list.map(function (x) {
+      return '<div class="item" style="cursor:default' + (x.name === me ? ';border:1.5px solid #B9D7CF;background:var(--gl)' : '') + '"><span class="t"><span class="l1"><span class="chip ' + (x.rank === 1 ? 'c-or' : x.rank <= 3 ? 'c-teal' : 'c-gray') + '">' + x.rank + '위</span><span class="nm">' + esc(x.name) + '</span></span>' +
+        '<span class="l2">TA ' + x.ta + ' · AP ' + x.ap + ' · 클로징 ' + x.close + ' · 오늘 ' + x.today + '점</span></span><b style="font-size:16px;color:var(--g);white-space:nowrap">' + x.pts + '점</b></div>';
+    }).join('') + '</div>' +
+    '<button class="btn" style="width:100%;margin-top:12px" id="scRe">새로고침</button><button class="btn" style="width:100%;margin-top:8px;border-style:dashed;color:var(--mute)" id="scClose">닫기</button>');
+  document.getElementById('scClose').onclick = closeSheet;
+  document.getElementById('scRe').onclick = function () { this.disabled = true; call('apiScore', KEY).then(function (r) { S.data.score = r; scoreSheet(r); renderBehind(); }).catch(function (e) { toast(e.message || e); }); };
+}
+/* ---------- 월요일 주간 시작: 응원 · 이번 주 목표 · 만날 가망/예정 고객 → 캘린더 ---------- */
+function weekHead(b) {
+  var d = S.data, dt = new Date(d.today + 'T00:00:00'), nth = ['첫째', '둘째', '셋째', '넷째', '다섯째'][Math.floor((dt.getDate() - 1) / 7)] || '';
+  var lw = b.lw || { calls: 0, ap: 0 };
+  var cheer = lw.ap >= 2 ? '지난주 AP ' + lw.ap + '건, 잘 이어 왔어요. 이번 주는 한 건만 더 가 봐요.' : lw.ap === 1 ? '지난주 AP 1건, 좋은 출발이에요. 이번 주는 두 건 도전해 봐요.' : lw.calls >= 20 ? '지난주 통화 ' + lw.calls + '건, 꾸준했어요. 이번 주는 AP로 이어 봐요.' : '새 한 주예요. 첫 통화 한 통이 이번 주 흐름을 만들어요.';
+  return '<span class="chip c-teal">' + (dt.getMonth() + 1) + '월 ' + nth + ' 주 · 월요일</span><h4 style="margin-top:10px">' + esc(d.who || d.me.name) + '님, 이번 주도 화이팅!</h4><div class="sub" style="line-height:1.6">' + esc(cheer) + '</div>';
+}
+function weekPlanHtml(b) {
+  var g = b.wgoal || {}, box = function (k, l) { return '<div style="flex:1"><div class="mute" style="font-size:12px;text-align:center">' + l + '</div><input class="fld" id="wg_' + k + '" type="number" inputmode="numeric" min="0" value="' + (g[k] != null ? g[k] : '') + '" style="text-align:center;font-size:18px;font-weight:800;margin-top:4px"></div>'; };
+  return '<div class="lbl" style="margin-top:14px">이번 주 목표</div><div style="display:flex;gap:8px;margin-top:4px">' + box('ap', 'AP') + box('pt', 'PT') + box('sub', '청약') + '</div>' +
+    '<div class="lbl" style="margin-top:16px">이번 주 만날 가망고객 · 예정 고객이 있나요?</div><div class="mute" style="font-size:12.5px;margin-top:2px">적어 주시면 캘린더에 넣고, 그날 아침에 챙겨 드릴게요</div>' +
+    '<div id="wpList">' + wpList(b.plans) + '</div>' +
+    '<div style="display:flex;gap:6px;margin-top:8px"><select class="fld" id="wpKind" style="width:84px;flex-shrink:0"><option>가망</option><option>예정</option></select><input class="fld" id="wpName" placeholder="고객 이름"></div>' +
+    '<div style="display:flex;gap:6px;margin-top:6px"><input class="fld" id="wpDate" type="date"><input class="fld" id="wpTime" type="time" style="width:120px;flex-shrink:0"></div>' +
+    '<button class="btn" style="width:100%;margin-top:6px" id="wpAdd">＋ 추가하고 캘린더에 넣기</button>';
+}
+function wpList(pl) {
+  if (!pl || !pl.length) return '';
+  var md = function (x) { return Number(x.slice(5, 7)) + '/' + Number(x.slice(8, 10)) + '(' + ['일', '월', '화', '수', '목', '금', '토'][new Date(x + 'T00:00:00').getDay()] + ')'; };
+  return '<div class="card" style="margin:8px 0 0;padding:6px 14px">' + pl.map(function (x) {
+    return '<div style="display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line2)"><span class="chip ' + (x.kind === '가망' ? 'c-pur' : 'c-teal') + '">' + esc(x.kind) + '</span><b style="flex:1;font-size:14px">' + esc(x.name) + '</b><span class="mute" style="font-size:13px">' + md(x.date) + (x.time ? ' ' + esc(x.time) : '') + '</span>' + (x.cal ? '<span class="chip c-blue">📅 ✓</span>' : '') + '</div>';
+  }).join('') + '</div>';
+}
+function bindWeekPlan(b) {
+  var d = S.data, end = new Date(d.today + 'T00:00:00'); end.setDate(end.getDate() + 6);
+  var di = document.getElementById('wpDate'); di.min = d.today; di.max = end.getFullYear() + '-' + ('0' + (end.getMonth() + 1)).slice(-2) + '-' + ('0' + end.getDate()).slice(-2); di.value = d.today;
+  document.getElementById('wpAdd').onclick = function () {
+    var btn = this, n = document.getElementById('wpName').value.trim();
+    if (!n) { toast('고객 이름을 적어 주세요'); return; }
+    btn.disabled = true; btn.textContent = '캘린더에 넣는 중…';
+    call('apiWeekPlan', KEY, S.as, { name: n, kind: document.getElementById('wpKind').value, date: di.value, time: document.getElementById('wpTime').value })
+      .then(function (r) { b.plans = r.plans; document.getElementById('wpList').innerHTML = wpList(r.plans); document.getElementById('wpName').value = ''; document.getElementById('wpTime').value = ''; toast(r.cal ? '캘린더에 넣었어요' : '저장했어요 (캘린더는 다음에 다시 시도)'); })
+      .catch(function (e) { toast(e.message || e); }).then(function () { btn.disabled = false; btn.textContent = '＋ 추가하고 캘린더에 넣기'; });
+  };
+}
+function saveWeekGoal(b) {
+  var v = function (k) { var e = document.getElementById('wg_' + k); return e && e.value !== '' ? Number(e.value) : null; };
+  var g = { ap: v('ap'), pt: v('pt'), sub: v('sub') }, o = b.wgoal || {};
+  if (g.ap == null && g.pt == null && g.sub == null) return;
+  if (g.ap === o.ap && g.pt === o.pt && g.sub === o.sub) return;
+  g.prem = o.prem || 0;
+  call('apiSetWeekGoal', KEY, S.as, g).then(function () { b.wgoal = g; S.data.wgoal = true; renderBehind(); toast('이번 주 목표를 저장했어요'); }).catch(function () { });
 }
 function usageHtml() {
   var u = S.data && S.data.usage;
@@ -2444,6 +2538,7 @@ function bind() {
   var ctb = document.getElementById('ctBtn'); if (ctb) ctb.onclick = function () { dirSheet(); };
   var pib = document.getElementById('pImg'); if (pib) pib.onclick = perfImgSheet;
   var inb = document.getElementById('instC'); if (inb) inb.onclick = instSheet;
+  var evc = document.getElementById('evCard'); if (evc) evc.onclick = function () { scoreSheet(); };
   var cob = document.getElementById('coachGo'); if (cob) cob.onclick = function () { if (cob.dataset.go === 'rj') rejCertSheet(); };
   var fbb = document.getElementById('fbBtn'); if (fbb) fbb.onclick = function () { fbSheet(); };
   var fbc = document.getElementById('fbBoss'); if (fbc) fbc.onclick = function () { fbSheet(); };
