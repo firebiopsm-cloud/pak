@@ -1657,6 +1657,32 @@ function message(c, kindIdx) {
   return { text: String(s).replace(/\{담당자\}/g, c.name).replace(/\{TFA\}/g, S.data.me.name), first: first, kind: t.kind, nextText: String(t.next).replace(/\{담당자\}/g, c.name).replace(/\{TFA\}/g, S.data.me.name) };
 }
 
+/* 원수사 담당자가 바뀌었을 때: 지점원 누구나 이름·직책·연락처를 고칠 수 있음 (바로 반영, 변경 기록은 시트에) */
+function insEditLink(c) {
+  var sh = document.querySelector('#layer .sheet'); if (!sh) return;
+  var b = document.createElement('button');
+  b.className = 'btn'; b.style.cssText = 'width:100%;margin-top:12px;border-style:dashed;color:var(--mute);font-size:13px';
+  b.textContent = '✏️ 담당자가 바뀌었나요? 이름·연락처 수정하기';
+  b.onclick = function () { insEditSheet(c); };
+  sh.appendChild(b);
+}
+function insEditSheet(c) {
+  openSheet('<h4>✏️ ' + esc(shortCo(c.co)) + ' 담당자 수정</h4><div class="sub">새 담당자를 알게 되면 바로 고쳐 주세요. 지점 모두에게 바로 반영돼요.</div>' +
+    '<div class="lbl" style="margin-top:12px">이름</div><input class="fld" id="ieName" value="' + esc(c.name) + '">' +
+    '<div class="lbl" style="margin-top:10px">직책 (예: 설계매니저, 지점장)</div><input class="fld" id="ieTitle" value="' + esc(c.title || '') + '">' +
+    '<div class="lbl" style="margin-top:10px">연락처</div><input class="fld" id="iePhone" type="tel" inputmode="tel" value="' + esc(c.phone) + '">' +
+    '<div class="note">이전 담당자 정보와 고친 사람은 기록으로 남아요.</div>' +
+    '<button class="btn pri" style="width:100%;margin-top:12px" id="ieSave">저장하기</button>' +
+    '<button class="btn" style="width:100%;margin-top:8px;border-style:dashed;color:var(--mute)" id="ieClose">취소</button>');
+  document.getElementById('ieClose').onclick = closeSheet;
+  document.getElementById('ieSave').onclick = function () {
+    var btn = this, n = document.getElementById('ieName').value.trim(), t = document.getElementById('ieTitle').value.trim(), ph = document.getElementById('iePhone').value.trim();
+    if (!n || digits(ph).length < 8) { toast('이름과 연락처를 확인해 주세요'); return; }
+    btn.disabled = true; btn.textContent = '저장 중…';
+    call('apiInsEdit', KEY, S.as, c.phone, n, t, ph).then(function (ins) { S.data.ins = ins; closeSheet(); renderBehind(); toast(shortCo(c.co) + ' 담당자를 고쳤어요 · 고마워요'); })
+      .catch(function (e) { btn.disabled = false; btn.textContent = '저장하기'; toast(e.message || e); });
+  };
+}
 function personSheet(p) {
   var c = contactByPhone(p);
   if (!c) return;
@@ -1678,7 +1704,7 @@ function personSheet(p) {
   if (!c.kakao) {
     html += '<a class="btn pri" style="margin-top:16px;min-height:56px;font-size:17px" href="tel:' + p + '" target="_top" id="telOnly">전화 걸기</a>' +
       (c.note ? '<div class="note">' + esc(c.note) + '</div>' : '') + '<div class="note">유선·대표번호라 카톡과 문자는 보낼 수 없어요</div>';
-    openSheet(html);
+    openSheet(html); insEditLink(c);
     document.getElementById('telOnly').onclick = function () { call('apiLogContact', KEY, c.co, c.name, c.phone, '기타 문의', '전화', '').catch(function () { }); };
     document.getElementById('favBtn').onclick = function () {
       call('apiToggleFav', KEY, c.co, c.name, c.phone).then(function (favs) { ins.favs = favs; personSheet(p); renderBehind(); toast(favs.indexOf(p) >= 0 ? '즐겨찾기에 넣었어요' : '즐겨찾기에서 뺐어요'); }).catch(toast);
@@ -1694,7 +1720,7 @@ function personSheet(p) {
     '</div></div>' +
     '<div class="note">' + (c.kakao ? '카톡: 문구가 복사되고 카톡이 열려요 → "' + esc(shortCo(c.co)) + '" 검색 → 대화방에 붙여넣기 → 보내기<br>' : '') +
     '보내면 연락기록에 남고, 내일 \'회신 확인\'이 오늘 할 일에 떠요</div>';
-  openSheet(html);
+  openSheet(html); insEditLink(c);
 
   document.querySelectorAll('[data-kind]').forEach(function (b) { b.onclick = function () { S.kind = Number(b.dataset.kind); personSheet(p); }; });
   document.querySelectorAll('#layer [data-vcf]').forEach(function (x) { x.onclick = function () { saveContacts(x.dataset.vcf); }; });
