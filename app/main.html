@@ -6541,6 +6541,46 @@ ipPut = function () {
   s.style.width = 'calc(100% - 40px)'; s.style.boxSizing = 'border-box';
   c.parentNode.insertBefore(s, c); siBind();
 };
+/* ---------- v123 지점원 아이디·비밀번호 공지 내리기 · 공지마다 ✕ 닫기 ---------- */
+function ntClosed(k) { try { return localStorage.getItem('ntx_' + k + '_' + KEY) === '1'; } catch (e) { return false; } }
+function ntClose(k) { try { localStorage.setItem('ntx_' + k + '_' + KEY, '1'); } catch (e) { } }
+function ntX(k) { return '<button data-ntx="' + k + '" title="공지 닫기" style="float:right;border:0;background:none;font-size:13px;font-weight:800;color:#7A6A3A;cursor:pointer;padding:0 0 0 8px">✕ 닫기</button>'; }
+var anOn123 = anOn;
+anOn = function () { if (!S.data || S.data.me.role !== '지점장' || mirror()) return false; if (ntClosed('acc')) return false; return anOn123(); };
+var anHtml123 = anHtml;
+anHtml = function () { var h = anHtml123(); var i = h.indexOf('<b'); return i < 0 ? h : h.slice(0, i) + ntX('acc') + h.slice(i); };
+var siHtml123 = siHtml;
+siHtml = function () { var k = 'si' + (S.data ? S.data.today.slice(0, 7) : ''); if (ntClosed(k)) return ''; var h = siHtml123(); var i = h.indexOf('<b'); return i < 0 ? h : h.slice(0, i) + ntX(k) + h.slice(i); };
+var rgNoticeHtml123 = rgNoticeHtml;
+rgNoticeHtml = function () { var h = rgNoticeHtml123(); var i = h.indexOf('<b'); return h.slice(0, i) + ntX('rg') + h.slice(i); };
+var rgNoticeOn123 = rgNoticeOn;
+rgNoticeOn = function () { return !ntClosed('rg') && rgNoticeOn123(); };
+document.addEventListener('click', function (e) {
+  var b = e.target && e.target.closest && e.target.closest('[data-ntx]'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  if (S.asRole || mirror()) { var c0 = b.closest('.card'); if (c0) c0.remove(); return; }
+  ntClose(b.dataset.ntx); var c = b.closest('.card'); if (c) c.remove(); toast('공지를 닫았어요');
+}, true);
+/* ---------- v124 PC 왼쪽 메뉴에 「📈 성과 분석」 (누르면 오른쪽에 보험사별 실적 조회) ---------- */
+var drawNav124 = drawNav;
+drawNav = function () {
+  drawNav124.apply(this, arguments);
+  if (!isWide() || !ipOn()) return;
+  var inEl = document.querySelector('nav .in'); if (!inEl || inEl.querySelector('[data-ipnav]')) return;
+  var b = document.createElement('button'); b.setAttribute('data-ipnav', '1'); b.style.position = 'relative';
+  b.innerHTML = '<span style="font-size:19px;line-height:1">📈</span>성과 분석';
+  b.onclick = function () { S.ip = S.ip || {}; ipLoad(); S.ipSheet = 1; ipSheet(); };
+  inEl.appendChild(b);
+};
+/* 조회 화면에서 이달 시책·상품 자료 바로 열기 */
+var ipSheet124 = ipSheet;
+ipSheet = function () {
+  ipSheet124();
+  var sh = document.getElementById('ipSh'); if (!sh) return;
+  var note = sh.querySelector('.note'); if (!note) return;
+  note.innerHTML = '📑 보험사별 시책(구간·지급률)은 이달 「시책·상품」 자료에 있어요 · 구간 자동 계산은 다음 단계에서 붙여요 <button id="ipPr" class="btn" style="min-height:30px;font-size:12px;padding:0 10px;margin-left:4px">' + Number(S.data.today.slice(5, 7)) + '월 시책·상품 열기</button>';
+  document.getElementById('ipPr').onclick = function () { S.ipSheet = 0; prSheet(); };
+};
 </script>
 </body>
 </html>
