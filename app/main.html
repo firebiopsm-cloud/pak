@@ -6581,6 +6581,32 @@ ipSheet = function () {
   note.innerHTML = '📑 보험사별 시책(구간·지급률)은 이달 「시책·상품」 자료에 있어요 · 구간 자동 계산은 다음 단계에서 붙여요 <button id="ipPr" class="btn" style="min-height:30px;font-size:12px;padding:0 10px;margin-left:4px">' + Number(S.data.today.slice(5, 7)) + '월 시책·상품 열기</button>';
   document.getElementById('ipPr').onclick = function () { S.ipSheet = 0; prSheet(); };
 };
+/* ---------- v125 요청 처리 화면 맨 위 ✕ 닫기 ---------- */
+var drawSupDetail125 = drawSupDetail;
+drawSupDetail = function (r) {
+  drawSupDetail125(r);
+  var sh = document.querySelector('#layer .sheet'), h4 = sh && sh.querySelector('h4'); if (!h4 || sh.querySelector('#srTopX')) return;
+  var b = document.createElement('button'); b.id = 'srTopX'; b.textContent = '✕ 닫기';
+  b.style.cssText = 'float:right;border:1.5px solid var(--line);background:#fff;border-radius:10px;font-size:13px;font-weight:800;padding:5px 12px;cursor:pointer;color:#40504B';
+  b.onclick = function () { closeSheet(); if (S.tab === 'sup') { S.srList = null; render(); } else renderBehind(); };
+  h4.insertBefore(b, h4.firstChild);
+};
+/* 요청 처리 화면: 로그인 정보는 요청한 지점원 것(+지점 공용)만 */
+var drawSupDetail125b = drawSupDetail;
+drawSupDetail = function (r) {
+  try { var by = r.req.by, f = function (l) { return (l || []).filter(function (a) { return a.name === by || a.name === '기본'; }); }; var a = f(r.accs); if (a.length) r.accs = a; else { var b = f(r.all); if (b.length) { r.accs = []; r.all = b; } } } catch (e) { }
+  drawSupDetail125b(r);
+};
+/* 맨 아래에도 닫기 */
+var drawSupDetail125c = drawSupDetail;
+drawSupDetail = function (r) {
+  drawSupDetail125c(r);
+  var sh = document.querySelector('#layer .sheet'); if (!sh || sh.querySelector('#srBotX')) return;
+  var b = document.createElement('button'); b.id = 'srBotX'; b.className = 'btn'; b.textContent = '✕ 닫기';
+  b.style.cssText = 'width:100%;margin-top:8px;border-style:dashed;color:var(--mute)';
+  b.onclick = function () { var t = document.getElementById('srTopX'); if (t) t.click(); else closeSheet(); };
+  var bk = sh.querySelector('#srBack'); var row = bk && bk.parentNode; if (row && row.nextSibling) row.parentNode.insertBefore(b, row.nextSibling); else sh.appendChild(b);
+};
 </script>
 </body>
 </html>
