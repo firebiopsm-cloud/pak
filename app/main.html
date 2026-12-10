@@ -6726,6 +6726,21 @@ var ipSheet129 = ipSheet;
 ipSheet = function () { if (S.ip) { S.ip.boss = false; S.ip.who = S.data.who || S.data.me.name; } ipSheet129(); };
 var ipRowsF129 = ipRowsF;
 ipRowsF = function () { if (S.ip) S.ip.who = S.data.who || S.data.me.name; return ipRowsF129(); };
+/* ---------- v130 지점장이 지점원 화면(미리보기)으로 보면 그 사람 성과 분석이 보이게 ---------- */
+function ipWho() { var d = S.data; return d ? (d.who || d.me.name) : ''; }
+ipOn = function () {
+  var d = S.data; if (!d || S.asRole) return false;
+  if (mirror()) return d.me.role === '지점장' && ['TFA', '지점장', ''].indexOf(d.whoRole || 'TFA') >= 0;
+  return ['지점장', 'TFA'].indexOf(d.me.role) >= 0;
+};
+var ipLoad130 = ipLoad;
+ipLoad = function (force) {
+  if (S.ip && S.ip.forWho && S.ip.forWho !== ipWho()) S.ip = null;   // 다른 사람 화면으로 바뀌면 새로
+  ipLoad130(force);
+  if (S.ip) { S.ip.forWho = ipWho(); S.ip.who = ipWho(); }
+};
+var ipRowsF130 = ipRowsF;
+ipRowsF = function () { if (S.ip) S.ip.who = ipWho(); return ipRowsF130(); };
 </script>
 </body>
 </html>
