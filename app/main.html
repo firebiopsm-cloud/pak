@@ -4857,8 +4857,8 @@ tkNewBind = function () {
 /* 톡톡 받는 사람이 한 명이면: 고르는 줄 없이 제목에 이름 */
 var talkHtml91 = talkHtml;
 talkHtml = function () {
-  var h = talkHtml91(), sups = (S.tk && S.tk.sups) || [];
-  if (talkOwner() && sups.length === 1) {
+  var h = talkHtml91(), sups = (S.tk && S.tk.sups && S.tk.sups.length) ? S.tk.sups : ['윤혜정'];
+  if (talkOwner() && !isPartner() && sups.length === 1) {
     h = h.replace(/<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap"><span class="mute" style="font-size:12px;font-weight:700">받는 사람<\/span>[\s\S]*?<\/div><div style="display:grid/, '<div style="display:grid');
     h = h.replace('<h1>💬 톡톡</h1>', '<h1>💬 ' + esc(sups[0]) + (sups[0] === '윤혜정' ? ' 실장님' : ' 매니저님') + '</h1>');
   }
@@ -5021,6 +5021,42 @@ tkGuide = function () {
   }
   tkGuide93();
 };
+
+/* ---------- v95: ⭐ 자주 쓰는 요청 — 직접 만들고 고치기 (안내 포함) ---------- */
+var tkFavBar94 = tkFavBar;
+tkFavBar = function () {
+  var h = tkFavBar94(); if (!h) return h;
+  var edit = '<button data-tkfaved="1" style="flex:none;border:1.5px dashed #E0A800;background:#fff;color:#7A5A00;border-radius:99px;padding:6px 10px;font-size:12.5px;font-weight:800;white-space:nowrap">✏️ 만들기·고치기</button>';
+  return h.replace(/<\/div>$/, edit + '</div>').replace('요청을 보내면 자주 쓰는 조합이 여기 생겨요', '「메리츠 정보동의」처럼 자주 하는 요청을 만들어 두면 이름만 치면 끝나요');
+};
+function tkFavEdit() {
+  var l = tkFavs(), d = S.tkFavNew || (S.tkFavNew = { t: ['정보동의'], cos: [] });
+  var row = function (f, i) {
+    return '<div style="display:flex;align-items:center;gap:6px;padding:8px 0;border-top:1px solid var(--line2)"><b style="flex:1;font-size:14.5px">⭐ ' + esc(tkFavLabel(f)) + '</b><span class="mute" style="font-size:12px">' + (f.n || 0) + '번</span>' +
+      '<button data-fvup="' + i + '" class="btn" style="min-height:32px;padding:0 8px;font-size:12px">' + (f.pin ? '📌 고정됨' : '📌 맨 앞') + '</button><button data-fvdel="' + i + '" class="btn" style="min-height:32px;padding:0 8px;font-size:12px;color:#C0392B;border-color:#E8B4AC">✕ 빼기</button></div>';
+  };
+  openSheet('<h4>⭐ 자주 쓰는 요청</h4>' +
+    '<div class="note" style="margin-top:6px;line-height:1.6">• 여기서 만든 버튼은 톡톡 메시지 칸 바로 위에 떠요<br>• 버튼을 누르고 <b>고객 이름 첫 글자만</b> 치면 → 터치 한 번에 요청돼요<br>• 많이 쓴 순서로 앞에 오고, 📌로 맨 앞에 고정할 수 있어요</div>' +
+    '<div class="lbl" style="margin-top:12px">지금 버튼</div>' + (l.length ? l.map(row).join('') : '<div class="mute" style="font-size:13px;padding:8px 0">아직 없어요 · 아래에서 만들어 보세요</div>') +
+    '<div class="card" style="margin:12px 0 0;padding:10px 12px;background:#FFFBEA;border:1.5px solid #E0A800"><b>＋ 새로 만들기</b>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px">' + [['정보동의', '✍ 정보동의'], ['보장분석', '📊 보장분석']].map(function (x) { var on = d.t.indexOf(x[0]) >= 0; return '<button data-fvt="' + x[0] + '" class="btn' + (on ? ' pri' : '') + '" style="min-height:40px">' + (on ? '✓ ' : '') + x[1] + '</button>'; }).join('') + '</div>' +
+    '<div class="mute" style="font-size:12px;margin-top:8px">보험사 (안 고르면 전체)</div>' + ipkHtml('fav', d.cos) +
+    '<div style="margin-top:8px;font-size:13px">미리보기: <b>⭐ ' + esc(tkFavLabel(d)) + '</b></div>' +
+    '<button class="btn pri" id="fvSave" style="width:100%;margin-top:8px"' + (d.t.length ? '' : ' disabled') + '>이 버튼 만들기</button></div>' +
+    '<button class="btn" style="width:100%;margin-top:10px;border-style:dashed;color:var(--mute)" id="fvClose">닫기</button>');
+  document.getElementById('fvClose').onclick = function () { closeSheet(); render(); };
+  document.querySelectorAll('[data-fvdel]').forEach(function (b) { b.onclick = function () { var a = tkFavs(); a.splice(Number(b.dataset.fvdel), 1); tkFavSave(a); tkFavEdit(); }; });
+  document.querySelectorAll('[data-fvup]').forEach(function (b) { b.onclick = function () { var a = tkFavs(), f = a[Number(b.dataset.fvup)]; f.pin = !f.pin; a.sort(function (x, y) { return (y.pin ? 1 : 0) - (x.pin ? 1 : 0) || (y.n || 0) - (x.n || 0); }); tkFavSave(a); tkFavEdit(); }; });
+  document.querySelectorAll('[data-fvt]').forEach(function (b) { b.onclick = function () { var t = b.dataset.fvt, i = d.t.indexOf(t); if (i >= 0) d.t.splice(i, 1); else d.t.push(t); tkFavEdit(); }; });
+  ipkBind(function () { return d.cos; }, function (id, a) { d.cos = a; }, tkFavEdit);
+  document.getElementById('fvSave').onclick = function () {
+    var k = d.t.slice().sort().join('+') + '|' + d.cos.slice().sort().join(','), a = tkFavs();
+    if (!a.some(function (x) { return x.k === k; })) a.unshift({ k: k, t: d.t.slice(), cos: d.cos.slice(), n: 0, pin: true });
+    a.sort(function (x, y) { return (y.pin ? 1 : 0) - (x.pin ? 1 : 0) || (y.n || 0) - (x.n || 0); });
+    tkFavSave(a); S.tkFavNew = null; toast('⭐ ' + tkFavLabel(d) + ' 버튼을 만들었어요'); tkFavEdit();
+  };
+}
+document.addEventListener('click', function (e) { var b = e.target && e.target.closest && e.target.closest('[data-tkfaved]'); if (b) { e.stopPropagation(); tkFavEdit(); } }, true);
 </script>
 </body>
 </html>
