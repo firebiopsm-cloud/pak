@@ -728,7 +728,7 @@ function insHtml() {
   var favSet = {}; ins.favs.forEach(function (p) { favSet[p] = 1; });
   var cnt = { '손해보험': 0, '생명보험': 0 };
   groups.forEach(function (g) { cnt[g.kind] = (cnt[g.kind] || 0) + 1; });
-  var html = '<div class="top"><div><small>원수사 ' + groups.length + '곳 · 휴대폰 ' + mobile + '명</small><h1>원수사 연락처</h1></div></div>' +
+  var html = supSeg('ins') + '<div class="top"><div><small>원수사 ' + groups.length + '곳 · 휴대폰 ' + mobile + '명</small><h1>원수사 연락처</h1></div></div>' +
     '<div class="search"><input id="q" type="search" placeholder="보험사 또는 담당자 검색" value="' + esc(S.q) + '"></div>' +
     '<button class="btn" data-sup="acc" style="width:calc(100% - 40px);margin:8px 20px 0;border:1.5px dashed #B9C9E4;color:#2C5282">🔑 로그인 정보가 바뀌었나요? 최신화하기</button>';
   if (q) {
@@ -2814,7 +2814,7 @@ function supTabHtml() {
       (L.work.length ? '<div class="list">' + L.work.map(function (x) { return supItem(x, true); }).join('') + '</div>' : '<div class="empty">처리할 요청이 없어요</div>') +
       '<div class="g2" style="margin:12px 20px 0"><button class="btn" data-sup="acc">🔑 원수사 로그인 정보</button><button class="btn pri" id="seBtn2">🌙 오늘 업무 종료</button></div>';
   }
-  var html = mirrorBar() + '<div class="top"><div><small>' + (isPartner() ? '보장분석 · 고객 정보 확인 · 방은미 매니저님' : '보장분석 · 고객등록 · 배서 · 고객 정보 확인') + '</small><h1>서포트</h1></div></div>';
+  var html = mirrorBar() + supSeg('sup') + '<div class="top"><div><small>' + (isPartner() ? '보장분석 · 고객 정보 확인 · 방은미 매니저님' : '보장분석 · 정보동의 · 고객등록 · 배서') + '</small><h1>서포트</h1></div></div>';
   html += '<button class="btn pri" id="srNewBtn" style="width:calc(100% - 40px);margin:6px 20px 0">+ 서포트 업무 요청하기</button>';
   if (!L) return html + '<div class="loading" style="padding:40px">불러오는 중…</div>';
   if (v) {
@@ -3586,7 +3586,7 @@ function drawNav() {
   inEl.style.gridTemplateColumns = 'repeat(' + tabs.length + ',minmax(0,1fr))';
   inEl.innerHTML = tabs.map(function (t) {
     var n = t[0] === 'sup' ? sn : t[0] === 'talk' ? tn : 0;
-    return '<button data-tab="' + t[0] + '"' + (t[0] === S.tab ? ' class="on"' : '') + ' style="position:relative"><span style="font-size:19px;line-height:1">' + t[1] + '</span>' + t[2] +
+    return '<button data-tab="' + t[0] + '"' + (t[0] === S.tab || (t[0] === 'sup' && S.tab === 'ins' && !tabs.some(function (x) { return x[0] === 'ins'; })) ? ' class="on"' : '') + ' style="position:relative"><span style="font-size:19px;line-height:1">' + t[1] + '</span>' + t[2] +
       (n ? '<i style="position:absolute;top:2px;left:50%;margin-left:8px;background:#E0533B;color:#fff;border-radius:99px;font-size:10px;font-style:normal;padding:0 5px">' + n + '</i>' : '') + '</button>';
   }).join('');
   inEl.querySelectorAll('button').forEach(function (b) { b.onclick = function () { if (b.dataset.tab === 'talk' && S.tkRoom) { S.tkRoom = ''; S.tk = null; } S.tab = b.dataset.tab; render(); }; });
@@ -3918,6 +3918,13 @@ function tkPickRedraw(keepFocus) {
   var box = document.getElementById('tkPick'); if (!box) return;
   box.innerHTML = tkPickHtml(); tkPickBind();
   if (keepFocus) { var q = document.getElementById('tkQ'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
+}
+
+/* 서포트 탭 위: 업무 요청 ↔ 원수사 연락처 */
+function supSeg(on) {
+  if (cmMode() || isSec() || navTabs().some(function (x) { return x[0] === 'ins'; })) return '';
+  return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 20px 0;background:#EEF1F0;border-radius:12px;padding:4px">' +
+    [['sup', '🧾 업무 요청'], ['ins', '🔑 원수사 연락처']].map(function (x) { return '<button data-tab-go="' + x[0] + '" style="border:0;border-radius:9px;padding:9px 0;font-weight:800;font-size:14px;background:' + (on === x[0] ? '#fff;color:var(--g);box-shadow:0 1px 3px #0002' : 'transparent;color:#6B7A76') + '">' + x[1] + '</button>'; }).join('') + '</div>';
 }
 </script>
 </body>
