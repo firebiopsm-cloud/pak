@@ -5814,6 +5814,74 @@ function railOpen(x) {
   setInterval(tick, 700);
   window.addEventListener('resize', function () { if (S.data) railInit(); });
 })();
+/* ---------- v106 PC: 고객 2줄 목록(옆으로 밀지 않고 한눈에) · 실장님 PC 요청 표 ---------- */
+var PC2_CSS = '<style>.pc2{background:#fff;border-radius:12px;overflow:hidden}.pc2 .r{padding:7px 10px;border-bottom:1px solid #EEF1F0}.pc2 .r:hover{background:#F5FAF8}' +
+  '.pc2 .l1{display:grid;grid-template-columns:minmax(70px,1.1fr) minmax(80px,1.4fr) minmax(80px,1.4fr) 70px 64px 66px 40px;gap:6px;align-items:center;font-size:12.5px}' +
+  '.pc2 .l1>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pc2 .nm{font-weight:900;font-size:14px}' +
+  '.pc2 .l2{display:flex;gap:6px;align-items:center;margin-top:3px;font-size:12px;color:#40504B}.pc2 .l2 .pd{flex:1;min-width:0;white-space:normal;line-height:1.4}' +
+  '.pc2 .hd{display:grid;grid-template-columns:minmax(70px,1.1fr) minmax(80px,1.4fr) minmax(80px,1.4fr) 70px 64px 66px 40px;gap:6px;padding:7px 10px;background:#EAF4F0;color:#0F6B55;font-size:11.5px;font-weight:800}.pc2 .hd button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:0;text-align:left}' +
+  '.pc2 .b{border:1.3px solid #C9D6D1;background:#fff;border-radius:8px;padding:3px 8px;font-size:12px;font-weight:800;cursor:pointer;flex:none}.pc2 .b.p{background:var(--g);border-color:var(--g);color:#fff}.pc2 .b.r{border-color:#1F4E96;color:#1F4E96}.pc2 .b.m{border-color:#E0A800;background:#FFFBEA;color:#7A5A00}</style>';
+function pc2Th(k, label) { var on = S.pcSort === k; return k ? '<button data-pcsort="' + k + '">' + label + (on ? (S.pcDir > 0 ? ' ▲' : ' ▼') : '') + '</button>' : '<span>' + label + '</span>'; }
+function pc2Head(cols) { return '<div class="hd">' + cols.map(function (c) { return pc2Th(c[0], c[1]); }).join('') + '</div>'; }
+salesTa = function () {
+  var h = salesTa102();
+  if (!isWide() || (isBossView() && S.taScope === '*') || !S.myCusts) return h;
+  var f = pctSort(pctTaFilter(S.myCusts)); S.sList = f; S.taFull = f;
+  var mgrOk = cmSupOk();
+  var rows = f.map(function (c, i) {
+    var mo = mgrOpen(c);
+    return '<div class="r"><div class="l1"><span class="nm">' + esc(c.name) + '</span><span>' + esc(c.st ? stLabel(c.st) + (c.abs ? ' ' + c.abs + '회' : '') : '-') + (c.last ? ' · ' + esc(c.last) : '') + '</span><span>' + esc(c.co || '') + '</span><span style="text-align:right">' + pctPrem(c) + '</span><span>' + (c.phone4 ? '…' + esc(c.phone4) : '📵') + '</span><span>' + esc(c.month || '') + '</span><span style="text-align:center">' + pctRrn(c) + '</span></div>' +
+      '<div class="l2"><span class="pd">' + (c.prod ? '📄 ' + esc(c.prod) : '') + (mo ? ' <b style="color:#8A5A00">🙋 ' + esc(mo.type) + ' ' + esc(mo.st) + '</b>' : '') + '</span>' +
+      '<button class="b p" data-sopen="' + esc(c.id) + '">열기·결과</button><button class="b r" data-rq2="' + i + '">📨 요청</button><button class="b m" data-smgr="' + i + '"' + (mgrOk ? '' : ' style="opacity:.35"') + '>🙋</button>' + (S.taSave && c.phone4 ? '<button class="b r" data-vcf="' + esc(c.id) + '">' + (vcfDone(c.id) ? '✓ 저장' : '📇 저장') + '</button>' : '') + '</div></div>';
+  }).join('');
+  return pctCut(h, PC2_CSS + '<div style="margin:10px 20px 0"><div class="mute" style="font-size:12px;margin-bottom:6px">' + f.length + '명 전체 · 머리글을 누르면 정렬</div>' + (f.length ? '<div class="pc2">' + pc2Head([['name', '이름'], ['st', '상태 · 최근'], ['', '보험사'], ['prem', '월보험료'], ['', '번호'], ['month', '분배월'], ['', '🆔']]) + rows + '</div>' : '<div class="empty">맞는 고객이 없어요</div>') + '</div>');
+};
+salesCt = function () {
+  var h = salesCt102();
+  if (!isWide() || !S.myCusts) return h;
+  var mine = (S.srList && S.srList.mine) || [];
+  var stOf = function (c, t) { var r = mine.filter(function (x) { return x.custId === c.id && x.type === t && !/^🚫/.test(x.result || ''); }); if (!r.length) return ''; return r.some(function (x) { return x.st === '완료'; }) ? 'done' : 'run'; };
+  var cf = S.ctF || '';
+  var f = pctSort(S.myCusts.filter(function (c) { return (c.grp === '기계약자' || c.grp === '본인 고객') && (!cf || (cf === 'ag' ? !stOf(c, '정보동의') : cf === 'ba' ? !stOf(c, '보장분석') : cf === 'id' ? !c.rrn : true)); }));
+  S.sList = f;
+  var mk = function (s) { return s === 'done' ? '<b style="color:var(--g)">✓</b>' : s === 'run' ? '<b style="color:#1F4E96">진행</b>' : '<b style="color:#B4540A">✗</b>'; };
+  var mgrOk = cmSupOk();
+  return pctCut(h, PC2_CSS + '<div style="margin:10px 20px 0"><div class="mute" style="font-size:12px;margin-bottom:6px">' + f.length + '명 전체</div><div class="pc2">' + pc2Head([['name', '이름'], ['', '✍ 동의 → 📊 분석'], ['', '보험사'], ['prem', '월보험료'], ['', '번호'], ['', '유지'], ['', '🆔']]) +
+    f.map(function (c, i) { return '<div class="r"><div class="l1"><span class="nm">' + esc(c.name) + '</span><span>' + mk(stOf(c, '정보동의')) + ' → ' + mk(stOf(c, '보장분석')) + '</span><span>' + esc(c.co || '') + '</span><span style="text-align:right">' + pctPrem(c) + '</span><span>' + (c.phone4 ? '…' + esc(c.phone4) : '📵') + '</span><span>' + (c.n ? c.n + '건' : '') + '</span><span style="text-align:center">' + pctRrn(c) + '</span></div><div class="l2"><span class="pd">' + (c.prod ? '📄 ' + esc(c.prod) : '') + '</span><button class="b p" data-sopen="' + esc(c.id) + '">열기</button><button class="b r" data-rq2="' + i + '">📨 요청</button><button class="b m" data-smgr="' + i + '"' + (mgrOk ? '' : ' style="opacity:.35"') + '>🙋</button></div></div>'; }).join('') + '</div></div>');
+};
+taAllHtml = function () {
+  var h = taAllHtml102();
+  if (!isWide() || !S.taAll) return h;
+  var l = S.taAll, q = (S.taQ || '').trim(), qd = digits(q), jamo = /^[ㄱ-ㅎ]+$/.test(q), pm = Number(S.taPm || 0), ow = S.taOwn || '', g = S.taAG || '';
+  var f = pctSort(l.filter(function (c) { return (!ow || c.own === ow) && (!g || (g === '기계약자' ? c.grp !== '이관 고객' : c.grp === g)) && (!pm || (c.prem || 0) >= pm * 10000) && (!q || taMatch(c, q, qd, jamo)); }));
+  var i = h.lastIndexOf('<div style="margin:8px 20px 0">');
+  return (i >= 0 ? h.slice(0, i) : h) + PC2_CSS + '<div style="margin:8px 20px 0"><div class="pc2">' + pc2Head([['name', '이름'], ['own', '담당'], ['', '보험사'], ['prem', '월보험료'], ['', '번호'], ['month', '분배월'], ['st', '상태']]) +
+    f.map(function (c) { return '<div class="r"><div class="l1"><span class="nm">' + esc(c.name) + '</span><span style="font-weight:800;color:' + (c.partner ? '#B4540A' : '#1F4E96') + '">' + esc(c.own) + (c.partner ? ' 팀장' : '') + ' · ' + esc(grpTagText(c.grp)) + '</span><span>' + esc(c.co || '') + '</span><span style="text-align:right">' + pctPrem(c) + '</span><span>' + (c.phone4 ? '…' + esc(c.phone4) : '📵') + '</span><span>' + esc(c.month || '') + '</span><span>' + esc(c.st ? stLabel(c.st) : '-') + '</span></div><div class="l2"><span class="pd">' + (c.prod ? '📄 ' + esc(c.prod) : '') + '</span><button class="b" data-taview="' + esc(c.own + '|' + c.name) + '">👁 ' + esc(c.own) + '님 화면에서 열기</button></div></div>'; }).join('') + '</div></div>';
+};
+/* 실장님(또는 지점장이 실장님 화면으로) PC: 요청 한 줄 표 */
+var supTabHtml105 = supTabHtml;
+supTabHtml = function () {
+  var h = supTabHtml105();
+  if (!isWide() || !isSec() || !S.srList) return h;
+  var L = S.srList, ft = S.secF || '', today = S.data.today;
+  var types = {}; L.work.forEach(function (x) { if (x.st !== '완료') types[x.type] = (types[x.type] || 0) + 1; });
+  var open = L.work.filter(function (x) { return x.st !== '완료'; }), done = L.work.length - open.length;
+  var dueN = open.filter(function (x) { return x.due && x.due <= today; }).length;
+  var f = L.work.filter(function (x) { return !ft || (ft === 'due' ? x.st !== '완료' && x.due && x.due <= today : ft === 'done' ? x.st === '완료' : x.type === ft && x.st !== '완료'); });
+  var chip = function (on, label, v, red) { return '<button data-secf="' + esc(v) + '" style="border:1.5px solid ' + (on ? 'var(--g)' : red ? '#E25555' : '#C9D6D1') + ';background:' + (on ? 'var(--g)' : '#fff') + ';color:' + (on ? '#fff' : red ? '#C0392B' : '#3A4A46') + ';border-radius:99px;padding:5px 12px;font-size:13px;font-weight:800;cursor:pointer">' + label + '</button>'; };
+  var tc = { '보장분석': ['#EAF1FB', '#1F4E96', '📊'], '정보동의': ['#FFF3E0', '#B4540A', '✍'], '고객등록': ['#E7F4EE', '#0F6B55', '📝'], '배서': ['#F3E8FF', '#6B21A8', '🔄'] };
+  var head = '<div class="top"><div><small>' + esc(S.asSupName || S.data.me.name) + ' 실장님 · ' + esc(today) + '</small><h1>처리할 요청 ' + open.length + '건 <span class="mute" style="font-size:14px;font-weight:600">· 오늘 완료 ' + done + '건</span></h1></div><button class="pill" style="border:0" id="srReload">새로고침</button></div>';
+  return mirrorBar() + head + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 20px 0">' + chip(!ft, '전체 ' + open.length, '') + Object.keys(types).map(function (t) { return chip(ft === t, ((tc[t] || [])[2] || '•') + ' ' + esc(srLabel(t)) + ' ' + types[t], t); }).join('') + chip(ft === 'due', '⏰ 오늘 마감 ' + dueN, 'due', true) + chip(ft === 'done', '✓ 완료 ' + done, 'done') + '</div>' +
+    PC2_CSS + '<div style="margin:10px 20px 0"><div class="pc2"><div class="hd" style="grid-template-columns:62px 70px minmax(90px,1.2fr) 96px minmax(120px,1.6fr) 40px 80px minmax(120px,2fr)"><span>접수</span><span>요청자</span><span>고객</span><span>종류</span><span>보험사 · 등록할 곳</span><span>🆔</span><span>상태</span><span>메모</span></div>' +
+    (f.length ? f.map(function (x) { var c = tc[x.type] || ['#F4F6F5', '#3A4A46', '•'], late = x.st !== '완료' && x.due && x.due <= today;
+      return '<div class="r" data-srgo="' + esc(x.id) + '" style="cursor:pointer;display:grid;grid-template-columns:62px 70px minmax(90px,1.2fr) 96px minmax(120px,1.6fr) 40px 80px minmax(120px,2fr);gap:6px;align-items:center;font-size:12.5px' + (late ? ';box-shadow:inset 4px 0 #E25555' : '') + '"><span class="mute">' + esc(String(x.at).slice(11, 16) || String(x.at).slice(5, 10)) + '</span><span>' + esc(x.by) + '</span><b style="font-size:13.5px">' + esc(x.cust) + '</b><span><span style="background:' + c[0] + ';color:' + c[1] + ';border-radius:6px;padding:1px 7px;font-weight:800;font-size:11.5px">' + c[2] + ' ' + esc(srLabel(x.type)) + '</span></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(x.where || '') + '</span><span style="text-align:center">' + (x.rrn ? '<b style="color:var(--g)">✓</b>' : '') + '</span><span><span class="chip ' + (SR_ST[x.st] || '') + '">' + esc(x.st) + '</span></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + esc(x.text || '') + '">' + (late ? '<b style="color:#C0392B">⏰ </b>' : '') + esc(x.text || '') + '</span></div>'; }).join('') : '<div class="empty">요청이 없어요</div>') + '</div></div>' +
+    '<div class="g2" style="margin:12px 20px 0"><button class="btn" data-sup="acc">🔑 원수사 로그인 정보</button><button class="btn pri" id="seBtn2">🌙 오늘 업무 종료</button></div>';
+};
+var bind106 = bind;
+bind = function () {
+  bind106.apply(this, arguments);
+  document.querySelectorAll('[data-secf]').forEach(function (b) { b.onclick = function () { S.secF = b.dataset.secf; document.getElementById('app').innerHTML = supTabHtml(); bind(); }; });
+};
 </script>
 </body>
 </html>
