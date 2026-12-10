@@ -174,6 +174,28 @@ textarea{width:100%;min-height:60px;border:1.5px solid var(--line);border-radius
 
 .sheet .item{background:var(--bg)}
 @media print{
+  body.rpPrinting>*:not(#rpDoc){display:none!important}
+  body.rpPrinting #rpDoc{display:block!important}
+  @page{size:A4;margin:0}
+}
+#rpDoc{display:none}
+.rpPg,.rpPg *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rpPg{width:595pt;height:841pt;background:#fff;position:relative;overflow:hidden;font-family:inherit;color:#14201C;page-break-after:always;break-after:page}
+.rpPg:last-child{page-break-after:auto;break-after:auto}
+.rpHd{background:linear-gradient(135deg,#0F6B55,#1C8C6F 60%,#2BB58A);color:#fff;padding:26pt 30pt 30pt}
+.rpHd small{opacity:.85;font-size:11pt;font-weight:700}.rpHd h1{margin:6pt 0 0;font-size:24pt;line-height:1.2}.rpHd .s{margin-top:6pt;font-size:12pt}
+.rpTl{display:grid;grid-template-columns:repeat(3,1fr);gap:10pt;margin:-16pt 24pt 0;position:relative}
+.rpTl div{border-radius:14pt;padding:11pt 13pt;box-shadow:0 3pt 10pt #0001}.rpTl i{display:block;font-style:normal;font-size:10pt;font-weight:800;opacity:.85}.rpTl b{font-size:20pt}
+.rpSc{margin:18pt 28pt 7pt;font-size:13.5pt;font-weight:900;display:flex;align-items:center;gap:8pt}
+.rpSc span{display:inline-block;width:23pt;height:23pt;border-radius:7pt;color:#fff;font-size:11pt;text-align:center;line-height:23pt}
+.rpT{width:539pt;margin:0 28pt;border-collapse:collapse;font-size:10.5pt}
+.rpT th{background:#EAF4F0;color:#0F6B55;text-align:left;padding:6pt 7pt;font-size:9.5pt}.rpT td{padding:7pt;border-bottom:1pt solid #EEF1F0;vertical-align:top}
+.rpDot{display:inline-block;width:8pt;height:8pt;border-radius:50%;margin-right:5pt}
+.rpCk{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8pt;margin:0 28pt}.rpCk div{border-radius:12pt;padding:10pt;font-size:11pt;line-height:1.45;font-weight:700}.rpCk b{display:block;font-size:17pt}
+.rpFt{position:absolute;left:0;right:0;bottom:0;background:#14201C;color:#fff;padding:14pt 28pt;display:flex;justify-content:space-between;align-items:center;font-size:11pt}.rpFt b{font-size:14pt}
+.rpCf img{position:absolute;left:0;top:0;width:595pt;height:841pt}
+.rpCf .v{position:absolute;color:#1D3FAF;font-weight:800;font-size:10pt;white-space:nowrap}
+@media print{
   body.printing #app,body.printing nav,body.printing #paneHint,body.printing .dim,body.printing .grab,body.printing .no-print{display:none!important}
   body.printing .sheet{position:static;max-height:none;box-shadow:none;border:0;padding:0;width:auto;max-width:none}
   body.printing{background:#fff}
@@ -2677,25 +2699,10 @@ function drawReport() {
   var role = d.me.role === '지점장' && d.who === d.me.name ? '지점장' : '매니저';
   var html = '<div class="picks no-print" style="margin-bottom:10px">' + [['cust', '고객용 리포트'], ['memo', '상담용 메모']].map(function (x) { return '<button data-rpt="' + x[0] + '"' + (tab === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>';
   if (tab === 'cust') {
-    html += '<div class="rp-print" style="border:1.5px solid var(--line);border-radius:16px;padding:18px 16px">' +
-      '<div style="font-size:12px;color:var(--g);font-weight:800">에이플러스에셋 서울중앙지점</div>' +
-      '<div style="font-size:20px;font-weight:900;margin-top:4px">' + esc(c.name) + ' 고객님 보험 점검 리포트</div>' +
-      (when ? '<div class="mute" style="font-size:13px;margin-top:2px">방문 ' + esc(when) + '</div>' : '') +
-      '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px">' +
-      [['유지 중인 계약', live.length + '건'], ['월 보험료 합계', won(sum)], ['가입 보험사', Object.keys(cos).length + '곳']].map(function (x) {
-        return '<div style="background:var(--bg);border-radius:12px;padding:10px"><div class="mute" style="font-size:11px;font-weight:700">' + x[0] + '</div><div style="font-size:16px;font-weight:900;margin-top:2px">' + x[1] + '</div></div>';
-      }).join('') + '</div>' +
-      '<div style="font-size:13px;font-weight:800;margin:16px 0 6px">01 가입하신 보험</div>' +
-      (live.length ? live.map(function (x) {
-        return '<div style="border-top:1px solid #EEF1F0;padding:9px 0"><div class="row" style="font-size:14px"><b>' + esc(shortCo(x.co)) + '</b><b>' + (x.prem ? won(x.prem) : '-') + '</b></div><div class="mute" style="font-size:12px;margin-top:2px">' + esc(x.prod) + (x.date ? ' · ' + esc(x.date.slice(0, 7).replace('-', '.')) + ' 가입' : '') + '</div></div>';
-      }).join('') : '<div class="mute" style="font-size:13px">유지 중인 계약 정보가 없어요</div>') +
-      '<div style="font-size:13px;font-weight:800;margin:16px 0 6px">02 이번 방문에서 함께 확인할 것</div>' +
-      '<div style="font-size:13px;line-height:1.8">✔ 지금 보장이 필요한 부분과 맞는지<br>✔ 보험료 납입이 끝나는 시점과 갱신 여부<br>✔ 받지 못한 보험금(미청구)이 있는지</div>' +
-      '<div style="font-size:12px;margin-top:14px;padding:10px 12px;background:var(--bg);border-radius:10px;line-height:1.6">👉 별도 가입 권유가 아니라 기존 계약 점검 안내예요 · 10~15분 정도 걸려요</div>' +
-      '<div class="row" style="margin-top:14px;font-size:13px"><span class="mute">담당자</span><b>' + esc(d.who) + ' ' + role + '</b></div></div>' +
-      ((d.reports || {})[c.id] ? '<a class="btn pri no-print" style="margin-top:12px" href="' + esc(d.reports[c.id]) + '" target="' + EXT + '" rel="noopener">📁 드라이브에 저장된 PDF 열기</a>' : '') +
-      '<div class="g2 no-print" style="margin-top:8px"><button class="btn" id="rpPrint">PDF 저장·인쇄</button><button class="btn" id="rpClose">닫기</button></div>' +
-      '<div class="note no-print">고객에게 화면을 보여 주거나 PDF로 저장해 보내세요 · 원모집자·생년월일·메모는 고객용에 넣지 않아요</div>';
+    html += '<div id="rpPrev" style="border-radius:12px;overflow:hidden;box-shadow:0 2px 12px #0002"></div>' +
+      '<div class="g2 no-print" style="margin-top:12px"><button class="btn pri" id="rpPrint">📄 PDF 저장·인쇄 (리포트+동의서)</button><button class="btn" id="rpClose">닫기</button></div>' +
+      ((d.reports || {})[c.id] ? '<a class="btn no-print" style="margin-top:8px;width:100%" href="' + esc(d.reports[c.id]) + '" target="' + EXT + '" rel="noopener">📁 드라이브에 저장된 PDF 열기</a>' : '') +
+      '<div class="note no-print">PDF는 2장으로 나와요 · ① 고객용 리포트(컬러) ② TFA 지정 확인서(방문동의서, 이름·생년월일·연락처·증권번호 자동 채움) · 고객 서명과 동의 체크는 현장에서 받아 주세요</div>';
   } else {
     var tl = c.ta.slice(0, 6), ms = (c.memos || []).slice(0, 4);
     var flags = [];
@@ -2717,7 +2724,8 @@ function drawReport() {
   openSheet(html);
   document.querySelectorAll('[data-rpt]').forEach(function (b) { b.onclick = function () { S.rp.tab = b.dataset.rpt; drawReport(); }; });
   var cl = document.getElementById('rpClose'); if (cl) cl.onclick = closeSheet;
-  var pr = document.getElementById('rpPrint'); if (pr) pr.onclick = function () { document.body.classList.add('printing'); window.print(); setTimeout(function () { document.body.classList.remove('printing'); }, 500); };
+  var pv = document.getElementById('rpPrev'); if (pv) rpPreview(pv, c, v);
+  var pr = document.getElementById('rpPrint'); if (pr) pr.onclick = function () { rpPrint(c, v); };
 }
 /* ---------- 사무실 도착 → 귀소 알림 ---------- */
 var OFFICE_LL = { lat: 37.5559, lng: 126.9731, r: 250 };
@@ -5229,6 +5237,72 @@ salesTa = function () { var h = salesTa95(); try { var l = S.myCusts || [], g = 
 /* 매니저님 요청 종류 이름표 */
 var srLabel95 = srLabel;
 srLabel = function (t) { var b = BANG_T.filter(function (x) { return x[0] === t; })[0]; return b ? b[1] + ' ' + t : srLabel95(t); };
+/* ---------- v98 상담 리포트: 컬러 A4 + 공식 방문동의서(TFA 지정 확인서) ---------- */
+var RP_FORM = 'https://firebiopsm-cloud.github.io/pak/app/consent_v2.jpg';
+var RP_CO = [[/메리츠/, '#E03A3E'], [/삼성/, '#1428A0'], [/현대/, '#F47920'], [/KB|케이비/, '#F2A900'], [/DB|디비/, '#00A651'], [/한화/, '#F37321'], [/흥국/, '#E4007F'], [/롯데/, '#E60012'], [/NH|농협/, '#0B8B3C'], [/교보/, '#00539F'], [/라이나/, '#00A3E0'], [/신한/, '#0046FF'], [/미래에셋/, '#F58220'], [/AIA/, '#D31145'], [/동양|ABL/, '#E3007F']];
+function rpCoColor(co) { for (var i = 0; i < RP_CO.length; i++) if (RP_CO[i][0].test(co)) return RP_CO[i][1]; return '#64748B'; }
+function rpBirth(b) {
+  var t = digits(b);
+  if (t.length >= 8 && /^(19|20)/.test(t)) return t.slice(0, 4) + '.' + t.slice(4, 6) + '.' + t.slice(6, 8);
+  if (t.length < 6) return String(b || '');
+  var g = t.charAt(6), yy = Number(t.slice(0, 2));
+  var cen = /[3478]/.test(g) ? 20 : /[1256]/.test(g) ? 19 : (yy > 30 ? 19 : 20);
+  return cen + t.slice(0, 2) + '.' + t.slice(2, 4) + '.' + t.slice(4, 6);
+}
+function rpMan(n) { n = Number(n) || 0; return n >= 10000 ? (Math.round(n / 1000) / 10) + '만' : won(n); }
+function rpPages(c, v) {
+  var d = S.data, live = c.contracts.filter(function (x) { return x.live === '유지'; });
+  var sum = live.reduce(function (t, x) { return t + (x.prem || 0); }, 0), cos = {};
+  live.forEach(function (x) { cos[shortCo(x.co)] = 1; });
+  var when = v ? korDate(v.date, ('0' + v.time).slice(-5)) : '';
+  var place = v && v.place ? v.place : '';
+  var role = d.me.role === '지점장' && d.who === d.me.name ? '지점장' : '매니저';
+  var rows = live.slice(0, 9).map(function (x) {
+    return '<tr><td><span class="rpDot" style="background:' + rpCoColor(x.co) + '"></span><b>' + esc(shortCo(x.co)) + '</b></td><td>' + esc(String(x.prod).replace(/^\(?무\)?\s*|^무배당\s*/, '')) + '</td><td>' + esc(x.date ? x.date.slice(0, 7).replace('-', '.') : '') + '</td><td><b style="color:#1F4E96">' + esc(x.rec || '-') + '</b></td><td style="text-align:right"><b>' + (x.prem ? rpMan(x.prem) : '-') + '</b></td></tr>';
+  }).join('') + (live.length > 9 ? '<tr><td colspan="5" style="color:#6B7A76">외 ' + (live.length - 9) + '건</td></tr>' : '');
+  var p1 = '<div class="rpPg">' +
+    '<div class="rpHd"><small>A+에셋 서울중앙지점 · 보험 점검 리포트</small><h1>' + esc(c.name) + ' 고객님</h1>' +
+    '<div class="s">' + esc([when ? '📅 ' + when + ' 방문' : '', place ? '📍 ' + place : ''].filter(Boolean).join(' · ')) + '</div></div>' +
+    '<div class="rpTl"><div style="background:#E7F4EE;color:#0F6B55"><i>유지 중인 계약</i><b>' + live.length + '건</b></div>' +
+    '<div style="background:#EAF1FB;color:#1F4E96"><i>월 보험료 합계</i><b>' + rpMan(sum) + (sum >= 10000 ? '원' : '') + '</b></div>' +
+    '<div style="background:#FFF3E0;color:#B4540A"><i>가입 보험사</i><b>' + Object.keys(cos).length + '곳</b></div></div>' +
+    '<div class="rpSc"><span style="background:#0F6B55">01</span>가입하신 보험</div>' +
+    (live.length ? '<table class="rpT"><tr><th>보험사</th><th>상품</th><th>가입</th><th>원모집자</th><th style="text-align:right">월 보험료</th></tr>' + rows + '</table>' : '<div style="margin:0 28pt;color:#6B7A76">유지 중인 계약 정보가 없어요</div>') +
+    '<div class="rpSc"><span style="background:#1F4E96">02</span>이번 방문에서 함께 확인할 것</div>' +
+    '<div class="rpCk"><div style="background:#E7F4EE;color:#0F6B55"><b>🛡</b>지금 필요한 보장과 맞는지</div><div style="background:#EAF1FB;color:#1F4E96"><b>📆</b>납입 끝나는 시점 · 갱신 여부</div><div style="background:#FFF3E0;color:#B4540A"><b>💰</b>받지 못한 보험금(미청구) 확인</div></div>' +
+    '<div class="rpSc"><span style="background:#B4540A">03</span>보험금 청구는 이렇게</div>' +
+    '<div style="margin:0 28pt;font-size:11pt;line-height:1.7">영수증 · 진단서 · 세부내역서 사진을 담당자에게 보내 주시면 청구를 도와드려요.</div>' +
+    '<div style="margin:14pt 28pt 0;background:#F4F6F5;border-radius:12pt;padding:10pt 13pt;font-size:11pt">👉 새 가입 권유가 아니라 <b>기존 계약 점검</b> 안내예요 · 10~15분 정도 걸려요</div>' +
+    '<div class="rpFt"><div>담당 · 에이플러스에셋 서울중앙지점<br><b>' + esc(d.who) + ' ' + role + '</b></div><div style="text-align:right">청구 · 변경 · 갱신 문의는<br>담당자에게 편하게 연락 주세요</div></div></div>';
+  var nos = live.concat(c.contracts.filter(function (x) { return x.live !== '유지'; })).filter(function (x) { return x.no; });
+  var noTxt = nos.slice(0, 3).map(function (x) { return esc(shortCo(x.co)) + ' ' + esc(x.no); }).join('<br>') + (nos.length > 3 ? ' 외 ' + (nos.length - 3) + '건' : '');
+  var dt = (v && v.date ? v.date : (d.today || '')).split('-');
+  var p2 = '<div class="rpPg rpCf"><img src="' + RP_FORM + '" alt="">' +
+    '<div class="v" style="left:130pt;top:170pt">' + esc(c.name) + '</div>' +
+    '<div class="v" style="left:130pt;top:189pt">' + esc(rpBirth(c.birth)) + '</div>' +
+    '<div class="v" style="left:130pt;top:208pt">' + esc(c.phone || '') + '</div>' +
+    '<div class="v" style="left:384pt;top:169pt;font-size:7.6pt;line-height:1.45">' + noTxt + '</div>' +
+    (dt.length === 3 ? '<div style="position:absolute;left:128pt;top:667pt;width:170pt;height:17pt;background:#fff"></div><div class="v" style="left:136pt;top:670pt">' + dt[0] + '년 ' + Number(dt[1]) + '월 ' + Number(dt[2]) + '일</div>' : '') +
+    '<div class="v" style="left:302pt;top:692pt">' + esc(d.who) + '</div></div>';
+  return [p1, p2];
+}
+function rpPreview(box, c, v) {
+  var w = box.clientWidth || 340;
+  box.innerHTML = '<div style="zoom:' + (w / 793.3).toFixed(4) + '">' + rpPages(c, v)[0] + '</div>';
+  var im = new Image(); im.src = RP_FORM;
+}
+function rpPrint(c, v) {
+  var doc = document.getElementById('rpDoc');
+  if (!doc) { doc = document.createElement('div'); doc.id = 'rpDoc'; document.body.appendChild(doc); }
+  doc.innerHTML = rpPages(c, v).join('');
+  var img = doc.querySelector('img'), done = false;
+  var go = function () {
+    if (done) return; done = true;
+    document.body.classList.add('rpPrinting');
+    setTimeout(function () { window.print(); setTimeout(function () { document.body.classList.remove('rpPrinting'); }, 800); }, 150);
+  };
+  if (img.complete) go(); else { toast('동의서 양식을 불러오는 중…'); img.onload = go; img.onerror = function () { toast('동의서 양식을 못 불러왔어요. 리포트만 저장돼요'); go(); }; setTimeout(go, 6000); }
+}
 </script>
 </body>
 </html>
