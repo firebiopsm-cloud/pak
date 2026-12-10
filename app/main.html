@@ -5623,6 +5623,45 @@ bind = function () {
 };
 var pcvW_ = 0;
 window.addEventListener('resize', function () { var w = isWide(); if (pcvW_ !== w) { pcvW_ = w; if (S.data && salesOn()) renderBehind(); } });
+/* ---------- v104 지점장 현황: 방은미 매니저님 이번 주 작업 ---------- */
+function mgrWeekLoad(back) {
+  S.mgrWB = back || 0; S.mgrW = null;
+  call('apiMgrWeek', KEY, S.mgrWB).then(function (r) { S.mgrW = r; if (S.tab === 'boss') renderBehind(); }).catch(function (m) { S.mgrW = { err: String(m.message || m) }; if (S.tab === 'boss') renderBehind(); });
+}
+function mgrWeekCard() {
+  var w = S.mgrW;
+  if (w === undefined) { mgrWeekLoad(0); w = null; }
+  var hd = function (t) { return '<div class="row"><b style="font-size:15px">🙋 ' + t + '</b><span><button data-mgwb="1" style="border:1px solid #C9D6D1;background:#fff;border-radius:8px;padding:3px 9px;font-weight:800">◀</button> <button data-mgwb="-1"' + (S.mgrWB ? '' : ' disabled') + ' style="border:1px solid #C9D6D1;background:#fff;border-radius:8px;padding:3px 9px;font-weight:800' + (S.mgrWB ? '' : ';opacity:.3') + '">▶</button></span></div>'; };
+  if (!w) return '<div class="card" style="border:2px solid #E9C97A">' + hd('방은미 매니저님 · 이번 주') + '<div class="mute" style="padding:10px 0">불러오는 중…</div></div>';
+  if (w.err) return '<div class="card">' + hd('매니저님 이번 주') + '<div class="mute">' + esc(w.err) + '</div></div>';
+  var t = { calls: 0, ap: 0, abs: 0 }; w.days.forEach(function (d) { t.calls += d.calls; t.ap += d.ap; t.abs += d.abs; });
+  var mx = Math.max.apply(null, w.days.map(function (d) { return d.calls + d.sup + d.info; }).concat([1]));
+  var wk = ['월', '화', '수', '목', '금', '토', '일'];
+  var bars = '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;align-items:end;height:86px;margin-top:10px">' + w.days.map(function (d, i) {
+    var n = d.calls + d.sup + d.info, h = Math.round(n / mx * 60), today = d.d === S.data.today;
+    return '<div style="text-align:center;font-size:11px"><b style="font-size:11.5px">' + (n || '') + '</b><div style="height:' + h + 'px;min-height:2px;border-radius:5px 5px 0 0;background:' + (today ? '#E0A800' : '#0F6B55') + ';opacity:' + (n ? 1 : .2) + '"></div><span style="color:' + (today ? '#B4540A' : '#6B7A76') + ';font-weight:800">' + wk[i] + '</span></div>';
+  }).join('') + '</div>';
+  var kv = function (o) { var k = Object.keys(o || {}); return k.length ? k.sort(function (a, b) { return o[b] - o[a]; }).map(function (x) { return esc(x) + ' <b>' + o[x] + '</b>'; }).join(' · ') : '<span class="mute">없음</span>'; };
+  var open = Object.keys(w.supOpen || {}).reduce(function (a, k) { return a + w.supOpen[k]; }, 0);
+  return '<div class="card" style="border:2px solid #E9C97A">' + hd(esc(w.mgr || '매니저') + ' 매니저님 · ' + (S.mgrWB ? S.mgrWB + '주 전' : '이번 주') + ' <span class="mute" style="font-size:12px;font-weight:600">' + esc(w.ws.slice(5).replace('-', '/')) + '~</span>') +
+    '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px">' + [['통화', t.calls, '#0F6B55'], ['AP확보', t.ap, '#1F4E96'], ['부재', t.abs, '#B4540A'], ['요청 처리', w.supN, '#6B21A8'], ['정보 수정', w.infoN, '#40504B']].map(function (x) { return '<div style="background:#F4F7F6;border-radius:10px;padding:7px 4px;text-align:center"><div style="font-size:11px;color:' + x[2] + ';font-weight:800">' + x[0] + '</div><b style="font-size:18px">' + x[1] + '</b></div>'; }).join('') + '</div>' + bars +
+    '<div style="font-size:12.5px;line-height:1.8;margin-top:10px"><b>📞 지점원별 통화</b><br>' + (w.byTfa.length ? w.byTfa.map(function (x) { return esc(x.n) + ' <b>' + x.calls + '</b>' + (x.ap ? ' (AP ' + x.ap + ')' : ''); }).join(' · ') : '<span class="mute">없음</span>') +
+    '<br><b>🧾 처리한 요청</b> ' + kv(w.supDone) + (open ? '<br><b style="color:#B4540A">⏳ 남은 요청 ' + open + '건</b> ' + kv(w.supOpen) : '') +
+    '<br><b>✏️ 고객정보 수정</b> ' + kv(w.info) + '<br><b>📞 통화 결과</b> ' + kv(w.byRes) + '</div>' +
+    (w.log && w.log.length ? '<details style="margin-top:8px"><summary style="font-size:12.5px;font-weight:800;cursor:pointer">📒 근무일지 ' + w.log.length + '줄</summary><div style="font-size:12px;line-height:1.7;margin-top:4px">' + w.log.map(function (x) { return esc(x.d.slice(5)) + ' · ' + esc(x.tfa) + ' · 콜 ' + esc(x.time) + ' · AP ' + x.ap + (x.memo ? ' · ' + esc(x.memo) : ''); }).join('<br>') + '</div></details>' : '') + '</div>';
+}
+var bossHtml103 = bossHtml;
+bossHtml = function () {
+  var h = bossHtml103();
+  if (!S.boss || mirror()) return h;
+  var i = h.indexOf('<div class="chips">');
+  return i < 0 ? h + mgrWeekCard() : h.slice(0, i) + mgrWeekCard() + h.slice(i);
+};
+var bind104 = bind;
+bind = function () {
+  bind104.apply(this, arguments);
+  document.querySelectorAll('[data-mgwb]').forEach(function (b) { b.onclick = function () { mgrWeekLoad(Math.max(0, (S.mgrWB || 0) + Number(b.dataset.mgwb))); renderBehind(); }; });
+};
 </script>
 </body>
 </html>
