@@ -6853,6 +6853,30 @@ ipSheet = function () {
     dt.replaceWith(box);
   });
 };
+/* ---------- v134 활동 인증: 비대면 AP·PT 기준 빼기 (TA 1점 · AP 현장 3점 · 클로징 5점) ---------- */
+ACT_RULE = ACT_RULE.replace(/💬 <b>비대면 AP·PT 2점<\/b>[^<]*<br>/, '');
+actAsk = function () { };
+var actSheet134 = actSheet;
+actSheet = function (pre) {
+  actSheet134(pre && pre.cid ? null : pre);
+  ['rmQ', 'rmList', 'rmPick'].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); });
+  document.querySelectorAll('.lbl').forEach(function (l) { if (/비대면/.test(l.textContent)) l.remove(); });
+};
+var actRow134 = actRow;
+actRow = function () { return (actRow134() || '').replace('비대면 캡처 붙여넣기 · AP 현장 인증', 'TA 통화 · AP 현장 인증'); };
+var scoreSheet134 = scoreSheet;
+scoreSheet = function (sc) {
+  scoreSheet134(sc);
+  document.querySelectorAll('.l2').forEach(function (e) { if (/ · 비대면 \d+/.test(e.textContent)) e.textContent = e.textContent.replace(/ · 비대면 \d+/, ''); });
+};
+function noRemote134() {
+  ['apActCap'].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); });
+  document.querySelectorAll('[data-sapc],[data-bfk="비대면"]').forEach(function (b) { b.remove(); });
+}
+var bind134 = bind;
+bind = function () { bind134.apply(this, arguments); try { noRemote134(); } catch (e) { } };
+var openSheet134 = openSheet;
+openSheet = function () { var r = openSheet134.apply(this, arguments); try { noRemote134(); } catch (e) { } return r; };
 </script>
 </body>
 </html>
