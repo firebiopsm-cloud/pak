@@ -5882,6 +5882,33 @@ bind = function () {
   bind106.apply(this, arguments);
   document.querySelectorAll('[data-secf]').forEach(function (b) { b.onclick = function () { S.secF = b.dataset.secf; document.getElementById('app').innerHTML = supTabHtml(); bind(); }; });
 };
+/* ---------- v107 실장님 공지: 고객 정보 시트 링크 올리기 칸 ---------- */
+function csCard() {
+  if (!isSec()) return '';
+  if (S.cs === undefined) { S.cs = null; call('apiCustSheetLink', KEY, '').then(function (r) { S.cs = r || false; if (S.tab === 'sup') { document.getElementById('app').innerHTML = supTabHtml(); bind(); } }).catch(function () { S.cs = false; }); return ''; }
+  if (S.cs === null) return '';
+  if (S.cs) return '<div class="card" style="margin:8px 20px 0;padding:10px 14px;font-size:13px;background:#E7F4EE;border:1.5px solid #B9D7CF">✓ 고객 정보 시트 연결됨 · <b>' + esc(S.cs.title) + '</b> <span class="mute">(' + esc(S.cs.at.slice(5, 16)) + ' ' + esc(S.cs.by) + ')</span> <button data-csre="1" style="border:0;background:none;color:#1F4E96;font-weight:800;cursor:pointer">바꾸기</button></div>';
+  return '<div class="card" style="margin:8px 20px 0;padding:14px 16px;border:2px solid #E0A800;background:#FFFBEA">' +
+    '<b style="font-size:15px">📢 지점장님 공지 · 고객 정보 시트 링크를 올려 주세요</b>' +
+    '<div style="font-size:13px;line-height:1.7;margin-top:6px;color:#40504B">그동안 고객 정보를 모아 둔 <b>구글 시트 링크</b>를 아래에 붙여 넣어 주세요. 통합 DB와 맞춰서 <b>주민번호 뒷자리</b>가 있는 고객을 자동으로 채워요.<br>① 그 시트 오른쪽 위 「공유」 → <b>firebiopsm@gmail.com</b> 을 「뷰어」로 추가<br>② 주소창의 링크를 복사해서 아래 칸에 붙여넣기 → 「올리기」</div>' +
+    '<div style="display:flex;gap:6px;margin-top:8px"><input id="csUrl" placeholder="https://docs.google.com/spreadsheets/d/…" style="flex:1;min-height:42px;border:1.5px solid #E0A800;border-radius:10px;padding:0 10px;font-size:15px;background:#fff"><button class="btn pri" id="csGo" style="min-height:42px">올리기</button></div></div>';
+}
+var supTabHtml106 = supTabHtml;
+supTabHtml = function () {
+  var h = supTabHtml106();
+  if (!isSec()) return h;
+  var c = csCard(); if (!c) return h;
+  var mk = 'id="srReload">새로고침</button></div>', i = h.indexOf(mk);
+  return i < 0 ? c + h : h.slice(0, i + mk.length) + c + h.slice(i + mk.length);
+};
+var bind107 = bind;
+bind = function () {
+  bind107.apply(this, arguments);
+  var go = document.getElementById('csGo');
+  if (go) go.onclick = function () { var u = document.getElementById('csUrl').value.trim(); if (!u) { toast('링크를 붙여 넣어 주세요'); return; } go.disabled = true; go.textContent = '확인 중…';
+    call('apiCustSheetLink', KEY, u).then(function (r) { S.cs = r; toast('✓ 올렸어요 · 지점장님께 알림이 가요'); document.getElementById('app').innerHTML = supTabHtml(); bind(); }).catch(function (m) { go.disabled = false; go.textContent = '올리기'; toast(String(m.message || m)); }); };
+  document.querySelectorAll('[data-csre]').forEach(function (b) { b.onclick = function () { S.cs = false; document.getElementById('app').innerHTML = supTabHtml(); bind(); }; });
+};
 </script>
 </body>
 </html>
