@@ -7091,6 +7091,102 @@ custDraw = function (c) {
 /* 첫 화면 열릴 때 미리 받아 두기 */
 var bind138 = bind;
 bind = function () { bind138.apply(this, arguments); if (!S.smsT && !S.smsTL && S.data) { S.smsTL = 1; smsLoad(); } };
+/* ---------- v139 로그인 메모: 저장 전 이상 확인 · 모바일 원수사 탭에서도 붙여넣기 / 지점장 홈: 지점원 앱 최근 사용 ---------- */
+function accIssues(l) {
+  var known = (typeof ACC_SITES_C !== 'undefined' ? ACC_SITES_C : []).map(function (x) { return x[0]; }).concat(['푸루덴셜', '세일즈플러스', '처브라이프', 'BNP파리바', '푸본현대생명']);
+  var seen = {}, out = [];
+  l.forEach(function (x, i) {
+    var w = [];
+    if (!x.id) w.push('아이디가 없어요');
+    if (!x.pw) w.push('비밀번호가 없어요');
+    if (x.pw && x.pw.length < 4) w.push('비밀번호가 너무 짧아요');
+    if (x.id && x.pw && x.id === x.pw) w.push('아이디와 비밀번호가 같아요');
+    if (x.id && /^(아이디|비번|비밀번호|코드|id|pw)$/i.test(x.id)) w.push('아이디 자리에 글자 이름이 들어갔어요');
+    if (x.pw && /[가-힣]/.test(x.pw)) w.push('비밀번호에 한글이 섞였어요');
+    if (known.indexOf(x.co) < 0) w.push('처음 보는 보험사 이름이에요');
+    if (seen[x.co] != null) w.push('같은 보험사가 두 번 나왔어요'); seen[x.co] = i;
+    if (w.length) out.push({ i: i, co: x.co, w: w });
+  });
+  return out;
+}
+var openSheet139 = openSheet;
+openSheet = function (h) {
+  var r = openSheet139.apply(this, arguments);
+  try {
+    if (typeof h === 'string' && h.indexOf('id="abSave"') >= 0 && S.accB && S.accB.list) {
+      var iss = accIssues(S.accB.list), on = iss.filter(function (x) { return S.accB.list[x.i].on; });
+      var sh = document.querySelector('#layer .sheet'), sub = sh && sh.querySelector('.sub');
+      var box = document.createElement('div');
+      box.className = 'card';
+      box.style.cssText = 'margin:10px 0 0;font-size:13px;line-height:1.6;' + (iss.length ? 'background:#FFF4E5;border:1.5px solid #E0A800' : 'background:#E7F4EE;border:1.5px solid #B9D7CF');
+      box.innerHTML = iss.length ? '<b>⚠️ 확인이 필요한 곳 ' + iss.length + '곳</b><br>' + iss.map(function (x) { return '· <b>' + esc(x.co) + '</b>: ' + x.w.join(', '); }).join('<br>') + '<div class="mute" style="font-size:12px;margin-top:4px">틀린 곳은 체크를 풀거나 「← 다시 붙여넣기」로 고쳐 주세요</div>'
+        : '<b>✅ 이상 없어요</b> · ' + S.accB.list.length + '곳 모두 아이디·비밀번호가 들어 있어요';
+      if (sub) sub.parentNode.insertBefore(box, sub.nextSibling);
+      iss.forEach(function (x) { var cb = sh.querySelector('[data-abi="' + x.i + '"]'); if (cb && cb.parentNode) cb.parentNode.style.background = '#FFF4E5'; });
+      var sv = document.getElementById('abSave');
+      if (sv && on.length) {
+        var go = sv.onclick, armed = false;
+        sv.onclick = function () {
+          if (!armed) { armed = true; sv.textContent = '⚠️ ' + on.length + '곳 확인했어요 · 그래도 저장'; sv.style.background = '#C2410C'; toast('확인이 필요한 곳이 있어요 · 한 번 더 누르면 저장해요'); return; }
+          go.apply(this, arguments);
+        };
+      }
+    }
+  } catch (e) { }
+  return r;
+};
+/* 모바일(그리고 PC)에서도: 원수사 탭 맨 위 붙여넣기 버튼 */
+function insPastePut() {
+  if (S.tab !== 'ins' || !S.data || document.getElementById('insPaste')) return;
+  if (['TFA', '지점장', '파트너', '서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) < 0) return;
+  var app = document.getElementById('app'); if (!app) return;
+  var b = document.createElement('button'); b.id = 'insPaste'; b.className = 'btn';
+  b.style.cssText = 'width:calc(100% - 40px);margin:10px 20px 0;min-height:50px;border:2px solid #1F4E96;color:#1F4E96;font-weight:800;background:#EEF3FB';
+  b.innerHTML = '📋 내 원수사 아이디·비밀번호 넣기<br><span style="font-size:12px;font-weight:600;color:var(--mute)">카톡·메모 내용을 통째로 붙여 넣으면 알아서 나눠요</span>';
+  b.onclick = function () { if (mirror()) { toast('미리보기에서는 저장하지 않아요'); return; } S.accB = null; accBulkSheet(); };
+  var top = app.querySelector('.top');
+  if (top && top.parentNode === app) app.insertBefore(b, top.nextSibling); else app.insertBefore(b, app.firstChild);
+}
+/* 지점장 홈: 지점원 앱 최근 사용 */
+function lastUseTxt(x) {
+  if (x.open) return { t: '오늘 ' + x.open, c: 0 };
+  if (!x.last) return { t: '사용 기록 없음', c: 99 };
+  var d = Math.round((new Date(S.data.today) - new Date(x.last)) / 86400000);
+  return { t: (d <= 0 ? '오늘' : d === 1 ? '어제' : d + '일 전') + ' (' + x.last.slice(5).replace('-', '/') + ')', c: d };
+}
+function useCardHtml() {
+  var u = S.data && S.data.usage; if (!u || !u.length) return '';
+  var l = u.map(function (x) { var t = lastUseTxt(x); return { x: x, t: t }; }).sort(function (a, b) { return a.t.c - b.t.c; });
+  var on = l.filter(function (o) { return o.t.c === 0; }).length, late = l.filter(function (o) { return o.t.c >= 3; }).length;
+  return '<div class="card" id="useCard" style="width:calc(100% - 40px);margin:10px 20px 0"><div class="row"><b style="font-size:15px">📱 지점원 앱 최근 사용</b><span class="mute" style="font-size:12px">오늘 ' + on + ' / ' + u.length + '명' + (late ? ' · 3일 넘게 안 쓴 ' + late + '명' : '') + '</span></div>' +
+    l.map(function (o) {
+      var col = o.t.c === 0 ? '#0F6B55' : o.t.c >= 3 ? '#C0392B' : '#8A5A00';
+      return '<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line2);font-size:13px"><b style="min-width:56px">' + esc(o.x.name) + '</b><span style="color:' + col + ';font-weight:700;flex:1">' + esc(o.t.t) + '</span>' +
+        (o.x.pc ? '<span class="chip" style="background:#E2ECFA;color:#1F4E96">💻 ' + esc(o.x.pc) + '</span>' : '') + (o.x.calls ? '<span class="chip c-teal">통화 ' + o.x.calls + '</span>' : '') + '</div>';
+    }).join('') + '</div>';
+}
+var mainHtml139 = mainHtml;
+mainHtml = function () {
+  var h = mainHtml139();
+  if (!S.data || S.data.me.role !== '지점장' || mirror()) return h;
+  var c = useCardHtml(); if (!c) return h;
+  var mk = '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 20px 0">', i = h.indexOf(mk);
+  return i < 0 ? h + c : h.slice(0, i) + c + h.slice(i);
+};
+/* 지점원 탭 오늘의 활동: 오늘 안 썼으면 마지막 사용일 */
+var staffHtml139 = staffHtml;
+staffHtml = function () {
+  var h = staffHtml139(), u = S.data && S.data.usage; if (!u) return h;
+  u.forEach(function (x) {
+    if (x.open) return;
+    var mk = '<b style="font-size:13.5px;min-width:56px">' + esc(x.name) + '</b>', i = h.indexOf(mk); if (i < 0) return;
+    var j = h.indexOf('오늘 접속 없음', i); if (j < 0 || j - i > 400) return;
+    h = h.slice(0, j) + esc(lastUseTxt(x).t) + h.slice(j + 8);
+  });
+  return h;
+};
+var bind139 = bind;
+bind = function () { bind139.apply(this, arguments); try { insPastePut(); } catch (e) { } };
 </script>
 </body>
 </html>
