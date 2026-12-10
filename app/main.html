@@ -6788,9 +6788,9 @@ ipAgg = function (rows) {
   var by = {}, tot = { n: 0, mon: 0, conv: 0, exN: 0, exConv: 0, exMon: 0 };
   rows.forEach(function (x) {
     var o = by[x.co] = by[x.co] || { co: x.co, n: 0, mon: 0, conv: 0, exN: 0 };
-    o.n++; tot.n++;
+    tot.n++;
     if (ipIsEx(x)) { o.exN++; tot.exN++; tot.exConv += x.conv; tot.exMon += x.mon; }
-    else { o.mon += x.mon; o.conv += x.conv; tot.mon += x.mon; tot.conv += x.conv; }
+    else { o.n++; o.mon += x.mon; o.conv += x.conv; tot.mon += x.mon; tot.conv += x.conv; }
   });
   return { list: Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.conv - a.conv || b.mon - a.mon; }), tot: tot };
 };
