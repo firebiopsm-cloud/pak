@@ -6309,6 +6309,113 @@ tkDetBind = function () {
   tkDetBind118();
   document.querySelectorAll('[data-tdgo]').forEach(function (b) { b.onclick = function () { supDetail(b.dataset.tdgo); }; });
 };
+/* ---------- v119 성과·시책 분석: 보험사별 실적 미리보기 + 조회 · 실적 미반영 자동 표시 → 수동 확인 ---------- */
+function ipOn() { var d = S.data; if (!d || S.asRole) return false; var r = mirror() ? (d.whoRole || 'TFA') : d.me.role; return ['지점장', 'TFA', '파트너'].indexOf(r) >= 0 && !mirror(); }
+function ipYmd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function ipRanges() {
+  var t = S.data.today, ym = t.slice(0, 7), last = ipYmd(new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0));
+  return [['m', '이번 달', ym + '-01', t], ['a', '1~10일', ym + '-01', ym + '-10'], ['b', '11~20일', ym + '-11', ym + '-20'], ['c', '21일~말일', ym + '-21', last]];
+}
+function ipLoad(force) {
+  var P = S.ip = S.ip || {}; if (!P.from) { var r = ipRanges()[0]; P.from = r[2]; P.to = r[3]; P.key = 'm'; }
+  if (P.rows && !force) return; if (P.loading) return; P.loading = 1;
+  call('apiInsPerf', KEY, P.from, P.to).then(function (r) { P.rows = r.rows; P.boss = r.boss; P.loading = 0; ipRepaint(); }).catch(function (m) { P.loading = 0; P.err = String(m.message || m); ipRepaint(); });
+}
+function ipIsEx(x) { return x.ex === '자동' || x.ex === '제외'; }
+function ipAgg(rows) {
+  var by = {}, tot = { n: 0, mon: 0, conv: 0, exN: 0, exConv: 0 };
+  rows.forEach(function (x) {
+    var o = by[x.co] = by[x.co] || { co: x.co, n: 0, mon: 0, conv: 0, exN: 0 };
+    o.n++; o.mon += x.mon; tot.n++; tot.mon += x.mon;
+    if (ipIsEx(x)) { o.exN++; tot.exN++; tot.exConv += x.conv; } else { o.conv += x.conv; tot.conv += x.conv; }
+  });
+  return { list: Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.conv - a.conv || b.mon - a.mon; }), tot: tot };
+}
+function ipRowsF() { var P = S.ip || {}; return (P.rows || []).filter(function (x) { return !P.who || x.who === P.who; }); }
+function ipChips(attr) {
+  var P = S.ip;
+  return '<div class="chips" style="flex-wrap:wrap;margin-top:6px">' + ipRanges().map(function (r) { return '<button ' + attr + '="' + r[0] + '"' + (P.key === r[0] ? ' class="on"' : '') + '>' + r[1] + '</button>'; }).join('') + '</div>';
+}
+function ipCardHtml() {
+  if (!ipOn()) return '';
+  ipLoad(); var P = S.ip, a = P.rows ? ipAgg(ipRowsF()) : null;
+  var body = P.err ? '<div class="mute" style="font-size:12.5px;margin-top:6px">' + esc(P.err) + '</div>' : !a ? '<div class="mute" style="font-size:12.5px;margin-top:6px">불러오는 중…</div>' :
+    !a.tot.n ? '<div class="mute" style="font-size:12.5px;margin-top:6px;line-height:1.6">이 기간 계약이 아직 없어요.<br>신계약 엑셀을 올리면 보험사별로 자동 정리돼요.</div>' :
+    '<div style="display:flex;gap:10px;align-items:baseline;margin-top:8px;flex-wrap:wrap"><b style="font-size:20px">' + won(a.tot.conv) + '</b><span class="mute" style="font-size:12.5px">시책 반영 환산 · ' + (a.tot.n - a.tot.exN) + '건</span>' + (a.tot.exN ? '<span style="font-size:12.5px;color:#B36B00;font-weight:800">⚠ 실적 미반영 ' + a.tot.exN + '건</span>' : '') + '</div>' +
+    '<div style="margin-top:6px">' + a.list.slice(0, 4).map(function (o) { var w = a.list[0].conv ? Math.max(4, Math.round(o.conv / a.list[0].conv * 100)) : 4; return '<div style="display:grid;grid-template-columns:84px 1fr 92px;gap:8px;align-items:center;font-size:12.5px;padding:3px 0"><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(o.co) + '</b><span style="height:8px;border-radius:4px;background:#E4EBE8;overflow:hidden"><i style="display:block;height:100%;width:' + w + '%;background:#0F6B55"></i></span><span style="text-align:right">' + won(o.conv) + ' <span class="mute">' + o.n + '건</span></span></div>'; }).join('') + (a.list.length > 4 ? '<div class="mute" style="font-size:11.5px">외 ' + (a.list.length - 4) + '곳</div>' : '') + '</div>';
+  return '<div class="card" id="ipCard" style="margin-top:10px"><div class="row"><b style="font-size:15px">📈 성과·시책 분석 · 보험사별 실적</b><span class="mute" style="font-size:11.5px">' + esc(P.from.slice(5).replace('-', '/') + '~' + P.to.slice(5).replace('-', '/')) + '</span></div>' + ipChips('data-ipr') + body +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px"><button class="btn pri" id="ipOpen" style="min-height:40px">🔍 보험사별 실적 조회</button><button class="btn" id="ipUp" style="min-height:40px">📊 신계약 엑셀 올리기</button></div></div>';
+}
+function ipRepaint() {
+  var c = document.getElementById('ipCard'); if (c) { var w = document.createElement('div'); w.innerHTML = ipCardHtml(); c.replaceWith(w.firstChild); ipBind(); }
+  if (S.ipSheet && document.getElementById('ipSh')) ipSheet();
+}
+function ipPick(k) { var r = ipRanges().filter(function (x) { return x[0] === k; })[0]; if (!r) return; var P = S.ip; P.key = k; P.from = r[2]; P.to = r[3]; P.rows = null; ipLoad(true); ipRepaint(); }
+function ipBind() {
+  document.querySelectorAll('[data-ipr]').forEach(function (b) { b.onclick = function () { ipPick(b.dataset.ipr); }; });
+  var o = document.getElementById('ipOpen'); if (o) o.onclick = function () { S.ipSheet = 1; ipSheet(); };
+  var u = document.getElementById('ipUp'); if (u) u.onclick = function () { S.ip.rows = null; newCtSheet(); };
+}
+function ipSheet() {
+  var P = S.ip, rows = ipRowsF(), a = ipAgg(rows);
+  var people = P.boss ? (P.rows || []).map(function (x) { return x.who; }).filter(function (n, i, l) { return l.indexOf(n) === i; }) : [];
+  var h = '<div id="ipSh"><h4>📈 보험사별 실적 조회</h4><div class="sub">신계약 엑셀 기준 · 실손·환산 0원 계약은 앱이 「실적 미반영」으로 먼저 빼 두었어요 · 맞는지 한 번 더 확인해 주세요</div>' + ipChips('data-ipr2') +
+    '<div style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:13px"><input type="date" id="ipF" value="' + P.from + '" style="flex:1;min-height:36px;border:1.5px solid var(--line);border-radius:8px;padding:0 6px"> ~ <input type="date" id="ipT" value="' + P.to + '" style="flex:1;min-height:36px;border:1.5px solid var(--line);border-radius:8px;padding:0 6px"><button class="btn" id="ipGo" style="min-height:36px">조회</button></div>' +
+    (people.length ? '<div class="chips" style="flex-wrap:wrap;margin-top:8px"><button data-ipw=""' + (!P.who ? ' class="on"' : '') + '>지점 전체</button>' + people.map(function (n) { return '<button data-ipw="' + esc(n) + '"' + (P.who === n ? ' class="on"' : '') + '>' + esc(n) + '</button>'; }).join('') + '</div>' : '');
+  if (P.loading || !P.rows) h += '<div class="loading" style="padding:24px">불러오는 중…</div>';
+  else if (!rows.length) h += '<div class="empty">이 기간 계약이 없어요</div>';
+  else {
+    h += '<div class="card" style="margin:10px 0 0;padding:10px 12px"><div class="row"><b>시책 반영 환산</b><b style="font-size:17px">' + won(a.tot.conv) + '</b></div><div class="row mute" style="font-size:12.5px"><span>전체 ' + a.tot.n + '건 · 월납 ' + won(a.tot.mon) + '</span><span style="color:#B36B00">미반영 ' + a.tot.exN + '건 · ' + won(a.tot.exConv) + '</span></div></div>' +
+      '<div style="margin-top:8px;font-size:12.5px"><div style="display:grid;grid-template-columns:1.4fr 44px 1fr 1fr;gap:6px;padding:6px 4px;color:var(--mute);font-weight:800;border-bottom:1.5px solid var(--line)"><span>보험사</span><span style="text-align:right">건수</span><span style="text-align:right">월납</span><span style="text-align:right">반영 환산</span></div>' +
+      a.list.map(function (o) { return '<div style="display:grid;grid-template-columns:1.4fr 44px 1fr 1fr;gap:6px;padding:7px 4px;border-bottom:1px solid var(--line2)"><b>' + esc(o.co) + (o.exN ? ' <span style="color:#B36B00;font-size:11px">미반영 ' + o.exN + '</span>' : '') + '</b><span style="text-align:right">' + o.n + '</span><span style="text-align:right">' + won(o.mon) + '</span><b style="text-align:right">' + won(o.conv) + '</b></div>'; }).join('') + '</div>';
+    var ex = rows.filter(ipIsEx), inc = rows.filter(function (x) { return !ipIsEx(x); });
+    var line = function (x) { return '<div style="display:flex;gap:8px;align-items:center;padding:7px 2px;border-bottom:1px dashed var(--line2);font-size:12.5px"><span style="flex:1;min-width:0"><b>' + esc(x.co) + '</b> ' + esc(x.prod.slice(0, 24)) + '<br><span class="mute">' + esc(x.date.slice(5)) + (P.boss ? ' · ' + esc(x.who) : '') + ' · 월납 ' + won(x.mon) + ' · 환산 ' + won(x.conv) + (x.why ? ' · ' + esc(x.why) : '') + '</span></span>' +
+      (ipIsEx(x) ? '<button class="btn" data-ipm="' + esc(x.no) + '|0" style="min-height:32px;font-size:12px;padding:0 10px">반영으로</button>' : '<button class="btn" data-ipm="' + esc(x.no) + '|1" style="min-height:32px;font-size:12px;padding:0 10px;color:#B36B00;border-color:#E9C29F">미반영</button>') + '</div>'; };
+    h += '<div class="lbl" style="margin-top:12px;color:#B36B00">⚠ 실적 미반영 계약 ' + ex.length + '건 <span class="mute" style="font-weight:500">· 자동으로 뺀 것 확인</span></div>' + (ex.length ? ex.map(line).join('') : '<div class="mute" style="font-size:12.5px">없어요</div>') +
+      '<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:800;font-size:13.5px">시책 반영 계약 ' + inc.length + '건 보기 · 빼야 할 게 있으면 「미반영」</summary>' + inc.map(line).join('') + '</details>';
+  }
+  h += '<div class="note" style="margin-top:10px">📑 시책 자료(구간·지급률)를 올리면 어느 구간인지까지 계산하는 칸은 다음 단계에서 붙여요</div><button class="btn" id="ipX" style="width:100%;margin-top:8px;border-style:dashed;color:var(--mute)">닫기</button></div>';
+  openSheet(h);
+  document.getElementById('ipX').onclick = function () { S.ipSheet = 0; closeSheet(); renderBehind(); };
+  document.querySelectorAll('[data-ipr2]').forEach(function (b) { b.onclick = function () { ipPick(b.dataset.ipr2); }; });
+  document.querySelectorAll('[data-ipw]').forEach(function (b) { b.onclick = function () { P.who = b.dataset.ipw; ipSheet(); }; });
+  document.getElementById('ipGo').onclick = function () { var f = document.getElementById('ipF').value, t = document.getElementById('ipT').value; if (!f || !t || f > t) { toast('날짜를 확인해 주세요'); return; } P.from = f; P.to = t; P.key = ''; P.rows = null; ipLoad(true); ipSheet(); };
+  document.querySelectorAll('[data-ipm]').forEach(function (b) { b.onclick = function () {
+    var p = b.dataset.ipm.split('|'); b.disabled = true;
+    call('apiInsPerfMark', KEY, p[0], p[1] === '1').then(function (r) { (P.rows || []).forEach(function (x) { if (x.no === r.no) { x.ex = r.ex; x.why = r.ex === '제외' ? '수동 제외' : '수동 포함'; } }); ipSheet(); toast(r.ex === '제외' ? '실적 미반영으로 뺐어요' : '시책 반영으로 넣었어요'); })
+      .catch(function (m) { b.disabled = false; toast(String(m.message || m)); });
+  }; });
+}
+function ipPut() {
+  if (!ipOn() || document.getElementById('ipCard')) return;
+  var first = navTabs()[0][0]; if (S.tab !== first && S.tab !== 'perf') return;
+  var app = document.getElementById('app'); if (!app) return;
+  var w = document.createElement('div'); w.innerHTML = ipCardHtml(); var c = w.firstChild;
+  var q = app.querySelector('.quick');
+  if (q && S.tab !== 'perf') q.parentNode.insertBefore(c, q.previousElementSibling && q.previousElementSibling.style && q.previousElementSibling.style.flexWrap === 'wrap' ? q.previousElementSibling : q);
+  else { var tp = app.querySelector('.top'); if (tp && tp.nextSibling) app.insertBefore(c, tp.nextSibling); else app.appendChild(c); }
+  c.style.width = 'calc(100% - 40px)'; c.style.boxSizing = 'border-box';
+  ipBind();
+}
+var bind119 = bind;
+bind = function () { bind119.apply(this, arguments); try { ipPut(); } catch (e) { } };
+/* ---------- v120 PC로 앱을 열면 기록 · 지점원 탭 오늘의 활동에 💻 PC 표시 ---------- */
+(function () {
+  var t = setInterval(function () {
+    if (!window.S || !S.data) return; clearInterval(t);
+    if (IS_PC && !mirror() && !S.asRole) try { call('apiPing', KEY, 'pc').catch(function () { }); } catch (e) { }
+  }, 1500);
+})();
+var staffHtml120 = staffHtml;
+staffHtml = function () {
+  var h = staffHtml120(), u = S.data && S.data.usage; if (!u) return h;
+  u.forEach(function (x) {
+    var tag = '<span class="chip ' + (x.pc ? 'c-teal' : '') + '" style="display:inline-block;margin:3px 4px 0 0;' + (x.pc ? 'background:#E2ECFA;color:#1F4E96' : 'background:#F1F1EE;color:var(--mute)') + '">💻 ' + (x.pc ? 'PC ' + esc(x.pc) : 'PC 없음') + '</span>';
+    var mk = '<b style="font-size:13.5px;min-width:56px">' + esc(x.name) + '</b>', i = h.indexOf(mk);
+    if (i >= 0) { var j = h.indexOf('</div>', i); h = h.slice(0, j) + tag + h.slice(j); }
+  });
+  return h;
+};
 </script>
 </body>
 </html>
