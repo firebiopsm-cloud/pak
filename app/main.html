@@ -5963,6 +5963,25 @@ var railInit109 = railInit;
 railInit = function (force) { railInit109(force); if (force) { S.anT = ''; if (!railOn()) anLoad(); } };
 var railDraw109 = railDraw;
 railDraw = function () { railDraw109.apply(this, arguments); if (S.accL) try { anPut(); } catch (e) { } };
+/* ---------- v110 보케어 사이트 · 지점장 AI 도구(Claude·ChatGPT·Gemini·Notion) 홈 바로가기 ---------- */
+ACC_SITES_C.unshift(['보케어', 'https://www.bocare.co.kr/', 'rgb(37,99,235)']);
+var AI_TOOLS = [['Claude', 'https://claude.ai', '#D97757', 'C'], ['ChatGPT', 'https://chatgpt.com', '#10A37F', 'G'], ['Gemini', 'https://gemini.google.com', '#4285F4', '✦'], ['Notion', 'https://www.notion.so', '#111111', 'N']];
+var quickHtml110 = quickHtml;
+quickHtml = function () {
+  var h = quickHtml110();
+  if (!S.data || S.data.me.role !== '지점장' || mirror()) return h;
+  return h + '<div class="quick" style="margin-top:8px">' + AI_TOOLS.map(function (a) { return '<a href="' + a[1] + '" target="_blank" rel="noopener"><span class="ico" style="background:' + a[2] + ';color:#fff;font-weight:900">' + a[3] + '</span>' + a[0] + '</a>'; }).join('') + '</div>';
+};
+var railDraw110 = railDraw;
+railDraw = function () {
+  railDraw110.apply(this, arguments);
+  var el = document.getElementById('rail'); if (!el || !S.data || S.data.me.role !== '지점장') return;
+  if (el.querySelector('a[href^="https://chatgpt.com"]') && !el.querySelector('a[href^="https://gemini"]')) {
+    var g = el.querySelector('a[href^="https://chatgpt.com"]'), n = g.cloneNode(true);
+    n.href = 'https://gemini.google.com'; n.querySelector('i').style.background = '#4285F4'; n.querySelector('i').textContent = '✦'; n.querySelector('span').textContent = 'Gemini';
+    g.parentNode.insertBefore(n, g.nextSibling);
+  }
+};
 </script>
 </body>
 </html>
