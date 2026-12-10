@@ -6723,9 +6723,9 @@ var goalBanner129 = goalBanner;
 goalBanner = function () { if (S.data && (isPartner() || ['지점장', 'TFA'].indexOf(S.data.me.role) < 0)) return goalBanner90() || ''; return goalBanner129(); };
 /* 지점장도 본인 실적만: 사람 고르기·지점 전체 없음 */
 var ipSheet129 = ipSheet;
-ipSheet = function () { if (S.ip) { S.ip.boss = false; S.ip.who = S.data.who || S.data.me.name; } ipSheet129(); };
+ipSheet = function () { if (S.ip) { S.ip.boss = false; S.ip.who = ipWho(); } ipSheet129(); };
 var ipRowsF129 = ipRowsF;
-ipRowsF = function () { if (S.ip) S.ip.who = S.data.who || S.data.me.name; return ipRowsF129(); };
+ipRowsF = function () { if (S.ip) S.ip.who = ipWho(); return ipRowsF129(); };
 /* ---------- v130 지점장이 지점원 화면(미리보기)으로 보면 그 사람 성과 분석이 보이게 ---------- */
 function ipWho() { var d = S.data; return d ? (d.who || d.me.name) : ''; }
 ipOn = function () {
@@ -6758,6 +6758,31 @@ document.addEventListener('click', function (e) {
 }, true);
 var siHtml131 = siHtml;
 siHtml = function () { if (!mirror()) return siHtml131(); var me = S.data.me, r = me.role; me.role = 'TFA'; try { return siHtml131(); } finally { me.role = r; } };
+/* ---------- v132 지점장: 지점원별 조회 (기본은 본인, 골라서 다른 사람·지점 전체) ---------- */
+function ipBossPick() { var d = S.data; return !!(d && d.me.role === '지점장' && !mirror() && !S.asRole); }
+ipWho = function () { var d = S.data; if (!d) return ''; if (ipBossPick() && S.ipPick != null) return S.ipPick; return d.who || d.me.name; };
+var ipSheet132 = ipSheet;
+ipSheet = function () {
+  ipSheet132();
+  if (S.ip) S.ip.who = ipWho();
+  var sh = document.getElementById('ipSh'); if (!sh || !ipBossPick()) return;
+  var cur = ipWho(), me = S.data.me.name;
+  var names = [me].concat((S.data.me.tfas || []).filter(function (n) { return n !== me && (S.data.me.partners || []).indexOf(n) < 0; }));
+  var box = document.createElement('div');
+  box.innerHTML = '<div class="lbl" style="margin-top:8px">👥 지점원별 조회 <span class="mute" style="font-weight:500">· 지점장님만 보여요</span></div><div class="chips" style="flex-wrap:wrap;margin-top:4px">' +
+    names.map(function (n) { return '<button data-ippk="' + esc(n) + '"' + (cur === n ? ' class="on"' : '') + '>' + esc(n) + (n === me ? ' (나)' : '') + '</button>'; }).join('') +
+    '<button data-ippk=""' + (cur === '' ? ' class="on"' : '') + '>지점 전체</button></div>';
+  var h4 = sh.querySelector('h4'), sub = sh.querySelector('.sub');
+  sh.insertBefore(box, sub ? sub.nextSibling : h4.nextSibling);
+  box.querySelectorAll('[data-ippk]').forEach(function (b) { b.onclick = function () {
+    S.ipPick = b.dataset.ippk === me ? null : b.dataset.ippk;
+    var P = S.ip; if (P) { P.who = ipWho(); P.forWho = ipWho(); }
+    ipSheet(); ipRepaint();
+  }; });
+};
+/* 지점장 홈 카드 제목에도 지금 보고 있는 사람 */
+var ipCardHtml132 = ipCardHtml;
+ipCardHtml = function () { if (S.ip) S.ip.who = ipWho(); return ipCardHtml132(); };
 </script>
 </body>
 </html>
