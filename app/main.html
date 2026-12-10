@@ -5419,7 +5419,7 @@ function rq2Sheet(c) {
   var mine = (S.srList && S.srList.mine) || [];
   var has = function (t) { return mine.some(function (x) { return x.custId === c.id && x.type === t && x.st !== '완료' && !/^🚫/.test(x.result || ''); }); };
   var agDone = mine.some(function (x) { return x.custId === c.id && x.type === '정보동의' && x.st === '완료'; });
-  var R = S.rq2 = { c: c, to: 'yun', t: {}, cos: null, rrn: '', agree: true, sending: false };
+  var R = S.rq2 = { c: c, to: isPartner() ? 'bang' : 'yun', t: {}, cos: null, rrn: '', agree: true, sending: false };
   R.t[agDone || S.sTab === 'ta' ? '보장분석' : '정보동의'] = true;
   call('apiSupCos', KEY, S.as, c.id).then(function (l) { if (S.rq2 !== R) return; R.cos = (l || []).filter(function (x) { return x.live; }).map(function (x) { return x.co; }); draw(); }).catch(function () { if (S.rq2 === R) { R.cos = []; draw(); } });
   var draw = function () {
@@ -5430,7 +5430,7 @@ function rq2Sheet(c) {
     var html = '<span class="chip" style="background:#EAF1FB;color:#1F4E96">📨 업무 요청</span><h4 style="margin-top:6px">' + esc(c.name) + ' 고객님 ' + rrnChip(c) + '</h4>' +
       '<div class="sub">' + esc([grpTagText(c.grp), c.co, c.prem ? '월 ' + manWon(c.prem) : ''].filter(Boolean).join(' · ')) + '</div>' +
       (busy.length ? '<div class="note" style="color:#B4540A">이미 진행 중: ' + busy.join(', ') + '</div>' : '') +
-      '<div class="lbl">① 누구에게</div><div style="display:flex;gap:8px">' + tb(yun, '💼 윤혜정 실장님', 'data-rqto="yun"') + tb(!yun, '🙋 방은미 매니저님', 'data-rqto="bang"', !cmSupOk()) + '</div>' +
+      (isPartner() ? '<div class="lbl">받는 사람</div><div class="note" style="margin-top:0;font-weight:800;color:#7A5A00">🙋 방은미 매니저님께 보내요</div>' : '<div class="lbl">① 누구에게</div><div style="display:flex;gap:8px">' + tb(yun, '💼 윤혜정 실장님', 'data-rqto="yun"') + tb(!yun, '🙋 방은미 매니저님', 'data-rqto="bang"', !cmSupOk()) + '</div>') +
       (!cmSupOk() ? '<div class="note" style="margin-top:4px">방은미 매니저님은 지원 대상만 요청할 수 있어요</div>' : '') +
       '<div class="lbl">② 무엇을 (둘 다 고를 수 있어요)</div><div style="display:flex;gap:8px">' + tb(ba, '📊 보장분석', 'data-rqt="보장분석"', has('보장분석')) + tb(ag, '✍ 정보동의', 'data-rqt="정보동의"', has('정보동의')) + '</div>' +
       (ba ? '<label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13.5px;font-weight:700"><input type="checkbox" id="rqAgree"' + (R.agree ? ' checked' : '') + '> 고객 동의를 받았어요 <span class="mute" style="font-weight:500">(안 받았으면 정보동의부터)</span></label>' : '') +
@@ -5472,6 +5472,60 @@ bind = function () {
   bind100.apply(this, arguments);
   if (!salesOn()) return;
   document.querySelectorAll('[data-rq2]').forEach(function (b) { b.onclick = function () { var c = S.sList[Number(b.dataset.rq2)]; if (c) rq2Sheet(c); }; });
+};
+/* ---------- v101 영업 AP 일정 보기 · 파트너(한창완 팀장)도 영업 탭(TA·AP·기계약자·요청, 방은미 매니저님만) ---------- */
+salesOn = function () { return S.tab === 'home' && !cmMode() && !isSec(); };
+var salesSeg100 = salesSeg;
+salesSeg = function () {
+  if (!isPartner()) return salesSeg100();
+  if (!S.sTab || S.sTab === 'today') S.sTab = 'ta';
+  var cur = S.sTab;
+  return '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin:10px 14px 4px;background:#E4EBE8;border-radius:12px;padding:4px;position:sticky;top:0;z-index:4">' +
+    [['ta', 'TA'], ['ap', 'AP'], ['ct', '기계약자'], ['req', '🙋 요청']].map(function (x) {
+      var on = cur === x[0];
+      return '<button data-stab="' + x[0] + '" style="border:0;border-radius:9px;padding:9px 0;font-weight:900;font-size:13px;background:' + (on ? (x[0] === 'req' ? '#FFF3C4' : '#fff') : 'transparent') + ';color:' + (on ? (x[0] === 'req' ? '#7A5A00' : 'var(--g)') : '#5F6F6B') + (on ? ';box-shadow:0 1px 3px #0002' : '') + '">' + x[1] + '</button>';
+    }).join('') + '</div>';
+};
+var homeHtml100 = homeHtml;
+homeHtml = function () { if (isPartner() && S.tab === 'home' && (!S.sTab || S.sTab === 'today')) S.sTab = 'ta'; return homeHtml100(); };
+var navTabs100 = navTabs;
+navTabs = function () { var t = navTabs100(); if (isPartner()) t = t.map(function (x) { return x[0] === 'home' ? ['home', '📞', '영업'] : x; }); return t; };
+/* AP: 일정표(지난 방문 결과 미입력 → 오늘 → 내일 → 이후) + 일정 없는 AP 대상자 */
+salesAp = function () {
+  var h = S.data.home || {}, today = S.data.today;
+  var all = (h.calls || []).filter(function (c) { return c.status === 'AP확보' || c.visit; });
+  var withV = all.filter(function (c) { return c.visit && c.visit.date; }).sort(function (a, b) { return (a.visit.date + ('0' + a.visit.time).slice(-5)).localeCompare(b.visit.date + ('0' + b.visit.time).slice(-5)); });
+  var noV = all.filter(function (c) { return !(c.visit && c.visit.date); });
+  var tm = new Date(new Date(today + 'T00:00:00').getTime() + 86400000), tmr = tm.getFullYear() + '-' + ('0' + (tm.getMonth() + 1)).slice(-2) + '-' + ('0' + tm.getDate()).slice(-2);
+  var groups = [['past', '⚠ 지난 방문 · 결과를 넣어 주세요', '#B4540A', withV.filter(function (c) { return c.visit.date < today; })],
+    ['today', '📍 오늘 방문', 'var(--g)', withV.filter(function (c) { return c.visit.date === today; })],
+    ['tmr', '📅 내일', '#1F4E96', withV.filter(function (c) { return c.visit.date === tmr; })],
+    ['later', '🗓 이후 일정', '#3A4A46', withV.filter(function (c) { return c.visit.date > tmr; })],
+    ['none', '📋 일정 미정 AP 대상자', '#7A5A00', noV]];
+  S.apList = [];
+  if (!all.length) return '<div class="empty">AP 대상자가 없어요 · TA에서 「AP확보」를 넣으면 여기로 와요</div>';
+  var sum = '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 20px 0">' + groups.slice(0, 4).map(function (g, k) { return '<div class="card" style="margin:0;padding:8px 6px;text-align:center' + (k === 0 && g[3].length ? ';border:2px solid #E0A800' : '') + '"><div style="font-size:11.5px;font-weight:800;color:' + g[2] + '">' + ['결과 대기', '오늘', '내일', '이후'][k] + '</div><b style="font-size:19px">' + g[3].length + '</b></div>'; }).join('') + '</div>';
+  var card = function (c, kind) {
+    var i = S.apList.push(c) - 1, v = c.visit;
+    var when = v ? korDate(v.date, ('0' + v.time).slice(-5)) : '';
+    return '<div class="card" style="margin:0 0 8px;padding:10px 12px' + (kind === 'past' ? ';border:2px solid #E0A800' : kind === 'today' ? ';border:2px solid var(--g)' : '') + '">' +
+      '<div class="row"><b style="font-size:15.5px">' + esc(c.name) + '</b>' + (v ? '<span style="font-size:13px;font-weight:800;color:' + (kind === 'past' ? '#B4540A' : 'var(--g)') + '">' + esc(kind === 'today' || kind === 'tmr' ? when.replace(/^.*?\) /, '') : when) + '</span>' : '<span class="chip" style="background:#FFF6E0;color:#8A5A00">일정 미정</span>') + '</div>' +
+      '<div class="mute" style="font-size:12.5px;margin-top:2px">' + esc([v && v.place ? '📍 ' + v.place : '', c.co].filter(Boolean).join(' · ')) + '</div>' +
+      (kind === 'none' ? '<div style="display:flex;gap:6px;margin-top:8px"><button class="btn pri" style="flex:1.4;min-height:40px;font-size:13.5px" data-sapb="' + i + '">📅 방문 일정 잡기</button><button class="btn" style="flex:1;min-height:40px;font-size:13px" data-sapo="' + i + '">열기</button><button class="btn" style="flex:1;min-height:40px;font-size:13px" data-sapr="' + i + '|AP취소">AP 취소</button></div>' :
+        (kind === 'later' || kind === 'tmr' ? '' : '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px">' + [['PT완료', 'PT 완료'], ['재방문', '재방문'], ['청약', '청약'], ['AP취소', 'AP 취소']].map(function (r, k) { return '<button class="btn' + (k === 0 ? ' pri' : '') + '" style="min-height:38px;font-size:13px;padding:0" data-sapr="' + i + '|' + r[0] + '">' + r[1] + '</button>'; }).join('') + '</div>') +
+        '<div style="display:flex;gap:6px;margin-top:6px"><button class="btn" style="flex:1;min-height:34px;font-size:12.5px" data-sapo="' + i + '">열기</button><button class="btn" style="flex:1;min-height:34px;font-size:12.5px;border-color:#1F4E96;color:#1F4E96" data-saprp="' + i + '">📄 리포트</button>' + (kind === 'later' || kind === 'tmr' ? '<button class="btn" style="flex:1;min-height:34px;font-size:12.5px" data-sapb="' + i + '">일정 변경</button>' : '<button class="btn" style="flex:1;min-height:34px;font-size:12.5px" data-sapc="' + i + '">📷 비대면 인증</button>') + '</div>') + '</div>';
+  };
+  return sum + groups.map(function (g) {
+    if (!g[3].length) return '';
+    return '<div class="sec" style="margin-top:14px"><h2 style="color:' + g[2] + '">' + g[1] + '</h2><span class="mute" style="font-size:12px">' + g[3].length + '명</span></div><div style="margin:0 20px">' + g[3].map(function (c) { return card(c, g[0]); }).join('') + '</div>';
+  }).join('');
+};
+var bind101 = bind;
+bind = function () {
+  bind101.apply(this, arguments);
+  if (!salesOn()) return;
+  document.querySelectorAll('[data-sapb]').forEach(function (b) { b.onclick = function () { var c = S.apList[Number(b.dataset.sapb)]; S.apBackFn = null; apSheet(c, '', 'AP확보'); }; });
+  document.querySelectorAll('[data-saprp]').forEach(function (b) { b.onclick = function () { var c = S.apList[Number(b.dataset.saprp)]; reportSheet(c.id, c.visit || null); }; });
 };
 </script>
 </body>
