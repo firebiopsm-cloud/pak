@@ -6969,6 +6969,29 @@ quickHtml = function () {
   var tile = '<a href="' + href + '" target="_blank" rel="noopener"><span class="ico" style="background:#FDEBDD;color:#C2410C;font-weight:900">보</span>보플</a>';
   return h.slice(0, i) + '<div class="quick" style="grid-template-columns:repeat(5,minmax(0,1fr))">' + h.slice(i + s.length, j) + tile + h.slice(j);
 };
+/* ---------- v137 고객 카드: 🩹 보험금 예상 조회 (고객용 조회 화면을 그 고객 링크로 바로 열기) ---------- */
+function boOpen(c, w) {
+  call('apiBoLinks', KEY, S.as, c.id).then(function (r) {
+    var l = r.list || [];
+    if (!l.length) { if (w) w.close(); toast(c.name + '님은 아직 보험금 예상 조회에 등록되지 않았어요'); return; }
+    if (l.length === 1) { if (w) w.location = l[0].url; else window.open(l[0].url, '_blank'); toast('생년월일 6자리' + (r.birth ? ' (' + String(r.birth).replace(/[^0-9]/g, '').slice(-6) + ')' : '') + '를 넣으면 열려요'); return; }
+    if (w) w.close();
+    openSheet('<h4>🩹 보험금 예상 조회</h4><div class="sub">' + esc(c.name) + '님 계약에 묶인 분이 여러 명이에요. 볼 분을 골라 주세요. 열린 화면에 그분 생년월일 6자리를 넣으면 돼요.</div>' +
+      '<div class="list" style="margin-top:10px">' + l.map(function (x, i) { return '<a class="item" href="' + esc(x.url) + '" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="t"><span class="l1"><span class="nm">' + esc(x.name) + '</span></span><span class="l2">계약자 ' + esc(x.ct) + (x.self ? ' · 본인' : '') + '</span></span>' + CHEV + '</a>'; }).join('') + '</div>' +
+      '<button class="btn" id="boX" style="width:100%;margin-top:10px;border-style:dashed;color:var(--mute)">닫기</button>');
+    document.getElementById('boX').onclick = closeSheet;
+  }).catch(function (m) { if (w) w.close(); toast(m); });
+}
+var custDraw137 = custDraw;
+custDraw = function (c) {
+  custDraw137(c);
+  var s = document.getElementById('cuSup'); if (!s || document.getElementById('cuBo')) return;
+  var b = document.createElement('button'); b.className = 'btn'; b.id = 'cuBo';
+  b.style.cssText = 'width:100%;margin-top:8px;border:1.5px solid #C2410C;color:#C2410C;font-weight:800';
+  b.textContent = '🩹 보험금 예상 조회';
+  b.onclick = function () { var w = null; try { w = window.open('', '_blank'); } catch (e) { } boOpen(c, w); };
+  s.parentNode.parentNode.insertBefore(b, s.parentNode.nextSibling);
+};
 </script>
 </body>
 </html>
