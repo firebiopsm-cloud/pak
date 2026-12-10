@@ -6262,6 +6262,40 @@ function rgPut() {
 }
 var bind116 = bind;
 bind = function () { bind116.apply(this, arguments); try { rgPut(); } catch (e) { } };
+/* ---------- v117 톡톡 요청 칸에 ✅ 완료 · 🚫 취소 버튼 (실장·매니저·지점장) ---------- */
+var tkDetHtml117 = tkDetHtml;
+tkDetHtml = function (id) {
+  var h = tkDetHtml117(id), D = (S.tkDet || {})[id];
+  if (!D || D.err || !D.req) return h;
+  var st = D.stDone || D.req.st;
+  if (st === '완료' || st === '취소' || D.stDone) return h + '<div style="margin-top:8px;font-weight:900;color:' + (st === '취소' ? '#C0392B' : '#0F6B55') + '">' + (st === '취소' ? '🚫 취소 처리됨' : '✅ 완료 처리됨') + '</div>';
+  return h + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px">' +
+    '<button data-tdst="' + esc(id) + '|완료" style="border:0;background:#0F6B55;color:#fff;border-radius:10px;font-weight:900;font-size:13.5px;padding:8px 0;cursor:pointer">✅ 완료</button>' +
+    '<button data-tdst="' + esc(id) + '|취소" style="border:1.5px solid #E8B4AC;background:#fff;color:#C0392B;border-radius:10px;font-weight:900;font-size:13.5px;padding:8px 0;cursor:pointer">🚫 취소</button></div>';
+};
+var tkDetBind117 = tkDetBind;
+tkDetBind = function () {
+  tkDetBind117();
+  document.querySelectorAll('[data-tdst]').forEach(function (b) { b.onclick = function () {
+    var p = b.dataset.tdst.split('|'), id = p[0], st = p[1];
+    if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = st === '완료' ? '한 번 더 누르면 완료' : '한 번 더 누르면 취소'; setTimeout(function () { if (b.isConnected) { b.dataset.armed = ''; b.textContent = st === '완료' ? '✅ 완료' : '🚫 취소'; } }, 4000); return; }
+    b.disabled = true; b.textContent = '처리 중…';
+    call('apiSupSet', KEY, id, st, st === '완료' ? '톡톡에서 완료 처리' : '톡톡에서 취소 처리', []).then(function (l) {
+      var D = S.tkDet[id]; if (D) D.stDone = st;
+      if (l && l.work) S.srList = l;
+      toast(st === '완료' ? '✅ 완료했어요 · 요청자에게 톡이 가요' : '🚫 취소 처리했어요 · 요청자에게 톡이 가요');
+      loadTalk();
+    }).catch(function (m) { b.disabled = false; b.dataset.armed = ''; b.textContent = st === '완료' ? '✅ 완료' : '🚫 취소'; toast(String(m.message || m)); });
+  }; });
+};
+/* PC에서는 비밀번호를 「보기」 없이 바로 불러오기 */
+var tkDetBind117b = tkDetBind;
+tkDetBind = function () {
+  tkDetBind117b();
+  if (!IS_PC) return;
+  S.tkPwTried = S.tkPwTried || {};
+  document.querySelectorAll('[data-tdpw]').forEach(function (b) { var k = b.dataset.tdpw; if (S.tkPwTried[k]) return; S.tkPwTried[k] = 1; b.click(); });
+};
 </script>
 </body>
 </html>
