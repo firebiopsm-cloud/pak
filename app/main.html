@@ -4288,13 +4288,14 @@ function tkNewBind() {
     if ((o.phone || '').replace(/\D/g, '').length < 10) { toast('휴대폰 번호를 확인해 주세요'); return; }
     var t = S.tkIntent || '보장분석', type = t === '보장분석' && !S.tkNAgree ? '정보동의' : t;
     var tl = S.tkTo || (S.tk && S.tk.sups) || null, to = isPartner() ? 'bang' : (tl && tl.length === 1 ? (tl[0] === '윤혜정' ? 'yun' : 'bang') : 'any');
-    var body = { to: to, type: type, where: '전체 조회', due: S.data.today, agree: type === '보장분석',
-      text: ['신규', o.note ? '(' + o.note + ')' : '', o.jobAll || o.job ? '직업: ' + (o.jobAll || o.job) : '', t === '보장분석' && type === '정보동의' ? '정보동의 끝나면 보장분석까지' : ''].filter(Boolean).join(' · '),
+    var nco = (S.tkNCos || []).join(', ');
+    var body = { to: to, type: type, where: type === '정보동의' ? '세일즈플러스' : (nco || '전체 조회'), due: S.data.today, agree: type === '보장분석',
+      text: ['신규', o.note ? '(' + o.note + ')' : '', o.jobAll || o.job ? '직업: ' + (o.jobAll || o.job) : '', t === '보장분석' && type === '정보동의' ? '정보동의 끝나면 보장분석까지' : '', type === '정보동의' && nco ? '보장분석 보험사: ' + nco : ''].filter(Boolean).join(' · '),
       newCust: { name: o.name, birth: rr.length >= 7 ? rr.slice(0, 6) + '-' + rr.slice(6, 7) : '', phone: o.phone, addr: o.addr || '', memo: ['톡톡 신규', o.note, o.job].filter(Boolean).join(' · ') } };
     if (rr.length === 13) body.rrn = rr;
     sd.disabled = true; sd.textContent = '보내는 중…';
     call('apiSupReq', KEY, S.as, body, []).then(function (l) {
-      S.srList = l; S.tkIntent = ''; S.tkMode = ''; S.tkNT = ''; S.tkNP = null; S.tkNAgree = false; S.myCusts = null;
+      S.srList = l; S.tkIntent = ''; S.tkMode = ''; S.tkNT = ''; S.tkNP = null; S.tkNAgree = false; S.myCusts = null; S.tkNCos = [];
       toast('✓ ' + o.name + ' 고객 ' + type + ' 요청 보냈어요'); render(); loadTalk();
     }).catch(function (m) { sd.disabled = false; sd.textContent = '다시 보내기'; toast(m); });
   };
@@ -4755,6 +4756,194 @@ navTabs = function () { return navTabs90().filter(function (t) { return t[0] !==
 supSeg = function () { return ''; };
 var goalBanner90 = goalBanner;
 goalBanner = function () { var h = goalBanner90(); return h ? h + '<div style="margin:6px 20px 0;text-align:right"><button data-tab-go="perf" style="border:0;background:none;color:var(--g);font-weight:800;font-size:13px">📈 이번 달 실적 자세히 ›</button></div>' : h; };
+
+/* ---------- v92: 보험사 — 첫 글자(초성)만 쳐도 후보 · 터치로 입력 ---------- */
+var IPK_CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+function ipkCho(s) { return String(s).replace(/[가-힣]/g, function (c) { return IPK_CHO[Math.floor((c.charCodeAt(0) - 44032) / 588)]; }); }
+var IPK_ABC = { A: '에이', B: '비', C: '씨', D: '디', E: '이', F: '에프', G: '지', H: '에이치', I: '아이', J: '제이', K: '케이', L: '엘', M: '엠', N: '엔', O: '오', P: '피', Q: '큐', R: '알', S: '에스', T: '티', U: '유', V: '브이', W: '더블유', X: '엑스', Y: '와이', Z: '제트' };
+var IPK_EXTRA = { 'DB': '동부', 'KB': '국민 LIG 엘아이지', 'MG': '예별', 'NH': '농협', 'AXA': '악사', 'IBK': '기업', 'DGB': 'iM 아이엠', 'BNP': '카디프' };
+function ipkNames() {
+  if (S.ipkN) return S.ipkN;
+  var l = supCoNames();
+  if (!l.length) l = ['메리츠화재', '삼성화재', '현대해상', 'DB손해보험', 'KB손해보험', '한화손해보험', '롯데손해보험', '흥국화재', 'MG손해보험', 'NH농협손해보험', '삼성생명', '한화생명', '교보생명', '신한라이프', 'AIA생명', '라이나생명', '동양생명', 'ABL생명', 'KDB생명', 'DB생명', '흥국생명', 'IBK연금보험', '미래에셋생명', 'NH농협생명', '푸본현대생명', 'KB라이프'];
+  return (S.ipkN = l.map(function (n) {
+    var sp = n.replace(/[A-Za-z]/g, function (c) { return IPK_ABC[c.toUpperCase()] || c; });
+    var ex = Object.keys(IPK_EXTRA).filter(function (k) { return n.toUpperCase().indexOf(k) >= 0; }).map(function (k) { return IPK_EXTRA[k]; }).join(' ');
+    var forms = [n, shortCo(n), sp, shortCo(sp)].concat(ex ? ex.split(' ') : []).map(function (f) { return f.replace(/\s/g, '').toLowerCase(); });
+    return { n: n, forms: forms };
+  }));
+}
+function ipkRecent() { try { return JSON.parse(localStorage.getItem('ipkRecent') || '[]'); } catch (e) { return []; } }
+function ipkFind(q, ex) {
+  q = String(q || '').replace(/\s/g, '').toLowerCase(); if (!q) return [];
+  var jamo = /^[ㄱ-ㅎ]+$/.test(q), fav = (S.srList && S.srList.fav) || [], rc = ipkRecent();
+  return ipkNames().map(function (x) {
+    if ((ex || []).indexOf(x.n) >= 0) return null;
+    var sc = 0;
+    x.forms.forEach(function (f) { if (f.indexOf(q) === 0) sc = Math.max(sc, 3); else if (jamo && ipkCho(f).indexOf(q) === 0) sc = Math.max(sc, 3); else if (f.indexOf(q) >= 0) sc = Math.max(sc, 1); });
+    if (!sc) return null;
+    return { n: x.n, s: sc + (fav.indexOf(x.n) >= 0 ? 2 : 0) + (rc.indexOf(x.n) >= 0 ? 1 : 0) };
+  }).filter(Boolean).sort(function (a, b) { return b.s - a.s || a.n.localeCompare(b.n); }).slice(0, 5).map(function (x) { return x.n; });
+}
+/* 칸 하나: 고른 보험사 칩 + 입력 + 후보 (후보만 다시 그려서 한글 입력이 끊기지 않음) */
+function ipkHtml(id, sel, ph) {
+  sel = sel || [];
+  return '<div data-ipkbox="' + esc(id) + '"><div>' + sel.map(function (n) { return '<button data-ipkdel="' + esc(id) + '|' + esc(n) + '" style="border:1.5px solid #1F4E96;background:#1F4E96;color:#fff;border-radius:99px;padding:4px 10px;font-size:12.5px;font-weight:800;margin:4px 4px 0 0">✓ ' + esc(shortCo(n)) + ' ✕</button>'; }).join('') + '</div>' +
+    '<input data-ipk="' + esc(id) + '" placeholder="' + esc(ph || '＋ 보험사 · 첫 글자만 (예: 메, ㅎ, 디비)') + '" autocomplete="off" style="width:100%;min-height:38px;border:1.5px dashed #1F4E96;border-radius:10px;padding:0 10px;font-size:16px;margin-top:6px;background:#fff">' +
+    '<div data-ipks="' + esc(id) + '"></div></div>';
+}
+function ipkBind(get, set, redraw) {
+  document.querySelectorAll('[data-ipk]').forEach(function (inp) {
+    var id = inp.dataset.ipk, box = document.querySelector('[data-ipks="' + id + '"]');
+    var add = function (n) {
+      var a = (get(id) || []).slice(); if (a.indexOf(n) < 0) a.push(n); set(id, a);
+      try { var rc = ipkRecent().filter(function (x) { return x !== n; }); rc.unshift(n); localStorage.setItem('ipkRecent', JSON.stringify(rc.slice(0, 8))); } catch (e) { }
+      redraw(); var i2 = document.querySelector('[data-ipk="' + id + '"]'); if (i2) i2.focus();
+    };
+    var draw = function () {
+      var l = ipkFind(inp.value, get(id));
+      box.innerHTML = l.length ? '<div style="border:1px solid #BFD2EE;border-radius:10px;background:#fff;margin-top:4px;overflow:hidden">' + l.map(function (n, i) { return '<button data-ipkadd="' + esc(n) + '" style="display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #EEF3FB;padding:' + (l.length === 1 ? '12px' : '9px') + ' 12px;font-size:' + (l.length === 1 ? '16px;font-weight:900;background:#EAF1FB;color:#1F4E96' : '14.5px;background:' + (i === 0 ? '#F5F9FE' : '#fff')) + '">' + (i === 0 ? '👆 ' : '') + esc(n) + (i === 0 ? ' <span style="font-size:11.5px;opacity:.7">터치 · Enter</span>' : '') + '</button>'; }).join('') + '</div>' : (inp.value.trim() ? '<div class="mute" style="font-size:12px;margin-top:4px">맞는 보험사가 없어요</div>' : '');
+      box.querySelectorAll('[data-ipkadd]').forEach(function (b) { b.onmousedown = function (e) { e.preventDefault(); }; b.onclick = function () { add(b.dataset.ipkadd); }; });
+    };
+    inp.oninput = draw;
+    inp.addEventListener('compositionupdate', function () { setTimeout(draw, 0); });
+    inp.onkeydown = function (e) { if (e.isComposing || e.keyCode === 229) return; if (e.key === 'Enter') { e.preventDefault(); var l = ipkFind(inp.value, get(id)); if (l[0]) add(l[0]); } };
+  });
+  document.querySelectorAll('[data-ipkdel]').forEach(function (b) { b.onclick = function () { var p = b.dataset.ipkdel.split('|'); set(p[0], (get(p[0]) || []).filter(function (x) { return x !== p[1]; })); redraw(); }; });
+}
+
+/* 기계약·이관: 가입 보험사는 자동 체크, 더 필요한 곳만 첫 글자로 추가 */
+tkCosHtml = function (c, i) {
+  var k = tkKey(c), l = (S.tkCosL || {})[k];
+  if (!c.id || /^P/.test(c.id)) return '<div style="margin-top:4px">🏢 ' + ipkHtml('c' + i, (S.tkCos || {})[k]) + '</div>';
+  if (l === 'loading' || !l) return '<div class="mute" style="font-size:12px;margin-top:4px">🏢 가입 보험사 불러오는 중…</div>';
+  S.tkCos = S.tkCos || {};
+  if (!S.tkCos[k]) S.tkCos[k] = l.filter(function (x) { return x.live; }).map(function (x) { return x.co; });
+  var sel = S.tkCos[k];
+  var known = l.map(function (x) { return x.co; });
+  var chip = function (on, label, data) { return '<button ' + data + ' style="border:1.5px solid ' + (on ? '#1F4E96' : '#C9D6D1') + ';background:' + (on ? '#1F4E96' : '#fff') + ';color:' + (on ? '#fff' : '#3A4A46') + ';border-radius:99px;padding:4px 10px;font-size:12.5px;font-weight:700;margin:4px 4px 0 0">' + label + '</button>'; };
+  return '<div style="margin-top:2px">🏢 ' + l.map(function (x) { var on = sel.indexOf(x.co) >= 0; return chip(on, (on ? '✓ ' : '') + esc(shortCo(x.co)) + (x.dead && !x.live ? ' <span style="opacity:.7">소멸</span>' : ''), 'data-tkco="' + i + '|' + esc(x.co) + '"'); }).join('') +
+    ipkHtml('c' + i, sel.filter(function (n) { return known.indexOf(n) < 0; })) + '</div>';
+};
+var tkCosBind91 = tkCosBind;
+tkCosBind = function () {
+  tkCosBind91();
+  var key = function (id) { var c = (S.tkSel || [])[Number(String(id).slice(1))]; return c ? tkKey(c) : ''; };
+  ipkBind(function (id) {
+    if (id === 'new') return S.tkNCos || [];
+    var k = key(id), all = (S.tkCos || {})[k] || [], c = S.tkSel[Number(id.slice(1))], l = (S.tkCosL || {})[k];
+    var known = l && l.map ? l.map(function (x) { return x.co; }) : [];
+    return all.filter(function (n) { return known.indexOf(n) < 0; });
+  }, function (id, a) {
+    if (id === 'new') { S.tkNCos = a; return; }
+    var k = key(id), l = (S.tkCosL || {})[k], known = l && l.map ? l.map(function (x) { return x.co; }) : [];
+    S.tkCos = S.tkCos || {}; var keep = (S.tkCos[k] || []).filter(function (n) { return known.indexOf(n) >= 0; });
+    S.tkCos[k] = keep.concat(a);
+  }, function () { tkPickRedraw(); });
+};
+/* 신규: 보장분석이면 보험사 칸 · 정보동의는 등록할 곳 세일즈플러스 자동 */
+var tkNewHtml91 = tkNewHtml;
+tkNewHtml = function () {
+  var h = tkNewHtml91(), t = S.tkTypes || [];
+  var extra = (t.indexOf('보장분석') >= 0 ? '<div style="margin-top:8px;font-size:13px;font-weight:800;color:#1F4E96">🏢 보장분석 볼 보험사 <span class="mute" style="font-weight:600">(안 고르면 전체 조회)</span></div>' + ipkHtml('new', S.tkNCos) : '') +
+    (t.indexOf('정보동의') >= 0 || (t.indexOf('보장분석') >= 0 && !S.tkNAgree) ? '<div class="note" style="margin-top:6px">✍ 정보동의 등록할 곳 · 세일즈플러스 (자동)</div>' : '');
+  return h.replace('<button class="btn pri" id="tkNSend"', extra + '<button class="btn pri" id="tkNSend"');
+};
+var tkNewBind91 = tkNewBind;
+tkNewBind = function () {
+  tkNewBind91();
+  ipkBind(function () { return S.tkNCos || []; }, function (id, a) { S.tkNCos = a; }, function () { tkPickRedraw(); });
+};
+/* 톡톡 받는 사람이 한 명이면: 고르는 줄 없이 제목에 이름 */
+var talkHtml91 = talkHtml;
+talkHtml = function () {
+  var h = talkHtml91(), sups = (S.tk && S.tk.sups) || [];
+  if (talkOwner() && sups.length === 1) {
+    h = h.replace(/<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap"><span class="mute" style="font-size:12px;font-weight:700">받는 사람<\/span>[\s\S]*?<\/div><div style="display:grid/, '<div style="display:grid');
+    h = h.replace('<h1>💬 톡톡</h1>', '<h1>💬 ' + esc(sups[0]) + (sups[0] === '윤혜정' ? ' 실장님' : ' 매니저님') + '</h1>');
+  }
+  return h;
+};
+
+/* ---------- v93: ⭐ 자주 쓰는 요청 — 하단 고정 · 이름만 치고 터치하면 바로 요청 ---------- */
+function tkFavKey() { return 'tkFav_' + (S.data.who || S.data.me.name); }
+function tkFavs() { try { return JSON.parse(localStorage.getItem(tkFavKey()) || '[]'); } catch (e) { return []; } }
+function tkFavSave(l) { try { localStorage.setItem(tkFavKey(), JSON.stringify(l.slice(0, 12))); } catch (e) { } }
+function tkFavLabel(f) { return (f.cos && f.cos.length ? f.cos.map(shortCo).join('·') + ' ' : '') + f.t.join('+'); }
+function tkFavLearn(types, cos) {
+  var k = types.slice().sort().join('+') + '|' + (cos || []).slice().sort().join(',');
+  var l = tkFavs(), f = l.filter(function (x) { return x.k === k; })[0];
+  if (f) f.n++; else l.push({ k: k, t: types.slice(), cos: (cos || []).slice(), n: 1 });
+  l.sort(function (a, b) { return (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || b.n - a.n; }); tkFavSave(l);
+}
+function tkFavBar() {
+  if (!talkOwner() || (S.tkCh || 'old') !== 'old') return '';
+  var l = tkFavs().slice(0, 4), q = S.tkQuick;
+  return '<div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:6px;align-items:center"><span style="flex:none;font-size:12px;font-weight:800;color:#B4540A">⭐ 자주</span>' +
+    (l.length ? l.map(function (f, i) { var on = q && q.k === f.k; return '<button data-tkfav="' + i + '" style="flex:none;border:1.5px solid #E0A800;background:' + (on ? '#E0A800' : '#FFF8E1') + ';color:' + (on ? '#fff' : '#7A5A00') + ';border-radius:99px;padding:6px 11px;font-size:13px;font-weight:800;white-space:nowrap">' + esc(tkFavLabel(f)) + '</button>'; }).join('')
+      : '<span class="mute" style="font-size:12px">요청을 보내면 자주 쓰는 조합이 여기 생겨요</span>') + '</div>';
+}
+function tkQuickHtml() {
+  var f = S.tkQuick, q = S.tkQ || '', hits = '';
+  if (q && S.myCusts) {
+    var qd = digits(q), jamo = /^[ㄱ-ㅎ]+$/.test(q);
+    var l = S.myCusts.filter(function (x) { return x.grp !== '가망고객' && x.grp !== '전자명함' && (x.name.indexOf(q) === 0 || (jamo && ipkCho(x.name).indexOf(q) === 0) || (qd.length >= 4 && x.phone4 === qd.slice(-4))); }).slice(0, 6);
+    S.tkHits = l;
+    hits = l.length ? '<div style="border:1px solid #E9C97A;border-radius:12px;background:#fff;margin-top:6px;overflow:hidden">' + l.map(function (x, i) { return '<button data-tkqk="' + i + '" style="display:flex;width:100%;align-items:center;gap:6px;text-align:left;border:0;border-bottom:1px solid #F3EAD0;background:' + (i === 0 ? '#FFFBEA' : '#fff') + ';padding:10px 12px"><b>' + esc(x.name) + '</b>' + grpTag(x.grp) + '<span class="mute" style="font-size:12px">' + esc([x.birth, x.co].filter(Boolean).join(' · ')) + '</span><span style="margin-left:auto;font-weight:900;color:#B4540A;font-size:13px">👆 바로 요청</span></button>'; }).join('') + '</div>'
+      : '<div class="mute" style="font-size:12px;margin-top:6px">맞는 고객이 없어요</div>';
+  }
+  return '<div style="border:2px solid #E0A800;border-radius:12px;padding:10px;margin-bottom:6px;background:#FFFBEA">' +
+    '<div class="row"><b style="font-size:14px;color:#7A5A00">⭐ ' + esc(tkFavLabel(f)) + ' · 고객 이름만 치세요</b><button data-tkqx="1" style="border:0;background:none;font-size:18px;color:var(--mute)">✕</button></div>' +
+    '<input id="tkQ" type="search" value="' + esc(q) + '" placeholder="첫 글자나 초성 (예: 박, ㅂㅇ)" autocomplete="off" style="width:100%;min-height:42px;border:1.5px solid #E0A800;border-radius:12px;padding:0 12px;font-size:16px;margin-top:8px">' + hits + '</div>';
+}
+function tkQuickSend(c) {
+  var f = S.tkQuick; if (!f || !c) return;
+  var both = f.t.length > 1, type = both || (f.t[0] === '보장분석' && f.noAgree) ? '정보동의' : f.t[0];
+  var tl = (S.tk && S.tk.sups) || [], to = isPartner() ? 'bang' : (tl.length === 1 ? (tl[0] === '윤혜정' ? 'yun' : 'bang') : 'any');
+  var body = { to: to, type: type, where: (f.cos || []).join(', ') || '전체 조회', due: S.data.today, agree: type === '보장분석', text: '⭐ 자주 쓰는 요청' + (both ? ' · 정보동의 끝나면 보장분석까지' : '') };
+  if (c.card) body.card = c.card; else body.custId = c.id;
+  toast(c.name + ' · ' + tkFavLabel(f) + ' 요청 보내는 중…');
+  call('apiSupReq', KEY, S.as, body, []).then(function (l) { S.srList = l; tkFavLearn(f.t, f.cos); S.tkQ = ''; toast('✓ ' + c.name + ' ' + tkFavLabel(f) + ' 요청했어요 · 다른 고객도 이어서 치세요'); render(); loadTalk(); var q = document.getElementById('tkQ'); if (q) q.focus(); })
+    .catch(function (m) { toast(m); });
+}
+var tkPickHtml92 = tkPickHtml;
+tkPickHtml = function () { if (talkOwner() && S.tkQuick && (S.tkCh || 'old') === 'old') return tkQuickHtml(); return tkPickHtml92(); };
+var tkPickBind92 = tkPickBind;
+tkPickBind = function () {
+  if (talkOwner() && S.tkQuick && (S.tkCh || 'old') === 'old') {
+    var q = document.getElementById('tkQ');
+    if (q) {
+      if (!S.myCusts && !S.myCustsLoading) { S.myCustsLoading = 1; call('apiMyCusts', KEY, S.as).then(function (l) { S.myCusts = l; S.myCustsLoading = 0; if (S.tkQ) tkPickRedraw(); }).catch(function () { S.myCustsLoading = 0; }); }
+      q.oninput = function () { S.tkQ = q.value.trim(); tkPickRedraw(true); };
+      q.onkeydown = function (e) { if (e.isComposing || e.keyCode === 229) return; if (e.key === 'Enter' && S.tkHits && S.tkHits[0]) { e.preventDefault(); tkQuickSend(S.tkHits[0]); } };
+    }
+    document.querySelectorAll('[data-tkqk]').forEach(function (b) { b.onclick = function () { tkQuickSend(S.tkHits[Number(b.dataset.tkqk)]); }; });
+    var x = document.querySelector('[data-tkqx]'); if (x) x.onclick = function () { S.tkQuick = null; S.tkQ = ''; render(); };
+    tkActBind(); return;
+  }
+  tkPickBind92();
+};
+var talkHtml92 = talkHtml;
+talkHtml = function () {
+  var h = talkHtml92();
+  var at = h.indexOf('<div style="display:flex;gap:6px"><textarea id="tkIn"');
+  return at > 0 ? h.slice(0, at) + tkFavBar() + h.slice(at) : h;
+};
+document.addEventListener('click', function (e) {
+  var b = e.target && e.target.closest && e.target.closest('[data-tkfav]');
+  if (!b) return;
+  var f = tkFavs()[Number(b.dataset.tkfav)]; if (!f) return;
+  S.tkQuick = S.tkQuick && S.tkQuick.k === f.k ? null : f; S.tkQ = ''; S.tkSel = []; S.tkTypes = [];
+  render(); S.tkFocusNext = true; setTimeout(function () { var q = document.getElementById('tkQ'); if (q) q.focus(); }, 80);
+}, true);
+/* 일괄 요청을 보내면 그 조합(업무 + 보험사)을 ⭐로 익힘 */
+var tkMultiSend92 = tkMultiSend;
+tkMultiSend = function () {
+  var t = (S.tkTypes || []).slice(), sel = S.tkSel || [];
+  if (sel.length === 1) { var a = (S.tkCos || {})[tkKey(sel[0])] || []; tkFavLearn(t, a); }
+  else if (t.length) tkFavLearn(t, []);
+  tkMultiSend92();
+};
 </script>
 </body>
 </html>
