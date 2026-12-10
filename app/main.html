@@ -2751,9 +2751,9 @@ function supMineSheet() { S.tab = 'sup'; closeSheet(); render(); }
 function drawSupMine(l) { S.srList = l; supMineSheet(); }
 /* ---------- 하단 「서포트」 탭: 요청하기 + 처리 현황 ---------- */
 var SR_WHO = { yun: { n: '윤혜정 실장님', t: ['고객등록', '배서', '보장분석'] }, bang: { n: '방은미 매니저님', t: isPartnerT() }, any: { n: '상관없어요 (먼저 잡는 분)', t: ['보장분석'] } };
-function grpTag(g) { var t = { '이관 고객': ['타인모집', 'c-or'], '본인 고객': ['내 계약자', 'c-teal'], '기계약자': ['내 계약자 · 타인모집', 'c-blue'], '가망고객': ['가망고객', 'c-gray'] }[g]; return t ? '<span class="chip ' + t[1] + '" style="margin-left:6px">' + t[0] + '</span>' : ''; }
-function isPartnerT() { return ['보장분석', '원수사 정보 확인']; }
-function srLabel(t) { return t === '원수사 정보 확인' ? '고객 정보 확인' : t; }
+function grpTag(g) { var t = { '이관 고객': ['타인모집', 'c-or'], '본인 고객': ['내 계약자', 'c-teal'], '기계약자': ['내 계약자 · 타인모집', 'c-blue'], '가망고객': ['가망고객', 'c-gray'], '전자명함': ['전자명함 신청', 'c-pur'] }[g]; return t ? '<span class="chip ' + t[1] + '" style="margin-left:6px">' + t[0] + '</span>' : ''; }
+function isPartnerT() { return ['보장분석', '원수사 정보 확인', '고객정보 업데이트']; }
+function srLabel(t) { return t === '원수사 정보 확인' ? '고객 정보 확인' : t === '고객정보 업데이트' ? '개인정보 업로드' : t; }
 function supTabHtml() {
   var d = S.data, L = S.srList, v = supViewer() && !mirror();
   if (isSec()) {
@@ -2780,20 +2780,21 @@ function supTabHtml() {
   html += '<div class="card" style="width:calc(100% - 40px);margin-top:10px"><div class="row"><b>📊 서포트 처리 현황</b>' + (L.doneFolder ? '<a class="pill" href="' + esc(L.doneFolder) + '" target="_blank" rel="noopener" style="text-decoration:none">📁 요청완료 폴더</a>' : '<span class="mute" style="font-size:11.5px">완료되면 📁 요청완료 폴더가 생겨요</span>') + '</div>' +
     '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px;text-align:center">' + [['접수', 'c-or'], ['진행 중', 'c-teal'], ['보완 요청', 'c-red'], ['완료', 'c-blue']].map(function (x) { return '<div style="background:var(--bg);border-radius:10px;padding:8px 0"><div style="font-size:18px;font-weight:800">' + cntSt(x[0]) + '</div><div class="mute" style="font-size:11.5px">' + x[0] + '</div></div>'; }).join('') + '</div>' +
     (run.length ? run.slice(0, 5).map(function (x) { return '<div style="margin-top:10px;font-size:13px"><b>' + esc(x.cust) + '</b> · ' + esc(srLabel(x.type)) + ' <span class="mute" style="font-size:11.5px">' + esc((x.to === '서포트' ? '누구든' : x.to) + ' · ' + x.at.slice(5, 10)) + '</span>' + step(x) + '</div>'; }).join('') : '<div class="mute" style="font-size:12.5px;margin-top:8px">진행 중인 요청이 없어요</div>') + '</div>';
-  if (isPartner()) {
+  if (S.data.who) {
     var cs = S.myCusts, q0 = (S.mcQ || '').trim(), qd0 = digits(q0);
-    html += '<div class="sec"><h2>내 DB 고객' + (cs ? ' ' + cs.length + '명' : '') + '</h2><span class="mute" style="font-size:12px">이름 밑 버튼으로 바로 요청</span></div>';
+    html += '<div class="sec"><h2>고객 불러오기' + (cs ? ' ' + cs.length + '명' : '') + '</h2><span class="mute" style="font-size:12px">유형 고르고 이름 밑 버튼으로 바로 요청</span></div>';
     html += '<div class="search" style="margin-top:0"><input id="mcQ" type="search" placeholder="이름 또는 전화 뒷자리로 좁히기" value="' + esc(S.mcQ || '') + '"></div>';
     if (!cs) html += '<div class="loading" style="padding:20px">DB 불러오는 중…</div>';
     else {
-      var gf = S.mcG || '', cnt = function (k) { return cs.filter(function (c) { return k === '타인모집' ? c.grp !== '본인 고객' : c.grp !== '이관 고객'; }).length; };
-      html += '<div class="chips" style="margin-top:6px">' + [['', '전체 ' + cs.length], ['타인모집', '타인모집 ' + cnt('타인모집')], ['내 계약자', '내 계약자 ' + cnt('내 계약자')]].map(function (x) { return '<button data-mcg="' + x[0] + '"' + (gf === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>';
-      var fl = cs.filter(function (c) { return (!gf || (gf === '타인모집' ? c.grp !== '본인 고객' : c.grp !== '이관 고객')) && (!q0 || c.name.indexOf(q0) >= 0 || (qd0.length >= 4 && c.phone4 === qd0.slice(-4))); });
+      var gf = S.mcG || '', inG = function (c, k) { return !k || (k === '타인모집' ? (c.grp === '이관 고객' || c.grp === '기계약자') : k === '내 계약자' ? (c.grp === '본인 고객' || c.grp === '기계약자') : c.grp === k); };
+      html += '<div class="chips" style="margin-top:6px;flex-wrap:wrap">' + [['', '전체'], ['타인모집', '타인모집'], ['내 계약자', '내 계약자'], ['가망고객', '가망고객'], ['전자명함', '전자명함 신청']].map(function (x) { var n = cs.filter(function (c) { return inG(c, x[0]); }).length; if (x[0] && !n) return ''; return '<button data-mcg="' + x[0] + '"' + (gf === x[0] ? ' class="on"' : '') + '>' + x[1] + ' ' + n + '</button>'; }).join('') + '</div>';
+      var fl = cs.filter(function (c) { return inG(c, gf) && (!q0 || c.name.indexOf(q0) >= 0 || (qd0.length >= 4 && c.phone4 === qd0.slice(-4))); });
       var lim = S.mcAll ? fl : fl.slice(0, 20);
       html += fl.length ? '<div class="list">' + lim.map(function (c) {
         return '<div class="item" style="display:block;cursor:default"><div style="display:flex;justify-content:space-between;gap:8px"><span><b>' + esc(c.name) + '</b>' + grpTag(c.grp) + '</span><span class="mute" style="font-size:12px">' + esc([c.birth, c.phone4 ? '…' + c.phone4 : ''].filter(Boolean).join(' · ')) + '</span></div>' +
-          '<div class="mute" style="font-size:12px;margin-top:2px">' + esc([c.co, c.n ? '유지 ' + c.n + '건' : '', c.month ? c.month + ' 분배' : ''].filter(Boolean).join(' · ')) + '</div>' +
-          '<div class="g2" style="margin-top:8px"><button class="btn pri" style="min-height:36px;font-size:13px" data-mcreq="' + esc(c.id) + '|보장분석">보장분석 요청</button><button class="btn" style="min-height:36px;font-size:13px" data-mcreq="' + esc(c.id) + '|원수사 정보 확인">정보 요청</button></div></div>';
+          '<div class="mute" style="font-size:12px;margin-top:2px">' + esc([c.co, c.n ? '유지 ' + c.n + '건' : '', c.month ? (c.grp === '가망고객' ? '등록 ' + c.month : c.month + ' 분배') : ''].filter(Boolean).join(' · ')) + '</div>' +
+          '<div class="g2" style="margin-top:8px"><button class="btn pri" style="min-height:36px;font-size:13px" data-mcreq="' + esc(c.card || c.id) + '|보장분석">보장분석 요청</button>' +
+          (c.grp === '이관 고객' || c.grp === '기계약자' ? '<button class="btn" style="min-height:36px;font-size:13px;border-color:#E9C29F;color:var(--warn)" data-mcreq="' + esc(c.id) + '|고객정보 업데이트">개인정보 업로드</button>' : '<button class="btn" style="min-height:36px;font-size:13px" data-mcreq="' + esc(c.card || c.id) + '|원수사 정보 확인">정보 요청</button>') + '</div></div>';
       }).join('') + '</div>' + (fl.length > lim.length ? '<button class="more" id="mcMore">고객 더 보기 (' + (fl.length - lim.length) + '명)</button>' : '') : '<div class="empty">' + (q0 ? '찾는 고객이 없어요' : 'DB에 고객이 없어요') + '</div>';
     }
   }
@@ -2817,13 +2818,13 @@ function supMineCard(x) {
     '<div class="g2" style="margin-top:8px"><button class="btn" style="min-height:36px;font-size:13px" data-srrep="' + esc(x.id) + '">' + (x.st === '보완 요청' ? '답하기 · 사진 추가' : '💬 메시지') + '</button>' +
     (supNew(x) ? '<button class="btn pri" style="min-height:36px;font-size:13px" data-srack="' + esc(x.id) + '">확인했어요</button>' : '<span></span>') + '</div></div>';
 }
-function loadSup() { if (isPartner() && !S.myCusts) call('apiMyCusts', KEY, S.as).then(function (l) { S.myCusts = l; if (S.tab === 'sup' && S.srList) { document.getElementById('app').innerHTML = supTabHtml(); bind(); } }).catch(toast);
+function loadSup() { if (S.data.who && !S.myCusts) call('apiMyCusts', KEY, S.as).then(function (l) { S.myCusts = l; if (S.tab === 'sup' && S.srList) { document.getElementById('app').innerHTML = supTabHtml(); bind(); } }).catch(toast);
   return call('apiSupList', KEY, S.as).then(function (l) { S.srList = l; if (S.tab === 'sup') { document.getElementById('app').innerHTML = supTabHtml(); bind(); } }).catch(toast); }
 function bindSupTab() {
   var mq = document.getElementById('mcQ'); if (mq) mq.oninput = function () { S.mcQ = mq.value; clearTimeout(S.mcT); S.mcT = setTimeout(function () { var p = mq.selectionStart; document.getElementById('app').innerHTML = supTabHtml(); bind(); var m2 = document.getElementById('mcQ'); m2.focus(); try { m2.setSelectionRange(p, p); } catch (e) { } }, 250); };
   document.querySelectorAll('[data-mcg]').forEach(function (b) { b.onclick = function () { S.mcG = b.dataset.mcg; document.getElementById('app').innerHTML = supTabHtml(); bind(); }; });
   var mm = document.getElementById('mcMore'); if (mm) mm.onclick = function () { S.mcAll = true; document.getElementById('app').innerHTML = supTabHtml(); bind(); };
-  document.querySelectorAll('[data-mcreq]').forEach(function (b) { b.onclick = function () { var p = b.dataset.mcreq.split('|'), c = (S.myCusts || []).filter(function (x) { return x.id === p[0]; })[0]; if (!c) return; S.srR = null; supReqSheet({ id: c.id, name: c.name, birth: c.birth, phone4: c.phone4, grp: c.grp }, p[1]); }; });
+  document.querySelectorAll('[data-mcreq]').forEach(function (b) { b.onclick = function () { var p = b.dataset.mcreq.split('|'), c = (S.myCusts || []).filter(function (x) { return (x.card || x.id) === p[0]; })[0]; if (!c) return; S.srR = null; supReqSheet(c.card ? { card: c.card, name: c.name, birth: c.birth, phone4: c.phone4, grp: c.grp, kind: c.co, agree: c.agree } : { id: c.id, name: c.name, birth: c.birth, phone4: c.phone4, grp: c.grp }, p[1]); }; });
   var rl = document.getElementById('srReload'); if (rl) rl.onclick = function () { S.srList = null; render(); };
   var se2 = document.getElementById('seBtn2'); if (se2) se2.onclick = supEndSheet;
   var nb = document.getElementById('srNewBtn'); if (nb) nb.onclick = function () { supReqSheet(); };
@@ -2852,6 +2853,7 @@ function supReplySheet(id) {
 function supReqSheet(pre, ty) {
   var R = S.srR = S.srR && !pre ? S.srR : { to: isPartner() ? 'bang' : 'yun', type: ty || '', cust: pre || null, where: [], cos: null };
   if (isPartner()) R.to = 'bang';
+  if (R.type && SR_WHO[R.to].t.indexOf(R.type) < 0) R.to = ['yun', 'bang', 'any'].filter(function (k) { return SR_WHO[k].t.indexOf(R.type) >= 0; })[0] || R.to;
   var W = SR_WHO[R.to]; if (W.t.indexOf(R.type) < 0) R.type = W.t[0];
   var fav = (S.srList && S.srList.fav) || [];
   var h = '<h4>🧾 서포트 업무 요청</h4>';
@@ -2882,7 +2884,8 @@ function supReqSheet(pre, ty) {
       (R.where.filter(function (w) { return !(R.cos || []).some(function (c) { return c.co === w; }); }).map(function (w) { return '<span class="chip c-teal" style="margin:6px 4px 0 0;display:inline-block">' + esc(w) + '</span>'; }).join('')) +
       '<div class="mute" style="font-size:12px;margin-top:8px">무엇을 확인할까요?</div><div class="picks">' + ['연락처', '주소', '보장 내용', '납입 상태'].map(function (k) { return '<button data-srck="' + k + '"' + ((R.check || []).indexOf(k) >= 0 ? ' class="on"' : '') + '>' + k + '</button>'; }).join('') + '</div>';
   }
-  h += '<textarea id="srText" style="margin-top:8px;min-height:70px" placeholder="' + ({ '배서': '예: 수익자 변경 · 자동이체 계좌 변경', '보장분석': '예: 기존 보험 전체 조회 부탁드려요', '고객등록': '예: DB 분배 고객 등록 부탁드려요', '원수사 정보 확인': '추가 메모 (선택)' }[R.type] || '') + '">' + esc(R.text || '') + '</textarea>' +
+  h += '<textarea id="srText" style="margin-top:8px;min-height:70px" placeholder="' + ({ '배서': '예: 수익자 변경 · 자동이체 계좌 변경', '보장분석': '예: 기존 보험 전체 조회 부탁드려요', '고객등록': '예: DB 분배 고객 등록 부탁드려요', '원수사 정보 확인': '추가 메모 (선택)', '고객정보 업데이트': '예: 이관 고객 연락처·주소 확인 자료 올려요' }[R.type] || '') + '">' + esc(R.text || '') + '</textarea>' +
+    (R.type === '고객정보 업데이트' ? '<div class="note">📎 고객 개인정보 자료(사진·PDF)를 올려 주세요 · 주민번호 뒷자리는 가리고 찍어 주세요</div>' : '') +
     '<input class="fld" id="srFile" type="file" multiple accept="image/*,application/pdf" style="margin-top:6px">' +
     '<div class="lbl" style="margin-top:8px">희망 완료일</div><input class="fld" id="srDue" type="date" value="' + esc(R.due || S.data.today) + '">' +
     (R.type === '보장분석' ? '<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px"><input type="checkbox" id="srAgree"' + (R.agree ? ' checked' : '') + '> 고객 동의를 받았어요 (필수)</label>' : '') +
@@ -2931,6 +2934,7 @@ function supReqSheet(pre, ty) {
     } else { toast('고객을 골라 주세요'); return; }
     if (R.cust && R.cust.card && !R.cust.agree && !confirm0()) return;
     if (R.type === '보장분석' && !R.agree) { toast('보장분석은 고객 동의가 필요해요'); return; }
+    if (R.type === '고객정보 업데이트' && !(document.getElementById('srFile').files || []).length) { toast('개인정보 자료 파일을 올려 주세요'); return; }
     if ((R.type === '고객등록' || R.type === '원수사 정보 확인' || R.type === '보장분석') && !R.where.length) { toast(R.type === '고객등록' ? '등록할 곳을 골라 주세요' : '보험사를 골라 주세요 (모르면 전체 조회)'); return; }
     btn.disabled = true; btn.textContent = '보내는 중…';
     supFiles(document.getElementById('srFile'), function (fs) {
