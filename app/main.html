@@ -6093,6 +6093,175 @@ viewSwitch = function () {
   var i = h.lastIndexOf('</div>');
   return h.slice(0, i) + b + h.slice(i);
 };
+/* ---------- v114 톡톡을 「윤혜정 실장님」 / 「방은미 매니저님」 두 방으로 나누기 ---------- */
+function tkSecName() { var s = (S.data.me.sups || []).filter(function (x) { return x.role === '서포트 실장'; })[0]; return s ? s.name : '윤혜정'; }
+function tkMgrName() { var s = (S.data.me.sups || []).filter(function (x) { return x.role === '콜 매니저' || x.role === '서포트 매니저'; })[0]; return s ? s.name : '방은미'; }
+function tkStaffNames() { return (S.data.me.sups || []).map(function (x) { return x.name; }).concat([tkSecName(), tkMgrName()]); }
+function tkRooms2(tk) {
+  var sec = tkSecName(), mgr = tkMgrName(), l = [sec];
+  var used = (tk && tk.list || []).some(function (m) { return m.who === mgr || (m.to || '').indexOf(mgr) >= 0 || m.text.indexOf('→ ' + mgr) >= 0; });
+  if (cmSupOk() || used) l.push(mgr);
+  return l;
+}
+function tkSel() {
+  if (talkStaff()) return S.asSupName || S.data.me.name;
+  return S.tkSup || tkSecName();
+}
+function tkBelongs(m, sel) {
+  var staff = tkStaffNames();
+  if (m.role === '자동') {
+    if (/실장님·매니저님/.test(m.text)) return true;
+    var a = m.text.match(/→ (\S+?)(?: 실장님| 매니저님)/);
+    if (a) return a[1] === sel;
+    if (staff.indexOf(m.who) >= 0) return m.who === sel;
+    return true;
+  }
+  if (m.who === sel) return true;
+  if (staff.indexOf(m.who) >= 0) return false;
+  return m.to ? m.to.split(',').indexOf(sel) >= 0 : sel === tkSecName();
+}
+var talkListHtml114 = talkListHtml;
+talkListHtml = function (tk) {
+  if (!S.data || (talkStaff() && !(isSec() || cmMode()))) return talkListHtml114(tk);
+  var sel = tkSel();
+  if (!talkStaff()) { S.tkTo = [sel]; if (S.tk) S.tk.sups = [sel]; }
+  return talkListHtml114({ room: tk.room, list: tk.list.filter(function (m) { return tkBelongs(m, sel); }), sups: [sel] });
+};
+var tkChTabs114 = tkChTabs;
+tkChTabs = function () {
+  var h = tkChTabs114();
+  if (talkStaff() || talkBossView()) return h;
+  var rooms = tkRooms2(S.tk); if (rooms.length < 2) return h;
+  var sel = tkSel(), sec = tkSecName();
+  return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 16px 0">' + rooms.map(function (n) {
+    var on = n === sel, isSecR = n === sec;
+    return '<button data-tkr2="' + esc(n) + '" style="border:2px solid ' + (on ? (isSecR ? '#1F4E96' : '#E0A800') : '#DCE5E2') + ';border-radius:12px;padding:10px 0;font-weight:900;font-size:14.5px;background:' + (on ? (isSecR ? '#EEF3FB' : '#FFFBEA') : '#fff') + ';color:' + (on ? (isSecR ? '#1F4E96' : '#7A5A00') : '#6B7A76') + '">' + (isSecR ? '🧾 ' : '🙋 ') + esc(n) + (isSecR ? ' 실장님' : ' 매니저님') + '</button>';
+  }).join('') + '</div>' + h;
+};
+document.addEventListener('click', function (e) {
+  var b = e.target && e.target.closest && e.target.closest('button[data-tkr2]');
+  if (!b) return;
+  e.stopPropagation(); e.preventDefault();
+  S.tkSup = b.dataset.tkr2; S.tkTo = [S.tkSup]; render();
+}, true);
+/* ---------- v115 원수사 줄: 실장·매니저·지점장은 지점원 골라서 보기 · 비밀번호 바로 · 복사 확실히 · ✎ 수정 ---------- */
+function railViewer() { return !!(S.data && ['지점장', '서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0); }
+function railWho() {
+  if (!railViewer()) return S.data.me.name;
+  if (S.railWho) return S.railWho;
+  if (talkStaff() && S.tkRoom) return S.tkRoom;
+  return S.data.me.role === '지점장' ? S.data.me.name : ((S.data.me.tfas || [])[0] || S.data.me.name);
+}
+railItems = (function (orig) {
+  return function () {
+    var who = railWho(), L = S.accL || [];
+    var save = S.accL;
+    S.accL = L.map(function (a) { var o = {}; for (var k in a) o[k] = a[k]; o.mine = a.name === who; return o; });
+    try { return orig(); } finally { S.accL = save; }
+  };
+})(railItems);
+var railDraw115 = railDraw;
+railDraw = function () {
+  railDraw115.apply(this, arguments);
+  var el = document.getElementById('rail'); if (!el || !railViewer()) return;
+  var who = railWho(), names = (S.data.me.tfas || []).slice();
+  if (names.indexOf(who) < 0) names.unshift(who);
+  var w = document.createElement('div');
+  w.innerHTML = '<div style="font-size:10.5px;font-weight:900;color:#1F4E96;text-align:center;margin:0 0 3px">👤 누구 계정</div><select id="railWho" style="width:100%;font-size:12px;font-weight:800;border:1.5px solid #1F4E96;border-radius:8px;padding:3px 2px;margin-bottom:8px;background:#EEF3FB;color:#1F4E96">' + names.map(function (n) { return '<option' + (n === who ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>';
+  el.insertBefore(w, el.firstChild);
+  document.getElementById('railWho').onchange = function () { S.railWho = this.value; var m = document.getElementById('railMemo'); if (m) m.remove(); railDraw(); };
+};
+var railOpen115 = railOpen;
+railOpen = function (x) {
+  railOpen115(x);
+  var m = document.getElementById('railMemo'), a = x.acc; if (!m) return;
+  var who = railWho();
+  var h = m.querySelector('b'); if (h && a && a.name !== '기본' && h.textContent.indexOf(a.name) < 0) h.textContent += ' · ' + a.name;
+  /* 핀도 미리 불러와서 복사가 바로 되게 (복사는 누르는 순간에만 돼요) */
+  var cache = {}, ready = function (f, v) { cache[f] = v; };
+  if (a && IS_PC) {
+    if (a.hasPw) call('apiAccReveal', KEY, a.co, a.name, 'pw', 'pc').then(function (v) { ready('pw', v); var s = document.getElementById('rmPw'); if (s) s.textContent = v; }).catch(function () { });
+    if (a.hasPin) call('apiAccReveal', KEY, a.co, a.name, 'pin', 'pc').then(function (v) { ready('pin', v); var s = document.getElementById('rmPin'); if (s) s.textContent = v; }).catch(function () { });
+  }
+  m.querySelectorAll('[data-rmc]').forEach(function (b) { b.onclick = function () {
+    var f = b.dataset.rmc, v = f === 'id' ? a.id : f === 'birth' ? a.birth : cache[f];
+    if (v == null) { toast('아직 불러오는 중이에요 · 잠깐 뒤 다시 눌러 주세요'); return; }
+    toast(copy(v) ? '복사했어요' : '복사가 안 됐어요 · 글자를 끌어서 직접 복사해 주세요');
+  }; });
+  m.querySelectorAll('[data-rmv]').forEach(function (b) { b.remove(); });
+  /* ✎ 수정: 본인 계정 · 실장·매니저·지점장은 고른 사람 계정 */
+  var canEdit = railViewer() || who === S.data.me.name;
+  if (!canEdit) return;
+  var name = a ? a.name : who;
+  var eb = document.createElement('button');
+  eb.textContent = a ? '✎ 아이디·비밀번호 수정' : '＋ ' + who + ' 로그인 직접 넣기';
+  eb.style.cssText = 'width:100%;margin-top:8px;border:1.5px solid #1F4E96;background:#fff;color:#1F4E96;border-radius:10px;font-weight:800;font-size:13px;padding:7px 0;cursor:pointer';
+  m.appendChild(eb);
+  eb.onclick = function () {
+    var f = function (id, lab, val, ph) { return '<div style="display:flex;gap:6px;align-items:center;margin-top:5px"><span style="width:56px;font-size:12px;color:#6B7A76">' + lab + '</span><input id="' + id + '" value="' + esc(val || '') + '" placeholder="' + ph + '" style="flex:1;min-width:0;border:1.5px solid #E0A800;border-radius:8px;padding:5px 7px;font-size:13px"></div>'; };
+    eb.outerHTML = '<div id="rmEdit" style="margin-top:8px;border-top:1px dashed #E0A800;padding-top:6px"><b style="font-size:13px">✎ ' + esc(x.co) + ' · ' + esc(name === '기본' ? '지점 공용' : name) + '</b>' +
+      f('rmEId', '아이디', a && a.id, '바꿀 때만') + f('rmEPw', '비밀번호', '', '새 비밀번호 (바꿀 때만)') + f('rmEPin', '핀번호', '', '바꿀 때만') + f('rmEBirth', '생년월일', a && a.birth, '예: 19800101') +
+      '<button id="rmESave" style="width:100%;margin-top:8px;border:0;background:#0F6B55;color:#fff;border-radius:10px;font-weight:900;font-size:13.5px;padding:8px 0;cursor:pointer">저장</button></div>';
+    document.getElementById('rmESave').onclick = function () {
+      var g = function (id) { return document.getElementById(id).value.trim(); }, o = {};
+      if (g('rmEId') && (!a || g('rmEId') !== a.id)) o.id = g('rmEId');
+      if (g('rmEPw')) o.pw = g('rmEPw');
+      if (g('rmEPin')) o.pin = g('rmEPin');
+      if (g('rmEBirth') && (!a || g('rmEBirth') !== a.birth)) o.birth = g('rmEBirth');
+      if (!Object.keys(o).length) { toast('바뀐 내용을 넣어 주세요'); return; }
+      var sb = this; sb.disabled = true; sb.textContent = '저장하는 중…';
+      call('apiAccUpdate', KEY, x.co, name, o).then(function () { toast('🔑 ' + x.co + ' 저장했어요'); S.accL = null; railInit(true); var mm = document.getElementById('railMemo'); if (mm) mm.remove(); })
+        .catch(function (e) { sb.disabled = false; sb.textContent = '다시 저장'; toast(String(e.message || e)); });
+    };
+  };
+};
+/* 톡톡에서 지점원 방을 열면 원수사 줄도 그 사람 계정으로 */
+var talkBind115 = talkBind;
+talkBind = function () { talkBind115.apply(this, arguments); if (railViewer() && talkStaff() && S.tkRoom && S.railWho !== S.tkRoom && document.getElementById('rail')) { S.railWho = S.tkRoom; railDraw(); } };
+/* 요청 처리 화면: PC에서는 비밀번호를 미리 불러와서 복사가 바로 되게 */
+var drawSupDetail115 = drawSupDetail;
+drawSupDetail = function (r) {
+  drawSupDetail115(r);
+  if (!IS_PC) return;
+  var accs = r.accs.length ? r.accs : r.all, sheet = document.querySelector('#layer .sheet'); if (!sheet) return;
+  sheet.querySelectorAll('[data-pwv]').forEach(function (s) {
+    var k = s.dataset.pwv, p = k.split('|'), a = accs[Number(p[0])]; if (!a) return;
+    call('apiAccReveal', KEY, a.co, a.name, p[1], 'pc').then(function (v) {
+      s.textContent = v;
+      var cb = sheet.querySelector('[data-pwcp="' + k + '"]'); if (cb) cb.onclick = function () { toast(copy(v) ? '복사했어요' : '복사가 안 됐어요'); };
+      var sh = sheet.querySelector('[data-pwshow="' + k + '"]'); if (sh) sh.remove();
+    }).catch(function () { });
+  });
+};
+/* ---------- v116 실장님·매니저님 공지: PC 원수사 로그인 보는 법 ---------- */
+function rgNoticeOn() {
+  if (!S.data) return false;
+  var r = S.asRole || S.data.me.role;
+  if (['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(r) < 0) return false;
+  try { if (!S.asRole && localStorage.getItem('rgN1_' + KEY) === '1') return false; } catch (e) { }
+  return true;
+}
+function rgNoticeHtml() {
+  return '<div class="card" id="rgNotice" style="margin:8px 20px 0;padding:14px 16px;border:2px solid #1F4E96;background:#EEF3FB">' +
+    '<b style="font-size:15px">📢 지점장님 공지 · 원수사 로그인, 이렇게 보세요 (PC)</b>' +
+    '<div style="font-size:13.5px;line-height:1.75;margin-top:6px;color:#22324A">' +
+    '① PC로 앱을 열면 <b>오른쪽 끝에 보험사 아이콘 줄</b>이 있어요<br>' +
+    '② 맨 위 <b>「👤 누구 계정」</b>에서 지점원 이름을 고르세요 (톡톡에서 그 사람 방을 열면 자동으로 바뀌어요)<br>' +
+    '③ 보험사 아이콘을 누르면 <b>아이디·비밀번호가 바로</b> 떠요 → 「복사」 누르고 붙여넣기<br>' +
+    '④ 「🌐 사이트 열기」를 누르면 왼쪽 창에 사이트가 열려요<br>' +
+    '⑤ 비밀번호가 바뀌었으면 메모 아래 <b>「✎ 아이디·비밀번호 수정」</b>으로 바로 고쳐 주세요<br>' +
+    '<span class="mute" style="font-size:12px">톡톡 요청 아래에도 고객 정보와 그 지점원 로그인이 같이 떠요 · 비밀번호는 PC에서만 · 열람 기록이 남아요</span></div>' +
+    '<button class="btn pri" id="rgOk" style="width:100%;margin-top:10px">확인했어요</button></div>';
+}
+function rgPut() {
+  var app = document.getElementById('app'); if (!app || !rgNoticeOn() || document.getElementById('rgNotice')) return;
+  if (['sup', 'home'].indexOf(S.tab) < 0) return;
+  var w = document.createElement('div'); w.innerHTML = rgNoticeHtml(); var c = w.firstChild;
+  var top = app.querySelector('.top'); if (top && top.parentNode === app) app.insertBefore(c, top.nextSibling); else app.insertBefore(c, app.firstChild);
+  document.getElementById('rgOk').onclick = function () { if (S.asRole) { toast('미리보기라 확인 표시는 안 남겨요'); return; } try { localStorage.setItem('rgN1_' + KEY, '1'); } catch (e) { } c.remove(); toast('확인했어요'); };
+}
+var bind116 = bind;
+bind = function () { bind116.apply(this, arguments); try { rgPut(); } catch (e) { } };
 </script>
 </body>
 </html>
