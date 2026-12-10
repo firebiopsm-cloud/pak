@@ -4944,6 +4944,83 @@ tkMultiSend = function () {
   else if (t.length) tkFavLearn(t, []);
   tkMultiSend92();
 };
+
+/* ---------- v94: 고르기는 대화창 안에서 — 위 탭 없애고, 고객 종류 버튼을 말풍선으로 ---------- */
+tkChTabs = function () { return ''; };
+tkChOf = function () { return S.tkCh || 'old'; };   // 대화는 한 줄로 모두 보이게
+function tkChoiceBubble() {
+  return '<div style="display:flex;gap:8px;align-items:flex-start;margin:6px 0 10px"><span style="font-size:22px">🤖</span>' +
+    '<div style="flex:1;background:#fff;border-radius:4px 14px 14px 14px;padding:10px 12px;box-shadow:0 1px 1px rgba(0,0,0,.08)">' +
+    '<div style="font-size:14.5px;font-weight:800">' + tkTypesLabel() + ' · 어떤 고객인가요?</div>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">' +
+    '<button data-tkpick="new" style="min-height:52px;border-radius:12px;border:2px solid #E0A800;background:#FFF6D6;color:#7A5A00;font-weight:900;font-size:15px">🆕 신규</button>' +
+    '<button data-tkpick="old" style="min-height:52px;border-radius:12px;border:2px solid #0F6B55;background:#0F6B55;color:#fff;font-weight:900;font-size:15px">📂 기계약 · 이관</button></div>' +
+    '<button data-tkclear="1" style="border:0;background:none;color:var(--mute);font-size:12.5px;margin-top:6px">✕ 그만하기</button></div></div>';
+}
+var tkPickHtml93 = tkPickHtml;
+tkPickHtml = function () {
+  if (!talkOwner()) return '';
+  if (S.tkQuick) return tkPickHtml93();
+  if (!(S.tkTypes || []).length) return '';
+  if (!S.tkChosen) return tkChoiceBubble();
+  return tkPickHtml93();
+};
+var tkPickBind93 = tkPickBind;
+tkPickBind = function () {
+  if (!talkOwner()) return;
+  if (!S.tkQuick && (S.tkTypes || []).length && !S.tkChosen) {
+    document.querySelectorAll('[data-tkpick]').forEach(function (b) { b.onclick = function () { S.tkCh = b.dataset.tkpick; S.tkChosen = true; S.tkFocusNext = true; tkPickRedraw(); tkScrollEnd(); }; });
+    tkActBind(); return;
+  }
+  if (!S.tkQuick && !(S.tkTypes || []).length) { tkActBind(); return; }
+  tkPickBind93();
+};
+function tkScrollEnd() { setTimeout(function () { window.scrollTo(0, document.body.scrollHeight); }, 30); }
+/* 고르는 칸을 입력줄이 아니라 대화 맨 아래(눈 가는 곳)에 */
+var talkHtml93 = talkHtml;
+talkHtml = function () {
+  var real = tkPickHtml, pick = talkOwner() ? real() : '';
+  tkPickHtml = function () { return ''; };
+  var h; try { h = talkHtml93(); } finally { tkPickHtml = real; }
+  h = h.replace('<div id="tkPick"></div>', '');
+  h = h.replace(/(id="tkList" style="[^"]*?padding:12px 12px )\d+px/, '$110px');
+  var at = h.indexOf('<div id="tkBar"');
+  if (at > 0) h = h.slice(0, at) + '<div id="tkPick" style="background:#B2C7D9;padding:0 12px ' + (talkOwner() ? 270 : 160) + 'px">' + pick + '</div>' + h.slice(at);
+  return h;
+};
+/* 업무 버튼을 누르면 대화 맨 아래에 「어떤 고객인가요?」가 뜨고 그쪽으로 내려감 */
+tkActBind = function () {
+  document.querySelectorAll('[data-tkact]').forEach(function (b) {
+    b.onclick = function () {
+      var l = (S.tkTypes || []).slice(), i = l.indexOf(b.dataset.tkact);
+      if (i >= 0) l.splice(i, 1); else l.push(b.dataset.tkact);
+      S.tkTypes = l; tkSyncIntent(); S.tkQuick = null;
+      if (!l.length) { S.tkChosen = false; S.tkSel = []; }
+      render(); tkScrollEnd();
+    };
+  });
+};
+document.addEventListener('click', function (e) {
+  var t = e.target && e.target.closest && e.target.closest('[data-tkclear],[data-tkmode="x"],[data-tkqx]');
+  if (t) { S.tkChosen = false; setTimeout(function () { S.tkTypes = []; tkSyncIntent(); }, 0); }
+  var f = e.target && e.target.closest && e.target.closest('[data-tkfav]');
+  if (f) setTimeout(tkScrollEnd, 120);
+}, true);
+/* 보내고 나면 처음으로 */
+var tkSyncIntent93 = tkSyncIntent;
+tkSyncIntent = function () { tkSyncIntent93(); if (!(S.tkTypes || []).length) S.tkChosen = false; };
+var tkGuide93 = tkGuide;
+tkGuide = function () {
+  if (S.tab === 'talk' && talkOwner() && !S.tkQuick && !(S.tkTypes || []).length) {
+    document.querySelectorAll('.tkGo,.tkGoBtn').forEach(function (x) { x.classList.remove('tkGo', 'tkGoBtn'); });
+    var t = document.getElementById('tkIn'); if (t && !t.value.trim()) t.classList.add('tkGo'); S.tkFocusNext = false; return;
+  }
+  if (S.tab === 'talk' && talkOwner() && !S.tkQuick && !S.tkChosen) {
+    document.querySelectorAll('.tkGo,.tkGoBtn').forEach(function (x) { x.classList.remove('tkGo', 'tkGoBtn'); });
+    document.querySelectorAll('[data-tkpick]').forEach(function (b) { b.classList.add('tkGoBtn'); }); S.tkFocusNext = false; return;
+  }
+  tkGuide93();
+};
 </script>
 </body>
 </html>
