@@ -6877,6 +6877,76 @@ var bind134 = bind;
 bind = function () { bind134.apply(this, arguments); try { noRemote134(); } catch (e) { } };
 var openSheet134 = openSheet;
 openSheet = function () { var r = openSheet134.apply(this, arguments); try { noRemote134(); } catch (e) { } return r; };
+/* ---------- v135 로그인 메모 붙여넣기: 형식 상관없이 보험사 이름 + 아이디·비번만 있으면 읽기 ---------- */
+var ACC_FREE = [[/메리츠/, '메리츠화재'], [/삼성\s*화재/, '삼성화재'], [/삼성\s*생명/, '삼성생명'], [/현대\s*해상/, '현대해상'], [/푸본/, '푸본현대생명'],
+  [/(DB|동부)\s*(손|화재)/i, 'DB손보'], [/(DB|동부)\s*생명/i, 'DB생명'], [/KB\s*손|LIG/i, 'KB손보'], [/KB\s*(생명|라이프)/i, 'KB라이프'],
+  [/한화\s*(손|화재)/, '한화손보'], [/한화\s*생명/, '한화생명'], [/롯데/, '롯데손보'], [/흥국\s*화재/, '흥국화재'], [/흥국\s*생명/, '흥국생명'],
+  [/(농협|NH)\s*손/i, '농협손보'], [/(농협|NH)\s*생/i, '농협생명'], [/하나\s*손/, '하나손보'], [/하나\s*생/, '하나생명'],
+  [/라이나\s*손/, '라이나손보'], [/라이나/, '라이나생명'], [/처브|CHUBB/i, '처브라이프'], [/MG\s*손|예별|그린\s*손/i, '예별손보'],
+  [/AIG/i, 'AIG손보'], [/AXA|악사/i, 'AXA손보'], [/교보/, '교보생명'], [/동양\s*생명/, '동양생명'], [/메트|metlife/i, '메트라이프'],
+  [/미래에셋|PCA/i, '미래에셋생명'], [/신한/, '신한라이프'], [/ABL/i, 'ABL생명'], [/AIA/i, 'AIA생명'], [/IBK/i, 'IBK연금보험'],
+  [/\biM\b|iM\s*라이프|DGB/, 'iM라이프'], [/KDB/i, 'KDB생명'], [/BNP|카디프/i, 'BNP파리바'], [/보케어/, '보케어'], [/세일즈\s*플러스/, '세일즈플러스']];
+var ACC_K = { id: /^(아이디|id|코드번호|코드|사번|사원번호|로그인)$/i, pw: /^(비번|비밀번호|pw|password|패스워드|암호)$/i, pin: /^(간편|간편번호|간편비번|핀|핀번호|pin|인증번호|간편인증)$/i, birth: /^(생년월일|생일|생년)$/ };
+function accFreeCo(l) { for (var i = 0; i < ACC_FREE.length; i++) { var m = l.match(ACC_FREE[i][0]); if (m) return { co: ACC_FREE[i][1], m: m[0] }; } return null; }
+function accFree(text) {
+  var out = [], cur = null;
+  var skip = /지점장|매니저|총무|팩스|fax|전화|연락처|주소|이메일|메일|담당/i;
+  String(text || '').split(/\r?\n/).forEach(function (raw) {
+    var l = raw.replace(/^[\s○●◎★☆■□▶▷•·\-*>]+/, '').replace(/^\d{1,2}\s*[).]\s*/, '').trim(); if (!l) return;
+    var labeled = /(아이디|id|코드|비번|비밀번호|pw|간편|핀|pin|생년월일)\s*[:：=]/i.test(l);
+    var f = accFreeCo(l);
+    if (f && cur && (!cur.id || !cur.pw) && !/\s/.test(l) && !/[가-힣]/.test(l)) f = null;   // 비번에 AIA 같은 글자가 섞인 경우
+    if (f) { cur = { co: f.co, id: '', pw: '', pin: '', birth: '' }; out.push(cur); l = l.replace(f.m, ' ').replace(/^\s*(손해보험|해보험|화재|해상|손보|생명보험|생명|라이프|연금보험|보험)/, ' ').replace(/[()\[\]]/g, ' ').trim(); if (!l) return; }
+    if (!cur) return;
+    if (skip.test(l) && !labeled) return;
+    // 「아이디: x 비번: y」 처럼 이름표가 있는 값
+    var rest = l.replace(/([가-힣A-Za-z]+)\s*[:：=]\s*(\S+)/g, function (all, k, v) {
+      k = k.trim();
+      if (ACC_K.id.test(k)) { cur.id = cur.id || v; return ' '; }
+      if (ACC_K.pw.test(k)) { cur.pw = cur.pw || v; return ' '; }
+      if (ACC_K.pin.test(k)) { cur.pin = cur.pin || v; return ' '; }
+      if (ACC_K.birth.test(k)) { cur.birth = cur.birth || v.replace(/[^0-9]/g, ''); return ' '; }
+      return skip.test(k) ? ' ' : all;
+    });
+    // 「아이디 abc」 처럼 띄어쓰기만 있는 이름표
+    var tk = rest.split(/\s*\/\s*|\s+/).filter(Boolean), vals = [];
+    for (var i = 0; i < tk.length; i++) {
+      var t = tk[i], nx = tk[i + 1];
+      if (nx && ACC_K.id.test(t)) { cur.id = cur.id || nx; i++; continue; }
+      if (nx && ACC_K.pw.test(t)) { cur.pw = cur.pw || nx; i++; continue; }
+      if (nx && ACC_K.pin.test(t)) { cur.pin = cur.pin || nx; i++; continue; }
+      if (nx && ACC_K.birth.test(t)) { cur.birth = cur.birth || nx.replace(/[^0-9]/g, ''); i++; continue; }
+      if (ACC_K.id.test(t) || ACC_K.pw.test(t) || ACC_K.pin.test(t) || ACC_K.birth.test(t)) continue;
+      vals.push(t);
+    }
+    vals.forEach(function (v) {
+      if (!cur.id) { cur.id = v; return; }
+      if (!cur.pw) { cur.pw = v; return; }
+      if (/^\d{4}$/.test(v) && !cur.pin) { cur.pin = v; return; }
+      if (/^((19|20)?\d{6})$/.test(v.replace(/[.-]/g, '')) && !cur.birth) { cur.birth = v.replace(/[^0-9]/g, ''); return; }
+    });
+  });
+  // 같은 보험사가 두 번 나오면 값이 있는 쪽으로 합치기
+  var by = {};
+  out.forEach(function (x) { var o = by[x.co]; if (!o) { by[x.co] = x; return; } ['id', 'pw', 'pin', 'birth'].forEach(function (k) { o[k] = o[k] || x[k]; }); });
+  return Object.keys(by).map(function (k) { var x = by[k]; return { co: x.co, id: x.id, pw: x.pw, pin: x.pin, birth: x.birth, note: '', on: !!(x.id && x.pw) }; });
+}
+var accParse135 = accParse;
+accParse = function (text) {
+  var a = [], b = [];
+  try { a = accParse135(text) || []; } catch (e) { }
+  try { b = accFree(text) || []; } catch (e) { }
+  var good = function (l) { return l.filter(function (x) { return x.id && x.pw; }).length; };
+  return good(b) > good(a) ? b : a.length ? a : b;
+};
+/* 안내 문구도 「형식 상관없어요」로 */
+var openSheet135 = openSheet;
+openSheet = function (h) {
+  if (typeof h === 'string' && h.indexOf('id="abT"') >= 0) h = h.replace(/<div class="sub">휴대폰 메모나[^<]*<\/div>/, '<div class="sub">형식은 상관없어요. 보험사 이름과 아이디·비밀번호만 들어 있으면 앱이 알아서 나눠요. 담당자·팩스·전화번호 같은 줄은 알아서 빼요. 나눈 걸 한 번 확인하고 저장하면 바로 반영돼요.</div>');
+  return openSheet135.apply(this, [h].concat([].slice.call(arguments, 1)));
+};
+var toast135 = toast;
+toast = function (m) { if (m === '보험사 이름 줄(○ 메리츠화재 처럼)을 찾지 못했어요') m = '보험사 이름을 못 찾았어요 · 「메리츠」「삼성화재」처럼 보험사 이름이 한 줄에 있어야 해요'; return toast135.apply(this, [m].concat([].slice.call(arguments, 1))); };
 </script>
 </body>
 </html>
