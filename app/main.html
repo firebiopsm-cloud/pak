@@ -5763,11 +5763,12 @@ function railDraw() {
   var el = document.getElementById('rail');
   if (!el) { el = document.createElement('div'); el.id = 'rail'; document.body.appendChild(el); }
   var l = railItems(); S.railL = l;
-  el.innerHTML = '<div style="font-size:11px;font-weight:900;color:#0F6B55;text-align:center;margin:2px 0 6px">⭐ 원수사</div>' + l.map(function (x, i) {
+  var ai = S.data.me.role === '지점장' ? [['Claude', 'https://claude.ai', '#D97757', 'C'], ['ChatGPT', 'https://chatgpt.com', '#10A37F', 'G'], ['Notion', 'https://www.notion.so', '#111111', 'N']] : [];
+  el.innerHTML = (ai.length ? '<div style="font-size:11px;font-weight:900;color:#6B21A8;text-align:center;margin:2px 0 6px">🤖 AI 도구</div>' + ai.map(function (a) { return '<a class="ri" href="' + a[1] + '" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><i style="background:' + a[2] + '">' + a[3] + '</i><span>' + a[0] + '</span></a>'; }).join('') + '<div style="height:1px;background:#DCE5E2;margin:6px 2px 8px"></div>' : '') + '<div style="font-size:11px;font-weight:900;color:#0F6B55;text-align:center;margin:2px 0 6px">⭐ 원수사</div>' + l.map(function (x, i) {
     return '<div class="ri" draggable="true" data-ri="' + i + '" title="' + esc(x.co) + (x.acc ? ' · 내 로그인 있음' : '') + '"><i style="background:' + x.c + '">' + esc(x.co.replace(/손보|손해보험|화재|해상|생명|라이프|연금보험/g, '').slice(0, 2) || x.co.slice(0, 2)) + '</i><span>' + esc(x.co) + '</span>' + (x.acc ? '<b class="dot"></b>' : '') + '</div>';
   }).join('') + '<button id="railPaste" title="로그인 메모 붙여넣기">📋</button><div style="font-size:9.5px;color:#6B7A76;text-align:center;line-height:1.3;margin-top:4px">끌어서<br>순서 변경</div>';
   var drag = null;
-  el.querySelectorAll('.ri').forEach(function (d) {
+  el.querySelectorAll('.ri[data-ri]').forEach(function (d) {
     d.onclick = function () { railOpen(S.railL[Number(d.dataset.ri)]); };
     d.ondragstart = function (e) { drag = Number(d.dataset.ri); d.style.opacity = '.4'; try { e.dataTransfer.setData('text/plain', 'x'); } catch (x) { } };
     d.ondragend = function () { d.style.opacity = ''; };
