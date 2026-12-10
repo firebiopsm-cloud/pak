@@ -378,7 +378,7 @@ function homeHtml() {
   if (isPartner()) acts = acts.replace(/<button class="btn" id="backBtn">[\s\S]*?<\/button>/, '<button class="btn" data-tab-go="sup">🧾 서포트 요청</button>');
   var mm = Number(d.today.slice(5, 7)), nud = [];
   if (d.mplan === false && !isPartner()) nud.push('<button id="mpNudge" style="border:1.5px solid #B9D7CF;background:var(--gl);color:var(--g)"><b>📋 ' + mm + '월 계획 세우기</b><span>내 분석 보고 목표 넣기 ›</span></button>');
-  if (d.wgoal === false && !isPartner()) nud.push('<button id="wgNudge" style="border:1.5px solid #E9C29F;background:var(--warnbg);color:var(--warn)"><b>🎯 이번 주 목표</b><span>AP·PT·청약 목표 넣기 ›</span></button>');
+  if (false && d.wgoal === false && !isPartner()) nud.push('<button id="wgNudge" style="border:1.5px solid #E9C29F;background:var(--warnbg);color:var(--warn)"><b>🎯 이번 주 목표</b><span>AP·PT·청약 목표 넣기 ›</span></button>');
   // 배치: ① 지금 할 일(검색·버튼·오늘 방문·다음 전화·오늘 할 일) → ② 이번 주/달 설정 → ③ 도구 → ④ 참고 정보
   var mir = mirror() ? '<div class="card" style="width:calc(100% - 40px);margin-top:10px;background:#EEF3FB;border:1.5px dashed #9DB6DE;font-size:13px;font-weight:700;color:#1F4E96">👀 ' + esc(d.who) + '님 휴대폰에 보이는 화면 그대로예요 · 여기서 누르면 ' + esc(d.who) + '님 기록에 남아요</div>' : '';
   var html = head + (mirror() ? '' : viewSwitch() + sel) + mirrorBar() + checkinBanner() + coachHtml(h) + eventCard() + supCard() + homeSearchHtml() + acts + rejectHtml(false) + quickHtml() + nearBtn() + boardHtml() + instCard() + perfImgCard() + gaHtml() + visitBanner(h, d.today) + (nud.length ? '<div class="nudge2">' + nud.join('') + '</div>' : '') + (statUp ? stat : '');
@@ -682,7 +682,7 @@ function gaListSheet() {
   }).catch(function (m) { toast(m); closeSheet(); });
 }
 function quickHtml() {
-  var goalTile = S.data && S.data.mplan !== true && S.data.me.role !== '서포트 매니저' && !isPartner();
+  var goalTile = false;
   return '<div class="quick"' + (goalTile ? ' style="grid-template-columns:repeat(5,minmax(0,1fr))"' : '') + '>' +
     (goalTile ? '<a href="#" id="goalTile"><span class="ico" style="background:#FDEBDD;color:var(--warn);font-size:16px">🎯</span>목표 수정</a>' : '') +
     navQuick() +
@@ -2870,14 +2870,7 @@ function supTabHtml() {
       }).join('') + '</div>' + (fl.length > lim.length ? '<button class="more" id="mcMore">고객 더 보기 (' + (fl.length - lim.length) + '명)</button>' : '') : '<div class="empty">' + (q0 ? '찾는 고객이 없어요' : 'DB에 고객이 없어요') + '</div>';
     }
   }
-  html += stCard;
-  var f = S.srF || 'run', mine = L.mine;
-  var g = { run: mine.filter(function (x) { return x.st !== '완료' && !supNew(x); }), ans: mine.filter(supNew), done: mine.filter(function (x) { return x.st === '완료' && !supNew(x); }) };
-  html += '<div class="sec"><h2>내 요청</h2></div><div class="chips">' + [['run', '진행 중'], ['ans', '답 옴'], ['done', '완료']].map(function (x) {
-    return '<button data-srf="' + x[0] + '"' + (f === x[0] ? ' class="on"' : '') + '>' + x[1] + ' ' + g[x[0]].length + '</button>';
-  }).join('') + '</div>';
-  var l = g[f];
-  html += l.length ? '<div class="list">' + l.map(supMineCard).join('') + '</div>' : '<div class="empty">' + { run: '진행 중인 요청이 없어요', ans: '새로 온 답이 없어요', done: '완료된 요청이 없어요' }[f] + '</div>';
+  // v91: 처리 현황 · 내 요청 목록은 위쪽 「요청 현황」으로 옮김
   return html;
 }
 function supNew(x) { return !x.ack && (x.st === '완료' || x.st === '보완 요청' || (x.talk && x.talk.length && x.talk[x.talk.length - 1].by !== S.data.me.name)); }
@@ -3636,7 +3629,7 @@ function mainHtml() {
   if (d.talk) html += '<button class="card" data-tab-go="talk" style="width:calc(100% - 40px);text-align:left;cursor:pointer;margin-top:10px;border:1.5px solid #9DB6DE;background:#EEF3FB"><b style="font-size:15px;color:#1F4E96">💬 톡톡 새 메시지 ' + d.talk + '</b></button>';
   var mm = Number(d.today.slice(5, 7)), nud = [];
   if (d.mplan === false && !isPartner()) nud.push('<button id="mpNudge" style="border:1.5px solid #B9D7CF;background:var(--gl);color:var(--g)"><b>📋 ' + mm + '월 계획 세우기</b><span>내 분석 보고 목표 넣기 ›</span></button>');
-  if (d.wgoal === false && !isPartner()) nud.push('<button id="wgNudge" style="border:1.5px solid #E9C29F;background:var(--warnbg);color:var(--warn)"><b>🎯 이번 주 목표</b><span>AP·PT·청약 목표 넣기 ›</span></button>');
+  if (false && d.wgoal === false && !isPartner()) nud.push('<button id="wgNudge" style="border:1.5px solid #E9C29F;background:var(--warnbg);color:var(--warn)"><b>🎯 이번 주 목표</b><span>AP·PT·청약 목표 넣기 ›</span></button>');
   if (nud.length) html += '<div class="nudge2">' + nud.join('') + '</div>';
   html += eventCard() + boardHtml() +
     '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 20px 0">' + [['nearBtn', '📍 내 주변'], ['', '🔑 원수사', 'ins'], ['', '🔍 고객 찾기', '', 'cust'], ['', '⋯ 더보기', 'soon']].map(function (x) { return '<button class="chip"' + (x[0] ? ' id="' + x[0] + '"' : '') + (x[2] ? ' data-tab-go="' + x[2] + '"' : '') + (x[3] ? ' data-more="' + x[3] + '"' : '') + ' style="border:1.5px solid var(--line);background:#fff;font-weight:800;font-size:13px;padding:8px 12px">' + x[1] + '</button>'; }).join('') + '</div>' +
@@ -4695,6 +4688,73 @@ function imgShrink(file, cb) {
 }
 var fileB64_0 = fileB64;
 fileB64 = function (f, cb) { if (f && /^image\//.test(f.type) && f.size > 600000) imgShrink(f, function (g) { fileB64_0(g, cb); }); else fileB64_0(f, cb); };
+
+/* ---------- v91: 서포트 — 업무별 요청 추적 · 결과 바로가기 · 취소 ---------- */
+function srMinTime(s) { s = String(s || ''); return s.length >= 16 ? s.slice(5, 10).replace('-', '/') + ' ' + s.slice(11, 16) : s.slice(5, 10).replace('-', '/'); }
+function srAgo(s) { var t = new Date(String(s || '').replace(' ', 'T')); if (isNaN(t)) return ''; var m = Math.round((Date.now() - t) / 60000); return m < 60 ? m + '분째' : m < 1440 ? Math.round(m / 60) + '시간째' : Math.round(m / 1440) + '일째'; }
+function supTrack(L) {
+  var mine = (L && L.mine) || [], today = S.data.today;
+  var cut = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
+  var live = mine.filter(function (x) { return x.st !== '완료' || supNew(x) || String(x.doneAt || x.at).slice(0, 10) >= cut; });
+  var types = ['보장분석', '정보동의', '고객등록', '배서', '원수사 정보 확인', '고객정보 업데이트'].filter(function (t) { return live.some(function (x) { return x.type === t; }); });
+  var cnt = function (t) { return live.filter(function (x) { return (!t || x.type === t) && (x.st !== '완료' || supNew(x)); }).length; };
+  if (S.srT && types.indexOf(S.srT) < 0) S.srT = '';
+  if (S.srT == null) { var nw = live.filter(supNew)[0]; S.srT = nw ? nw.type : ''; }
+  var cur = S.srT;
+  var tabs = [['', '전체']].concat(types.map(function (t) { return [t, srLabel(t)]; }));
+  var h = '<div class="sec"><h2>📋 요청 현황</h2><span class="mute" style="font-size:12px">최근 2주 · 결과 오면 ▶</span></div>' +
+    '<div style="display:flex;gap:6px;overflow-x:auto;margin:0 20px 6px;padding-bottom:2px">' + tabs.map(function (x) {
+      var on = cur === x[0], n = cnt(x[0]);
+      return '<button data-srt="' + esc(x[0]) + '" style="flex:none;border:0;border-radius:10px;padding:8px 12px;font-weight:800;font-size:13.5px;background:' + (on ? 'var(--g)' : '#E4EBE8') + ';color:' + (on ? '#fff' : '#3A4A46') + '">' + esc(x[1]) + (n ? ' ' + n : '') + '</button>';
+    }).join('') + '</div>';
+  var l = live.filter(function (x) { return !cur || x.type === cur; });
+  var rank = function (x) { return supNew(x) ? 0 : x.st === '보완 요청' ? 1 : x.st !== '완료' ? 2 : 3; };
+  l.sort(function (a, b) { return rank(a) - rank(b) || String(b.at).localeCompare(String(a.at)); });
+  if (!l.length) return h + '<div class="empty">요청이 없어요 · 톡톡이나 위 버튼으로 요청해 보세요</div>';
+  return h + '<div style="margin:0 20px">' + l.slice(0, 30).map(supTrackCard).join('') + '</div>';
+}
+function supTrackCard(x) {
+  var cx = /^🚫/.test(x.result || ''), nw = supNew(x), done = x.st === '완료', fix = x.st === '보완 요청';
+  var stLabel = cx ? '취소' : done ? (nw ? '완료 · 결과 도착' : '완료') : fix ? '보완 요청' : x.st;
+  var col = cx ? '#8A9894' : done ? '#1F4E96' : fix ? '#B4540A' : 'var(--g)';
+  var lv = cx ? 0 : done ? 3 : (x.st === '진행 중' || fix) ? 2 : 1;
+  var bar = '<div style="display:flex;gap:3px;margin-top:8px">' + [1, 2, 3].map(function (i) { return '<i style="flex:1;height:6px;border-radius:9px;background:' + (i <= lv ? (fix && i === 2 ? '#E0A800' : col) : '#DCE5E1') + '"></i>'; }).join('') + '</div>';
+  var tl = '접수 ' + srMinTime(x.at) + (x.doneBy ? ' → ' + x.doneBy + ' ' + (done ? '완료 ' : x.st + ' ') + srMinTime(x.doneAt) : ' → ' + (x.to === '서포트' ? '실장님·매니저님' : x.to) + ' 대기') + (!done ? ' · ' + srAgo(x.at) : '');
+  var files = x.rfile ? String(x.rfile).split('\n').filter(Boolean) : [];
+  var last = x.talk && x.talk.length ? x.talk[x.talk.length - 1] : null;
+  var btns = [];
+  if (files.length) btns.push('<a class="btn pri" style="min-height:36px;font-size:13px;display:inline-flex;align-items:center" href="' + esc(files[0]) + '" target="_blank">📊 결과 열기' + (files.length > 1 ? ' (' + files.length + ')' : '') + '</a>');
+  if (nw) btns.push('<button class="btn" style="min-height:36px;font-size:13px;border-color:#1F4E96;color:#1F4E96" data-srack="' + esc(x.id) + '">✓ 확인했어요</button>');
+  if (!done) btns.push('<button class="btn" style="min-height:36px;font-size:13px" data-srrep="' + esc(x.id) + '">' + (fix ? '📎 답하기 · 사진 추가' : '💬 물어보기') + '</button>');
+  if (!done) btns.push('<button class="btn" style="min-height:36px;font-size:13px;color:#C0392B;border-color:#E8B4AC" data-srcancel="' + esc(x.id) + '">🚫 취소</button>');
+  return '<div class="card" style="margin:0 0 8px;' + (nw ? 'border:2px solid ' + col : fix ? 'border:2px solid #E0A800' : '') + (cx ? ';opacity:.6' : '') + '">' +
+    '<div class="row"><span><b style="font-size:16px">' + esc(x.cust) + '</b> <span class="chip" style="background:' + col + ';color:#fff">' + esc(stLabel) + '</span> <span class="mute" style="font-size:12px">' + esc(srLabel(x.type)) + '</span></span>' + (nw || fix ? '<b style="color:' + col + ';font-size:18px">▶</b>' : '') + '</div>' +
+    bar + '<div class="mute" style="font-size:12px;margin-top:4px">' + esc(tl) + '</div>' +
+    (x.where && x.where !== '전체 조회' ? '<div class="mute" style="font-size:12px">🏢 ' + esc(x.where) + '</div>' : '') +
+    (x.result && !cx ? '<div style="font-size:13px;margin-top:6px;background:' + (fix ? 'var(--warnbg)' : 'var(--bg)') + ';border-radius:8px;padding:6px 8px">' + (fix ? '⚠ ' : '📝 ') + esc(x.result) + '</div>' : '') +
+    (last && !done ? '<div style="font-size:12.5px;margin-top:6px">💬 ' + esc(last.by) + ': ' + esc(last.text) + '</div>' : '') +
+    (btns.length ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + btns.join('') + '</div>' : '') + '</div>';
+}
+var supTabHtml90 = supTabHtml;
+supTabHtml = function () {
+  var h = supTabHtml90();
+  if (isSec() || cmMode() || !S.srList) return h;
+  var mk = '+ 서포트 업무 요청하기</button>', i = h.indexOf(mk);
+  var tr = supTrack(S.srList);
+  return i >= 0 ? h.slice(0, i + mk.length) + tr + h.slice(i + mk.length) : h + tr;
+};
+var bindSupTab90 = bindSupTab;
+bindSupTab = function () {
+  bindSupTab90.apply(this, arguments);
+  document.querySelectorAll('[data-srt]').forEach(function (b) { b.onclick = function () { S.srT = b.dataset.srt; document.getElementById('app').innerHTML = supTabHtml(); bind(); }; });
+  document.querySelectorAll('#app [data-srcancel]').forEach(function (b) { b.onclick = function () { srCancel(b.dataset.srcancel); }; });
+};
+/* 하단 메뉴: 현황 빼기 · 서포트에서 원수사 빼기 (홈 🔑 원수사로) */
+var navTabs90 = navTabs;
+navTabs = function () { return navTabs90().filter(function (t) { return t[0] !== 'perf' || isSec() || cmMode() || isPartner(); }); };
+supSeg = function () { return ''; };
+var goalBanner90 = goalBanner;
+goalBanner = function () { var h = goalBanner90(); return h ? h + '<div style="margin:6px 20px 0;text-align:right"><button data-tab-go="perf" style="border:0;background:none;color:var(--g);font-weight:800;font-size:13px">📈 이번 달 실적 자세히 ›</button></div>' : h; };
 </script>
 </body>
 </html>
