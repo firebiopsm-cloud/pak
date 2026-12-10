@@ -5527,6 +5527,40 @@ bind = function () {
   document.querySelectorAll('[data-sapb]').forEach(function (b) { b.onclick = function () { var c = S.apList[Number(b.dataset.sapb)]; S.apBackFn = null; apSheet(c, '', 'AP확보'); }; });
   document.querySelectorAll('[data-saprp]').forEach(function (b) { b.onclick = function () { var c = S.apList[Number(b.dataset.saprp)]; reportSheet(c.id, c.visit || null); }; });
 };
+/* ---------- v102 휴대폰에서 「💻 PC 화면 미리보기」: 같은 앱을 1440px 폭으로 띄워 줄여 보여 줌 ---------- */
+var PCV_ = /[?&]pcv=1/.test(location.search);
+var verTag101 = verTag;
+verTag = function () {
+  var b = (!PCV_ && !IN_GAS && window.innerWidth < 1100) ? '<button data-pcv="1" style="display:block;margin:14px auto 0;border:1.5px solid #1F4E96;background:#EAF1FB;color:#1F4E96;border-radius:99px;padding:9px 18px;font-size:14px;font-weight:800">💻 PC 화면 미리보기</button>' : '';
+  return b + verTag101();
+};
+function pcvOpen() {
+  var u = location.pathname + '?k=' + encodeURIComponent(KEY) + '&pcv=1&tab=' + encodeURIComponent(S.tab || '') + '&stab=' + encodeURIComponent(S.sTab || '') + (S.as ? '&as=' + encodeURIComponent(S.as) : '');
+  var ov = document.createElement('div'); ov.id = 'pcvOv';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#14201C;display:flex;flex-direction:column';
+  ov.innerHTML = '<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;color:#fff"><b style="flex:1;font-size:15px">💻 PC 화면 미리보기<span style="display:block;font-size:11.5px;font-weight:500;opacity:.8">PC 크롬에서 보이는 모습 그대로예요 · 가로로 돌리면 더 크게</span></b><button id="pcvX" style="border:0;border-radius:10px;padding:8px 14px;font-weight:800;background:#fff;color:#14201C">✕ 닫기</button></div><div id="pcvBox" style="flex:1;position:relative;overflow:hidden;background:#fff"></div>';
+  document.body.appendChild(ov);
+  var box = document.getElementById('pcvBox');
+  var fit = function () {
+    var w = box.clientWidth, h = box.clientHeight, s = w / 1120, f = box.querySelector('iframe');
+    if (!f) { f = document.createElement('iframe'); f.src = u; f.style.cssText = 'position:absolute;left:0;top:0;border:0;width:1120px;transform-origin:0 0;background:#fff'; box.appendChild(f); }
+    f.style.height = Math.round(h / s) + 'px'; f.style.transform = 'scale(' + s + ')';
+  };
+  fit(); window.addEventListener('resize', fit);
+  document.getElementById('pcvX').onclick = function () { window.removeEventListener('resize', fit); ov.remove(); };
+}
+document.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('[data-pcv]'); if (t) { e.preventDefault(); pcvOpen(); } });
+if (PCV_) (function () {
+  var q = new URLSearchParams(location.search), tab = q.get('tab'), stab = q.get('stab'), as = q.get('as'), n = 0;
+  if (as) S.as = as;
+  var iv = setInterval(function () {
+    if (++n > 60) { clearInterval(iv); return; }
+    if (!S.data) return;
+    if (as && S.data.who !== as) { if (!S.pcvRe) { S.pcvRe = 1; S.as = as; S.myCusts = null; S.srList = null; load(); } return; }
+    clearInterval(iv); S.verShown = true; try { closeSheet(); } catch (e) { }
+    if (tab) S.tab = tab; if (stab) S.sTab = stab; render();
+  }, 250);
+})();
 </script>
 </body>
 </html>
