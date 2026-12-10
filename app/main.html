@@ -382,7 +382,7 @@ function homeHtml() {
   // 배치: ① 지금 할 일(검색·버튼·오늘 방문·다음 전화·오늘 할 일) → ② 이번 주/달 설정 → ③ 도구 → ④ 참고 정보
   var mir = mirror() ? '<div class="card" style="width:calc(100% - 40px);margin-top:10px;background:#EEF3FB;border:1.5px dashed #9DB6DE;font-size:13px;font-weight:700;color:#1F4E96">👀 ' + esc(d.who) + '님 휴대폰에 보이는 화면 그대로예요 · 여기서 누르면 ' + esc(d.who) + '님 기록에 남아요</div>' : '';
   var html = head + (mirror() ? '' : viewSwitch() + sel) + mirrorBar() + checkinBanner() + coachHtml(h) + eventCard() + supCard() + homeSearchHtml() + acts + rejectHtml(false) + quickHtml() + nearBtn() + boardHtml() + instCard() + perfImgCard() + gaHtml() + visitBanner(h, d.today) + (nud.length ? '<div class="nudge2">' + nud.join('') + '</div>' : '') + (statUp ? stat : '');
-  if (!isPartner()) html = head + (mirror() ? '' : viewSwitch() + sel) + mirrorBar() + homeSearchHtml() + acts + rejectHtml(false) + visitBanner(h, d.today) + (statUp ? stat : '');
+  if (!isPartner()) html = head + (mirror() ? '' : viewSwitch() + sel) + mirrorBar() + apNowCard() + actRow() + homeSearchHtml() + acts + rejectHtml(false) + visitBanner(h, d.today) + (statUp ? stat : '');
   if (isPartner()) { stat = ''; statUp = false; }
   var tail = goalCardHome(d) + (statUp ? '' : stat) + arriveOptIn() + fbBtn() + verTag();
   if (!isPartner()) tail = (statUp ? '' : stat) + verTag();
@@ -395,7 +395,7 @@ function homeHtml() {
       '<div class="acts"><a href="tel:' + digits(nxt.phone) + '" target="_top">전화</a><button data-call="' + esc(nxt.id) + '">결과 입력</button></div></div>';
   }
   var items = [];
-  h.replies.forEach(function (r) {
+  [].forEach(function (r) {
     items.push('<button class="item" data-reply="' + r.row + '"><span class="t"><span class="l1"><span class="chip c-pur">회신 확인</span><span class="nm">' + esc(shortCo(r.co)) + ' ' + esc(r.who) + '</span></span><span class="l2">' + esc(r.date) + ' ' + esc(r.kind) + ' · 회신 받았으면 눌러서 완료</span></span>' + CHEV + '</button>');
   });
   h.todos.forEach(function (t) {
@@ -706,7 +706,8 @@ function personRow(c, favSet) {
   var ins = S.data.ins, p = digits(c.phone), lc = ins.lastContact[p];
   var chip = /설계/.test(c.role) ? 'c-teal' : /지점장/.test(c.role) ? 'c-blue' : 'c-gray';
   return '<div class="person"><button class="t" data-person="' + p + '"><b>' + esc(c.name) + ' <span class="chip ' + chip + '" style="font-size:11px">' + esc(c.title || c.role) + '</span></b>' +
-    '<span>' + esc(c.phone) + (lc ? ' · 지난 연락 ' + esc(lc.date.slice(5)) + ' ' + esc(lc.kind) : '') + (c.note ? ' · ' + esc(c.note) : '') + '</span></button>' +
+    '<span>' + esc(c.phone) + (lc ? ' · 지난 연락 ' + esc(lc.date.slice(5)) + ' ' + esc(lc.kind) : '') + (c.note ? ' · ' + esc(c.note) : '') + (ins.edits && ins.edits[p] ? ' · <span style="color:#2C5282">✏️ ' + esc(ins.edits[p].d.slice(5).replace('-', '/')) + ' ' + esc(ins.edits[p].by) + ' 수정</span>' : '') + '</span></button>' +
+    '<button class="starbtn" data-insedit="' + p + '" aria-label="담당자 수정" style="font-size:15px">✏️</button>' +
     '<button class="starbtn' + (favSet[p] ? ' on' : '') + '" data-star="' + p + '" aria-label="즐겨찾기">★</button>' +
     (c.kakao ? '<button class="kbtn" data-person="' + p + '" aria-label="카톡">' + KICON + '</button>' : '<a class="kbtn" style="background:#EEF1F0;color:var(--g)" href="tel:' + p + '" target="_top" aria-label="전화"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></a>') +
     '</div>';
@@ -730,7 +731,7 @@ function insHtml() {
   groups.forEach(function (g) { cnt[g.kind] = (cnt[g.kind] || 0) + 1; });
   var html = supSeg('ins') + '<div class="top"><div><small>원수사 ' + groups.length + '곳 · 휴대폰 ' + mobile + '명</small><h1>원수사 연락처</h1></div></div>' +
     '<div class="search"><input id="q" type="search" placeholder="보험사 또는 담당자 검색" value="' + esc(S.q) + '"></div>' +
-    '<button class="btn" data-sup="acc" style="width:calc(100% - 40px);margin:8px 20px 0;border:1.5px dashed #B9C9E4;color:#2C5282">🔑 로그인 정보가 바뀌었나요? 최신화하기</button>';
+    '<div class="note" style="margin:8px 20px 0;background:#EEF3FB;border-radius:10px;padding:9px 12px;color:#2C5282;font-weight:700">👤 담당자가 바뀐 걸 먼저 알게 되면 ✏️ 눌러 바로 고쳐 주세요 · 지점 모두에게 바로 반영돼요</div>';
   if (q) {
     var hits = groups.map(function (g) { return { g: g, list: g.list.filter(function (c) { return (c.co + ' ' + c.name + ' ' + c.title + ' ' + c.role).indexOf(q) >= 0; }) }; }).filter(function (x) { return x.list.length; });
     if (!hits.length) return html + '<div class="empty">찾는 담당자가 없어요</div>';
@@ -1152,9 +1153,11 @@ function apDone(c, a, r) {
     '<div class="preview"><small>고객 안내 문자</small><p style="white-space:pre-line" id="smsText">' + esc(sms) + '</p></div>' +
     '<div class="g2" style="margin-top:12px">' + (r.phone ? '<a class="btn pri" id="apSms" href="' + smsUrl(r.phone, sms) + '" target="_top">문자 보내기</a>' : '<button class="btn" disabled>연락처 없음</button>') +
     '<button class="btn" id="smsCopy">문구 복사</button></div>' +
+    (!cmMode() && !mirror() && S.data.me.name === S.data.who ? '<button class="btn" style="width:100%;margin-top:10px;border:1.5px solid var(--g);color:var(--g)" id="apActCap">💬 비대면으로 제안했나요? 캡처 인증 (2점)</button>' : '') +
     '<button class="btn" style="width:100%;margin-top:10px;border-style:dashed;color:var(--mute)" id="closeBtn">닫기</button>';
   openSheet(html);
   document.getElementById('closeBtn').onclick = closeSheet;
+  var aac = document.getElementById('apActCap'); if (aac) aac.onclick = function () { actSheet({ cid: c.id, name: c.name || r.name, kind: 'AP' }); };
   document.getElementById('smsCopy').onclick = function () { toast(copy(sms) ? '문구를 복사했어요' : '복사가 안 돼요 · 길게 눌러 복사해 주세요'); };
   var aps = document.getElementById('apSms'); if (aps) aps.addEventListener('click', function () { greetLog(c.id, 'AP 안내'); });
   apNear(c, a, r);
@@ -1647,6 +1650,7 @@ function callSheet(id, mode) {
         closeSheet(); render(); toast(c.name + ' 고객님 · ' + b.dataset.res + ' 기록했어요' + (b.dataset.res === '번호상이' ? ' → 매니저님께 연락처 찾기 자동 요청' : ''));
         if (S.chain && b.dataset.res !== '거절') { var nx = (home.calls || []).filter(function (x) { return x.phone && x.id !== c.id; })[0]; if (nx) setTimeout(function () { callSheet(nx.id, 'next'); }, 500); else S.chain = false; }
         if (b.dataset.res === '거절' && home.rejCert && S.data.me.name === S.data.who && !S.cmView) setTimeout(function () { rejCertSheet(c.id); }, 400);
+        if (b.dataset.res === 'PT완료' && !S.chain && S.data.me.name === S.data.who && !S.cmView) setTimeout(function () { actAsk(c, 'PT'); }, 400);
       }).catch(function (m) { toast(m); closeSheet(); });
     };
   });
@@ -1767,7 +1771,7 @@ function personSheet(p) {
     (c.type === '휴대폰' ? '<button class="btn tall" id="smsBtn">문자</button>' : '<span class="btn tall" style="color:var(--mute)">문자 불가</span>') +
     '</div></div>' +
     '<div class="note">' + (c.kakao ? '카톡: 문구가 복사되고 카톡이 열려요 → "' + esc(shortCo(c.co)) + '" 검색 → 대화방에 붙여넣기 → 보내기<br>' : '') +
-    '보내면 연락기록에 남고, 내일 \'회신 확인\'이 오늘 할 일에 떠요</div>';
+    '보내면 연락기록에 남아요</div>';
   openSheet(html); insEditLink(c);
 
   document.querySelectorAll('[data-kind]').forEach(function (b) { b.onclick = function () { S.kind = Number(b.dataset.kind); personSheet(p); }; });
@@ -2355,7 +2359,7 @@ function scoreSheet(sc) {
   document.getElementById('scRe').onclick = function () { this.disabled = true; call('apiScore', KEY).then(function (r) { S.data.score = r; scoreSheet(r); renderBehind(); }).catch(function (e) { toast(e.message || e); }); };
 }
 /* ---------- 활동 인증: AP 현장 인증 · 비대면 캡처 ---------- */
-function actSheet() {
+function actSheet(pre) {
   var d = S.data, h = d.home, vis = h && h.brief ? h.brief.visits : [];
   var self = !mirror();
   var html = '<h4>✅ 활동 인증</h4><div class="sub">인증하면 활동 점수가 바로 올라가요</div>' + ACT_RULE +
@@ -2397,24 +2401,37 @@ function actSheet() {
       }).catch(toast);
     }, 350);
   };
-  function rmPick(cid, name) {
+  if (pre) setTimeout(function () { rmPick(pre.cid, pre.name, pre.kind); }, 0);
+  function rmPick(cid, name, kind0) {
     document.getElementById('rmList').innerHTML = '';
-    var box = document.getElementById('rmPick'); var kind = 'AP';
-    box.innerHTML = '<div class="card" style="margin:8px 0 0"><b>' + esc(name) + '</b><div class="chips" style="margin:8px 0 0"><button data-rmk="AP" class="on">비대면 AP</button><button data-rmk="PT">비대면 PT</button></div>' +
+    var box = document.getElementById('rmPick'); var kind = kind0 || 'AP';
+    box.innerHTML = '<div class="card" id="rmDrop" style="margin:8px 0 0;border:2px dashed var(--g)"><b>' + esc(name) + '</b><div class="chips" style="margin:8px 0 0"><button data-rmk="AP"' + (kind === 'AP' ? ' class="on"' : '') + '>비대면 AP</button><button data-rmk="PT"' + (kind === 'PT' ? ' class="on"' : '') + '>비대면 PT</button></div>' +
+      '<div class="note" style="margin:8px 0 0;font-weight:700;color:var(--g)">💡 PC는 캡처 후 Ctrl+V · 파일을 여기로 끌어다 놓아도 돼요</div>' +
       '<button class="btn pri" style="width:100%;margin-top:10px" id="rmUp">📷 제안 내용 캡처 올리기</button><input type="file" id="rmF" accept="image/*" style="display:none"><div class="note" id="rmRes">설계서·보장분석표 화면이나, 고객에게 제안한 카톡 대화 캡처를 올려 주세요.</div></div>';
     box.querySelectorAll('[data-rmk]').forEach(function (b) { b.onclick = function () { kind = b.dataset.rmk; box.querySelectorAll('[data-rmk]').forEach(function (x) { x.className = x === b ? 'on' : ''; }); }; });
     var f = document.getElementById('rmF'), up = document.getElementById('rmUp');
     up.onclick = function () { if (!self) { toast(d.who + '님 화면 미리보기라 인증은 본인 휴대폰에서 해요'); return; } f.value = ''; f.click(); };
-    f.onchange = function () {
-      var file = f.files[0]; if (!file) return;
+    var send = function (file) {
+      if (!file || !/^image\//.test(file.type)) { toast('사진(캡처)만 올릴 수 있어요'); return; }
+      if (!self) { toast(d.who + '님 화면 미리보기라 인증은 본인 휴대폰에서 해요'); return; }
       up.disabled = true; up.textContent = 'AI가 확인하는 중…';
       fileB64(file, function (b64) {
-        call('apiRemote', KEY, S.as, cid, kind, file.name, file.type, b64).then(function (r) {
+        call('apiRemote', KEY, S.as, cid, kind, file.name || 'capture.png', file.type, b64).then(function (r) {
           gotScore(r);
-          document.getElementById('rmRes').innerHTML = r.ok ? '<b style="color:var(--g)">✓ 인정 · 2점</b> ' + esc(r.why) : '<b style="color:var(--warn)">확인 필요</b> ' + esc(r.why) + '<br>제안 내용이 잘 보이게 다시 캡처해 주세요.';
+          var el = document.getElementById('rmRes'); if (el) el.innerHTML = r.ok ? '<b style="color:var(--g)">✓ 인정 · 2점</b> ' + esc(r.why) : '<b style="color:var(--warn)">확인 필요</b> ' + esc(r.why) + '<br>제안 내용이 잘 보이게 다시 캡처해 주세요.';
           up.disabled = false; up.textContent = '📷 다른 캡처 올리기'; loadMine();
         }).catch(function (e) { up.disabled = false; up.textContent = '📷 제안 내용 캡처 올리기'; toast(e.message || e); });
       });
+    };
+    f.onchange = function () { send(f.files[0]); };
+    var dz = document.getElementById('rmDrop');
+    dz.ondragover = function (e) { e.preventDefault(); dz.style.background = '#F0F8F5'; };
+    dz.ondragleave = function () { dz.style.background = ''; };
+    dz.ondrop = function (e) { e.preventDefault(); dz.style.background = ''; send(e.dataTransfer.files[0]); };
+    document.onpaste = function (e) {
+      if (!document.getElementById('rmDrop')) { document.onpaste = null; return; }
+      var it = Array.prototype.slice.call((e.clipboardData || {}).items || []).filter(function (x) { return /^image\//.test(x.type); })[0];
+      if (it) { e.preventDefault(); send(it.getAsFile()); }
     };
   }
   function loadMine() {
@@ -2865,13 +2882,14 @@ function supTabHtml() {
 function supNew(x) { return !x.ack && (x.st === '완료' || x.st === '보완 요청' || (x.talk && x.talk.length && x.talk[x.talk.length - 1].by !== S.data.me.name)); }
 function supMineCard(x) {
   var last = x.talk && x.talk.length ? x.talk[x.talk.length - 1] : null;
-  return '<div class="item" style="display:block;cursor:default' + (supNew(x) ? ';border:1.5px solid #E9C29F' : '') + '"><div><span class="chip ' + (SR_ST[x.st] || '') + '">' + esc(x.st) + '</span> <span class="chip">' + esc(srLabel(x.type)) + '</span> <span class="mute" style="font-size:12px">' + esc(x.to === '서포트' ? '누구든' : x.to) + ' · ' + esc(x.at.slice(5, 10)) + '</span></div>' +
+  var cx = /^🚫/.test(x.result || '');
+  return '<div class="item" style="display:block;cursor:default' + (supNew(x) ? ';border:1.5px solid #E9C29F' : '') + '"><div><span class="chip ' + (cx ? 'c-gray' : SR_ST[x.st] || '') + '">' + (cx ? '취소' : esc(x.st)) + '</span> <span class="chip">' + esc(srLabel(x.type)) + '</span> <span class="mute" style="font-size:12px">' + esc(x.to === '서포트' ? '누구든' : x.to) + ' · ' + esc(x.at.slice(5, 10)) + '</span></div>' +
     '<div style="font-weight:800;margin-top:4px">' + esc(x.cust) + ' 고객님</div>' +
     (x.result ? '<div style="font-size:13px;margin-top:4px">결과: ' + esc(x.result) + '</div>' : '') +
     (last ? '<div style="font-size:12.5px;margin-top:6px;background:var(--bg);border-radius:8px;padding:6px 8px">💬 ' + esc(last.by) + ': ' + esc(last.text) + '</div>' : '') +
     (x.rfile ? '<div class="note" style="margin:6px 0 0">📎 ' + x.rfile.split('\n').map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank">결과 파일 ' + (i + 1) + '</a>'; }).join(' · ') + '</div>' : '') +
     '<div class="g2" style="margin-top:8px"><button class="btn" style="min-height:36px;font-size:13px" data-srrep="' + esc(x.id) + '">' + (x.st === '보완 요청' ? '답하기 · 사진 추가' : '💬 메시지') + '</button>' +
-    (supNew(x) ? '<button class="btn pri" style="min-height:36px;font-size:13px" data-srack="' + esc(x.id) + '">확인했어요</button>' : '<span></span>') + '</div></div>';
+    (supNew(x) ? '<button class="btn pri" style="min-height:36px;font-size:13px" data-srack="' + esc(x.id) + '">확인했어요</button>' : x.st !== '완료' ? '<button class="btn" style="min-height:36px;font-size:13px;color:#C0392B;border-color:#E8B4AC" data-srcancel="' + esc(x.id) + '">🚫 요청 취소</button>' : '<span></span>') + '</div></div>';
 }
 function loadSup() { if (S.data.who && !S.asRole && !S.myCusts) call('apiMyCusts', KEY, S.as).then(function (l) { S.myCusts = l; if (S.tab === 'sup' && S.srList) { document.getElementById('app').innerHTML = supTabHtml(); bind(); } }).catch(toast);
   return call('apiSupList', KEY, S.asSupName || S.as).then(function (l) { S.srList = l; if (S.tab === 'sup') { document.getElementById('app').innerHTML = supTabHtml(); bind(); } }).catch(toast); }
@@ -3301,6 +3319,10 @@ function bind() {
   var inb = document.getElementById('instC'); if (inb) inb.onclick = instSheet;
   var evc = document.getElementById('evCard'); if (evc) evc.onclick = function () { scoreSheet(); };
   var acb = document.getElementById('actBtn'); if (acb) acb.onclick = function () { actSheet(); };
+  document.querySelectorAll('[data-insedit]').forEach(function (b) { b.onclick = function () { var c = S.data.ins.contacts.filter(function (x) { return digits(x.phone) === b.dataset.insedit; })[0]; if (c) insEditSheet(c); }; });
+  document.querySelectorAll('[data-srcancel]').forEach(function (b) { b.onclick = function () { srCancel(b.dataset.srcancel); }; });
+  var bg = document.getElementById('brGoal'); if (bg) bg.onclick = function () { S.tab = 'staff'; render(); };
+  apNowBind();
   var bfc = document.getElementById('bfBoss'); if (bfc) bfc.onclick = function () { bfSheet(); };
   var cob = document.getElementById('coachGo'); if (cob) cob.onclick = function () { if (cob.dataset.go === 'rj') rejCertSheet(); };
   var fbb = document.getElementById('fbBtn'); if (fbb) fbb.onclick = function () { fbSheet(); };
@@ -3598,9 +3620,8 @@ function mainHtml() {
   var dt = new Date(d.today + 'T00:00:00'), wk = ['일', '월', '화', '수', '목', '금', '토'][dt.getDay()];
   var who = d.who || me.name;
   var head = '<div class="top"><div><small>' + (dt.getMonth() + 1) + '월 ' + dt.getDate() + '일 ' + wk + '요일</small><h1>' + esc(who) + ' ' + (ttl(who) === 'TFA' ? '매니저' : ttl(who)) + '님</h1></div></div>';
-  var html = head + (mirror() ? '' : viewSwitch()) + mirrorBar() + checkinBanner() + coachHtml(h);
+  var html = head + (mirror() ? '' : viewSwitch()) + mirrorBar() + goalBanner() + apNowCard() + checkinBanner() + coachHtml(h);
   if (boss) html += bossMainCard();
-  html += mainGoalCard();
   if (h.calls) {
     var vis = (h.brief && h.brief.visits) || [], parts = ['📞 오늘 ' + (h.doneToday || 0) + '/12통'];
     if (vis.length) parts.push('📅 방문 ' + vis.length + ' (' + vis[0].time + ')');
@@ -3703,8 +3724,8 @@ function talkHtml() {
   html += '<div id="tkBar" style="position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line2);padding:8px 12px;z-index:5;max-width:760px;margin:0 auto">' +
     '<div id="tkPick">' + tkPickHtml() + '</div>' +
     '<div style="display:flex;gap:6px;margin-bottom:6px;overflow-x:auto">' + (talkOwner() ? [] : [['👍 처리했어요', '처리했어요 👍'], ['⏳ 오후에', '오후에 처리할게요'], ['❓ 자료 필요', '증권 사진 보내 주세요']]).map(function (q) { return '<button class="chip" data-tkq="' + esc(q[1]) + '" style="border:0;background:var(--gl);color:var(--g);font-weight:800;white-space:nowrap">' + q[0] + '</button>'; }).join('') + '</div>' +
-    (talkOwner() ? '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><span class="mute" style="font-size:12px">받는 사람</span>' + sups.map(function (n) { var on = !S.tkTo || S.tkTo.indexOf(n) >= 0; return '<button data-tkto="' + esc(n) + '" title="' + esc(n) + '" style="width:34px;height:34px;border-radius:50%;border:2px solid ' + (on ? 'var(--g)' : '#DCE3E0') + ';background:' + (on ? 'var(--g)' : '#fff') + ';color:' + (on ? '#fff' : '#6B7A76') + ';font-weight:900;font-size:14px">' + esc(ini(n)) + '</button>'; }).join('') + '<span class="mute" style="font-size:11.5px">' + (!S.tkTo || S.tkTo.length === sups.length ? '모두' : esc(S.tkTo.join(' · '))) + '</span></div>' : '') +
-    '<div style="display:flex;gap:6px"><textarea id="tkIn" rows="1" placeholder="메시지" style="flex:1;min-height:42px;max-height:110px;border:1.5px solid var(--g);border-radius:12px;padding:10px 12px;font-size:15px;resize:none"></textarea><button class="btn pri" id="tkSend" style="min-height:42px;padding:0 16px">보내기</button></div></div>';
+    (talkOwner() ? '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">' + sups.map(function (n) { var on = !S.tkTo || S.tkTo.indexOf(n) >= 0; return '<button data-tkto="' + esc(n) + '" title="' + esc(n) + '" style="width:34px;height:34px;border-radius:50%;border:2px solid ' + (on ? 'var(--g)' : '#DCE3E0') + ';background:' + (on ? 'var(--g)' : '#fff') + ';color:' + (on ? '#fff' : '#6B7A76') + ';font-weight:900;font-size:14px">' + esc(ini(n)) + '</button>'; }).join('') + tkActBtns() + '</div>' : '') +
+    '<div style="display:flex;gap:6px"><textarea id="tkIn" rows="1" placeholder="메시지" style="flex:1;min-height:42px;max-height:110px;border:1.5px solid var(--g);border-radius:12px;padding:10px 12px;font-size:16px;resize:none">' + esc(S.tkDraft || '') + '</textarea><button class="btn pri" id="tkSend" style="min-height:42px;padding:0 16px">보내기</button></div></div>';
   return html;
 }
 function talkListHtml(tk) {
@@ -3778,15 +3799,16 @@ function talkBind() {
   document.querySelectorAll('[data-tkto]').forEach(function (b) { b.onclick = function () {
     var all = (S.tk && S.tk.sups) || [], cur = S.tkTo ? S.tkTo.slice() : all.slice(), n = b.dataset.tkto, i = cur.indexOf(n);
     if (i >= 0) { if (cur.length > 1) cur.splice(i, 1); } else cur.push(n);
-    S.tkTo = cur.length === all.length ? null : cur; var v = document.getElementById('tkIn').value; render(); document.getElementById('tkIn').value = v; }; });
+    S.tkTo = cur.length === all.length ? null : cur; render(); }; });
   var inp = document.getElementById('tkIn'), sd = document.getElementById('tkSend');
+  if (inp) { inp.oninput = function () { S.tkDraft = inp.value; tkGrow(inp); }; tkGrow(inp); }
   if (sd && !sd.dataset.b) {
     sd.dataset.b = 1;
     sd.onclick = function () {
       var v = inp.value.trim(); if (!v) return; sd.disabled = true;
-      call('apiTalkSend', KEY, talkRoom(), v, talkOwner() && S.tkTo ? S.tkTo.join(',') : '').then(function (r) { inp.value = ''; sd.disabled = false; S.tk = r; talkDraw(true); }).catch(function (m) { toast(m); sd.disabled = false; });
+      call('apiTalkSend', KEY, talkRoom(), v, talkOwner() && S.tkTo ? S.tkTo.join(',') : '').then(function (r) { inp.value = ''; S.tkDraft = ''; tkGrow(inp); sd.disabled = false; S.tk = r; talkDraw(true); }).catch(function (m) { toast(m); sd.disabled = false; });
     };
-    inp.onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey && window.innerWidth >= 1100) { e.preventDefault(); sd.onclick(); } };
+    inp.onkeydown = function (e) { if (e.isComposing || e.keyCode === 229) return; if (e.key === 'Enter' && !e.shiftKey && window.innerWidth >= 1100) { e.preventDefault(); sd.onclick(); } };
   }
   document.querySelectorAll('[data-tkq]').forEach(function (b) { b.onclick = function () { inp.value = (inp.value ? inp.value + ' ' : '') + b.dataset.tkq; inp.focus(); }; });
   tkPickBind();
@@ -3886,10 +3908,10 @@ function tkPickHtml() {
     var qd = digits(q), l = S.myCusts.filter(function (x) { return x.name.indexOf(q) >= 0 || (qd.length >= 4 && x.phone4 === qd.slice(-4)); }).slice(0, 5);
     hits = l.length ? '<div style="border:1px solid var(--line2);border-radius:12px;background:#fff;margin-bottom:6px;max-height:210px;overflow:auto">' + l.map(function (x, i) {
       return '<button data-tkc="' + i + '" style="display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line2);background:#fff;padding:8px 12px"><b>' + esc(x.name) + '</b>' + grpTag(x.grp) + ' <span class="mute" style="font-size:12px">' + esc([x.birth, x.phone4 ? '…' + x.phone4 : '', x.co].filter(Boolean).join(' · ')) + '</span></button>';
-    }).join('') + '</div>' : '<div class="mute" style="font-size:12px;margin:0 4px 6px">찾는 고객이 없어요 · 서포트 탭 「새 고객」으로 등록</div>';
+    }).join('') + '</div>' : '<button data-tknew="' + esc(q) + '" style="display:block;width:100%;text-align:left;border:1.5px dashed var(--g);border-radius:12px;background:#fff;color:var(--g);font-weight:800;padding:9px 12px;margin-bottom:6px">➕ 「' + esc(q) + '」 신규 고객으로 등록 요청</button>';
     S.tkHits = l;
   }
-  return hits + '<input id="tkQ" type="search" placeholder="🔍 고객 불러오기 · 이름 두 글자" value="' + esc(q) + '" style="width:100%;min-height:40px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font-size:15px;margin-bottom:6px">';
+  return hits + '<input id="tkQ" type="search" placeholder="' + (S.tkIntent ? (S.tkIntent === '보장분석' ? '📊 보장분석' : '✍ 정보동의') + ' 받을 고객 이름' : '🔍 고객 불러오기 · 이름 두 글자') + '" value="' + esc(q) + '" style="width:100%;min-height:40px;border:' + (S.tkIntent ? '2px solid var(--g)' : '1.5px solid var(--line)') + ';border-radius:12px;padding:0 12px;font-size:16px;margin-bottom:6px">';
 }
 function tkReq(type) {
   var c = S.tkCust; if (!c) return;
@@ -3908,9 +3930,12 @@ function tkPickBind() {
     if (!S.myCusts && !S.myCustsLoading) { S.myCustsLoading = 1; call('apiMyCusts', KEY, S.as).then(function (l) { S.myCusts = l; S.myCustsLoading = 0; if (S.tkQ) tkPickRedraw(); }).catch(function () { S.myCustsLoading = 0; }); }
     q.oninput = function () { S.tkQ = q.value.trim(); tkPickRedraw(true); };
   }
-  document.querySelectorAll('[data-tkc]').forEach(function (b) { b.onclick = function () { S.tkCust = S.tkHits[Number(b.dataset.tkc)]; S.tkQ = ''; S.tkAsk = false; tkPickRedraw(); }; });
+  document.querySelectorAll('[data-tkc]').forEach(function (b) { b.onclick = function () { S.tkCust = S.tkHits[Number(b.dataset.tkc)]; S.tkQ = ''; S.tkAsk = false; if (!tkAfterPick()) tkPickRedraw(); }; });
+  document.querySelectorAll('[data-tknew]').forEach(function (b) { b.onclick = function () { var n = b.dataset.tknew; S.tkQ = ''; tkNewCust(/\d/.test(n) ? '' : n); }; });
+  tkActBind();
   var cx = document.getElementById('tkCx'); if (cx) cx.onclick = function () { S.tkCust = null; S.tkAsk = false; tkPickRedraw(); };
   var ab = document.getElementById('tkAskBa'); if (ab) ab.onclick = function () { S.tkAsk = true; tkPickRedraw(); };
+  tkActBind();
   var mo = document.getElementById('tkMore'); if (mo) mo.onclick = function () { var c = S.tkCust; mcReq(c, '고객등록'); };
   document.querySelectorAll('[data-tkreq]').forEach(function (b) { b.onclick = function () { tkReq(b.dataset.tkreq); }; });
 }
@@ -3925,6 +3950,141 @@ function supSeg(on) {
   if (cmMode() || isSec() || navTabs().some(function (x) { return x[0] === 'ins'; })) return '';
   return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 20px 0;background:#EEF1F0;border-radius:12px;padding:4px">' +
     [['sup', '🧾 업무 요청'], ['ins', '🔑 원수사 연락처']].map(function (x) { return '<button data-tab-go="' + x[0] + '" style="border:0;border-radius:9px;padding:9px 0;font-weight:800;font-size:14px;background:' + (on === x[0] ? '#fff;color:var(--g);box-shadow:0 1px 3px #0002' : 'transparent;color:#6B7A76') + '">' + x[1] + '</button>'; }).join('') + '</div>';
+}
+
+/* ---------- v82: 톡톡 입력 지키기 · 업무 버튼 · 활동 인증 · 목표 배너 · 요청 취소 ---------- */
+/* 화면을 다시 그려도 톡톡에 치던 글·커서를 그대로 둔다 */
+function tkSnap() {
+  var a = document.activeElement;
+  if (!a || (a.id !== 'tkIn' && a.id !== 'tkQ')) return null;
+  return { id: a.id, s: a.selectionStart, e: a.selectionEnd };
+}
+function tkRestore(k) {
+  if (!k) return;
+  var el = document.getElementById(k.id); if (!el || document.activeElement === el) return;
+  try { el.focus({ preventScroll: true }); el.setSelectionRange(k.s, k.e); } catch (e) { }
+}
+(function () {
+  var r0 = render, rb0 = renderBehind;
+  render = function () { var k = tkSnap(); r0.apply(this, arguments); tkRestore(k); };
+  renderBehind = function () { var k = tkSnap(); rb0.apply(this, arguments); tkRestore(k); };
+})();
+function tkGrow(el) { if (!el) return; el.style.height = 'auto'; el.style.height = Math.min(110, el.scrollHeight) + 'px'; }
+/* 받는 사람 줄 오른쪽: 보장분석 · 정보동의 · 신규 */
+function tkActBtns() {
+  var on = S.tkIntent || '';
+  return '<span style="flex:1"></span>' + [['보장분석', '📊 보장분석', '#0F6B55'], ['정보동의', '✍ 정보동의', '#1F4E96'], ['신규', '➕ 신규', '#6B7A76']].map(function (x) {
+    var sel = on === x[0];
+    return '<button data-tkact="' + x[0] + '" style="border:1.5px solid ' + x[2] + ';background:' + (sel ? x[2] : '#fff') + ';color:' + (sel ? '#fff' : x[2]) + ';border-radius:99px;padding:6px 9px;font-weight:800;font-size:12.5px;white-space:nowrap">' + x[1] + '</button>';
+  }).join('');
+}
+function tkNewCust(name) {
+  S.srR = { to: isPartner() ? 'bang' : 'yun', type: '고객등록', cust: null, where: [], cos: null, newOpen: true };
+  supReqSheet();
+  if (name) setTimeout(function () { var n = document.getElementById('ncName'); if (n && !n.value) n.value = name; }, 50);
+}
+function tkActBind() {
+  document.querySelectorAll('[data-tkact]').forEach(function (b) {
+    b.onclick = function () {
+      var t = b.dataset.tkact;
+      if (t === '신규') { S.tkIntent = ''; tkNewCust(); return; }
+      if (S.tkCust) { if (t === '정보동의') tkReq('정보동의'); else { S.tkAsk = true; tkPickRedraw(); } return; }
+      S.tkIntent = S.tkIntent === t ? '' : t;
+      render();
+      var q = document.getElementById('tkQ'); if (q && S.tkIntent) q.focus();
+    };
+  });
+}
+/* 고객을 고르는 순간 미리 누른 업무로 바로 이어가기 */
+function tkAfterPick() {
+  var t = S.tkIntent; if (!t || !S.tkCust) return false;
+  S.tkIntent = '';
+  if (t === '정보동의') { tkReq('정보동의'); return true; }
+  S.tkAsk = true; render(); return true;
+}
+
+/* ---------- 지금 방문 중인 AP: 도착하면 한 번 눌러 현장 인증 ---------- */
+function apNowList() {
+  var h = S.data.home, vis = h && h.brief ? h.brief.visits || [] : [];
+  if (mirror() || isPartner() || isSec() || cmMode()) return [];
+  var now = new Date(), m = now.getHours() * 60 + now.getMinutes(), done = S.apDoneIds || {};
+  return vis.filter(function (v) {
+    var t = String(v.time || '').match(/(\d{1,2}):(\d{2})/); if (!t || done[v.id]) return false;
+    var vm = Number(t[1]) * 60 + Number(t[2]);
+    return m >= vm - 60 && m <= vm + 150;
+  });
+}
+function apNowCard() {
+  var l = apNowList(); if (!l.length) return '';
+  return l.map(function (v) {
+    return '<div class="card" style="width:calc(100% - 40px);margin-top:10px;display:flex;align-items:center;gap:10px;border:1.5px solid var(--g);background:#F0F8F5"><span style="font-size:22px">📍</span><div style="flex:1;min-width:0"><b>' + esc(v.time) + ' ' + esc(v.name) + ' 고객님 방문</b><div class="mute" style="font-size:12.5px">' + esc(v.place || '도착하면 눌러 주세요') + '</div></div><button class="btn pri" style="min-height:40px;padding:0 12px" data-apnow="' + esc(v.id) + '">도착 · 인증</button></div>';
+  }).join('');
+}
+function apNowBind() {
+  document.querySelectorAll('[data-apnow]').forEach(function (b) {
+    b.onclick = function () {
+      if (!navigator.geolocation) { toast('이 화면에서는 위치를 쓸 수 없어요'); return; }
+      b.disabled = true; b.textContent = '위치 확인 중…';
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        call('apiApCheck', KEY, S.as, b.dataset.apnow, pos.coords.latitude, pos.coords.longitude).then(function (r) {
+          (S.apDoneIds = S.apDoneIds || {})[b.dataset.apnow] = 1;
+          if (r && r.score) S.data.score = r.score;
+          toast(r.name + '님 AP 현장 인증 · 3점'); renderBehind();
+        }).catch(function (e) { b.disabled = false; b.textContent = '도착 · 인증'; toast(e.message || e); });
+      }, function () { b.disabled = false; b.textContent = '도착 · 인증'; toast('위치 권한을 허용해 주세요'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+    };
+  });
+}
+/* 영업 탭 맨 위: 활동 인증 한 줄 */
+function actRow() {
+  if (isPartner() || isSec() || cmMode()) return '';
+  var x = typeof myScore === 'function' && S.data.score ? myScore() : null;
+  return '<button class="card" id="actBtn" style="width:calc(100% - 40px);display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer;margin-top:10px;border:1.5px solid var(--g)"><span style="font-size:20px">✅</span><span style="flex:1"><b style="font-size:15px">활동 인증하기</b><span class="mute" style="font-size:12.5px;display:block">비대면 캡처 붙여넣기 · AP 현장 인증</span></span>' +
+    (x ? '<span class="chip c-teal">오늘 ' + x.today + '점 · ' + x.rank + '위</span>' : '') + CHEV + '</button>';
+}
+/* PT 완료 · 비대면 AP 직후: 캡처 인증으로 바로 */
+function actAsk(c, kind) {
+  if (mirror() || cmMode() || isSec() || isPartner()) return;
+  openSheet('<span class="chip c-teal">' + (kind === 'PT' ? 'PT 완료' : 'AP') + ' 기록됨</span><h4 style="margin-top:6px">' + esc(c.name) + ' 고객님 · 비대면이었나요?</h4><div class="sub">제안 화면이나 카톡 캡처를 올리면 바로 활동 2점이 올라가요</div>' +
+    '<button class="btn pri" style="width:100%;margin-top:12px" id="aaCap">📷 캡처로 인증하기</button><button class="btn" style="width:100%;margin-top:8px" id="aaNo">대면이었어요 · 닫기</button>');
+  document.getElementById('aaNo').onclick = closeSheet;
+  document.getElementById('aaCap').onclick = function () { actSheet({ cid: c.id, name: c.name, kind: kind }); };
+}
+
+/* ---------- 홈 맨 위 목표 배너: TFA = 내 달성률 / 지점장 = 내 + 지점 ---------- */
+function goalBanner() {
+  var d = S.data, boss = d.me.role === '지점장' && !mirror();
+  if (!boss) return mainGoalCard();
+  var p = d.mplan && typeof d.mplan === 'object' ? d.mplan : null, mm = Number(d.today.slice(5, 7));
+  if (!S.perf && !S.perfLoading && d.who) { S.perfLoading = 1; call('apiMyPerf', KEY, S.as).then(function (r) { S.perf = r; S.perfLoading = 0; if (S.tab === 'main') renderBehind(); }).catch(function () { S.perfLoading = 0; }); }
+  var st = S.perf && S.perf.stats ? S.perf.stats.month : null;
+  var myPrem = st ? Math.round((st.prem || 0) / 10000) : null, myGoal = p && p.goal ? p.goal : 0;
+  var br = S.boss && S.boss.branch, bPrem = br ? Math.round(br.prem / 10000) : null, bGoal = br ? br.goal : 0;
+  var cell = function (id, label, prem, goal, sub) {
+    var pct = goal && prem != null ? Math.round(prem / goal * 100) : null;
+    return '<button id="' + id + '" style="text-align:left;border:0;border-radius:14px;padding:12px;background:' + (id === 'goalTile' ? 'var(--g)' : '#1F4E96') + ';color:#fff;cursor:pointer;min-width:0">' +
+      '<div style="font-size:12px;opacity:.85">' + label + '</div>' +
+      '<div style="font-size:24px;font-weight:900;margin-top:2px">' + (pct != null ? pct + '%' : prem == null ? '…' : '-') + '</div>' +
+      '<div style="height:6px;background:rgba(255,255,255,.25);border-radius:99px;margin-top:6px;overflow:hidden"><i style="display:block;height:100%;width:' + Math.min(100, pct || 0) + '%;background:#fff"></i></div>' +
+      '<div style="font-size:12px;opacity:.9;margin-top:5px">' + (prem == null ? '불러오는 중…' : prem + '만 / ' + (goal ? goal + '만' : '목표 미입력')) + (sub ? ' · ' + sub : '') + '</div></button>';
+  };
+  return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 20px 0">' +
+    cell('goalTile', '🎯 ' + mm + '월 내 목표', myPrem, myGoal, '') +
+    cell('brGoal', '🏢 ' + mm + '월 지점 목표', bPrem, bGoal, br ? '계약 ' + br.n + '건' : '') + '</div>';
+}
+
+/* ---------- 요청 취소 ---------- */
+function srCancel(id) {
+  var x = ((S.srList && S.srList.mine) || []).filter(function (r) { return r.id === id; })[0];
+  openSheet('<h4>🚫 요청 취소</h4><div class="sub">' + (x ? esc(x.cust) + ' 고객님 · ' + esc(srLabel(x.type)) + ' · 지금 ' + esc(x.st) : '') + '</div>' +
+    '<input class="fld" id="scWhy" style="margin-top:12px" placeholder="이유 (선택) 예: 고객이 취소했어요">' +
+    (x && x.st !== '접수' ? '<div class="note">이미 처리 중이라 담당자님께 「멈춰 주세요」 톡이 같이 가요</div>' : '') +
+    '<div class="g2" style="margin-top:12px"><button class="btn" id="scNo">그대로 두기</button><button class="btn pri" style="background:#C0392B;border-color:#C0392B" id="scOk">취소하기</button></div>');
+  document.getElementById('scNo').onclick = closeSheet;
+  document.getElementById('scOk').onclick = function () {
+    this.disabled = true;
+    call('apiSupCancel', KEY, S.as, id, document.getElementById('scWhy').value.trim()).then(function (l) { S.srList = l; closeSheet(); render(); toast('요청을 취소했어요'); }).catch(function (m) { toast(m); closeSheet(); });
+  };
 }
 </script>
 </body>
