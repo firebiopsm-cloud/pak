@@ -6686,6 +6686,25 @@ ipBind = function () {
   ipBind127();
   var b = document.getElementById('ipCt'); if (b) b.onclick = function () { if (S.ip) { S.ip.all = null; S.ip.rows = null; } ctOpen(); };
 };
+/* ---------- v128 「내 실적 자세히 보기」 크게 · 지점원도 항상 · 성과는 각자 것만 ---------- */
+goalBanner = function () {
+  var h = goalBanner90() || '';
+  var d = S.data; if (!d || isSec() || cmMode()) return h;
+  return h + '<button data-tab-go="perf" class="card" style="width:calc(100% - 40px);display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;margin-top:10px;border:2px solid #0F6B55;background:#E7F4EE"><span style="font-size:24px">📈</span><span style="flex:1;min-width:0"><b style="font-size:15.5px;color:#0F6B55">내 실적 자세히 보기</b><br><span class="mute" style="font-size:12.5px">' + esc(d.who || d.me.name) + '님 이번 달 AP·PT·청약·계약 · 본인 것만</span></span><span style="font-size:20px;color:#0F6B55">›</span></button>';
+};
+/* 성과·시책 분석: 처음엔 항상 내 것만 (지점장도 본인 실적부터, 지점 전체는 조회 화면에서 골라야 보임) */
+var ipLoad128 = ipLoad;
+ipLoad = function (force) {
+  var first = !S.ip || !S.ip.from;
+  ipLoad128(force);
+  if (first && S.ip) S.ip.who = (S.data && (S.data.who || S.data.me.name)) || '';
+};
+var ipCardHtml128 = ipCardHtml;
+ipCardHtml = function () {
+  var h = ipCardHtml128(); if (!h || !S.ip) return h;
+  var nm = S.ip.who ? S.ip.who + '님 실적' : '지점 전체';
+  return h.replace('📈 성과·시책 분석 · 보험사별 실적</b>', '📈 성과·시책 분석 · ' + esc(nm) + '</b>');
+};
 </script>
 </body>
 </html>
