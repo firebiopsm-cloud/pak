@@ -6783,6 +6783,76 @@ ipSheet = function () {
 /* 지점장 홈 카드 제목에도 지금 보고 있는 사람 */
 var ipCardHtml132 = ipCardHtml;
 ipCardHtml = function () { if (S.ip) S.ip.who = ipWho(); return ipCardHtml132(); };
+/* ---------- v133 미반영 계약은 월납에서도 빼기 · 「내 실적 자세히 보기」를 신계약 입력 위로 · 홈 칸에서도 지점원 고르기 ---------- */
+ipAgg = function (rows) {
+  var by = {}, tot = { n: 0, mon: 0, conv: 0, exN: 0, exConv: 0, exMon: 0 };
+  rows.forEach(function (x) {
+    var o = by[x.co] = by[x.co] || { co: x.co, n: 0, mon: 0, conv: 0, exN: 0 };
+    o.n++; tot.n++;
+    if (ipIsEx(x)) { o.exN++; tot.exN++; tot.exConv += x.conv; tot.exMon += x.mon; }
+    else { o.mon += x.mon; o.conv += x.conv; tot.mon += x.mon; tot.conv += x.conv; }
+  });
+  return { list: Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.conv - a.conv || b.mon - a.mon; }), tot: tot };
+};
+/* 조회 화면 합계 줄: 월납은 반영분만, 미반영은 월납으로 따로 */
+var ipSheet133 = ipSheet;
+ipSheet = function () {
+  ipSheet133();
+  var sh = document.getElementById('ipSh'); if (!sh || !S.ip || !S.ip.rows) return;
+  var a = ipAgg(ipRowsF());
+  sh.querySelectorAll('.row.mute').forEach(function (r) {
+    var s = r.querySelectorAll('span'); if (s.length < 2 || !/^전체 \d+건 · 월납/.test(s[0].textContent)) return;
+    s[0].textContent = '반영 ' + (a.tot.n - a.tot.exN) + '건 · 월납 ' + won(a.tot.mon);
+    if (a.tot.exN) s[1].textContent = '미반영 ' + a.tot.exN + '건 · 월납 ' + won(a.tot.exMon); else s[1].textContent = '';
+  });
+};
+/* 홈 칸: 지점장은 지점원 고르기 · 「내 실적 자세히 보기」는 신계약 입력 바로 위 */
+var ipCardHtml133 = ipCardHtml;
+ipCardHtml = function () {
+  var h = ipCardHtml133(); if (!h) return h;
+  var d = S.data;
+  if (ipBossPick()) {
+    var me = d.me.name, cur = ipWho();
+    var names = [me].concat((d.me.tfas || []).filter(function (n) { return n !== me && (d.me.partners || []).indexOf(n) < 0; }));
+    var sel = '<div style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px"><b>👥 누구 실적</b><select id="ipPk" style="flex:1;min-height:36px;font-size:14px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:#fff">' +
+      names.map(function (n) { return '<option value="' + esc(n) + '"' + (cur === n ? ' selected' : '') + '>' + esc(n) + (n === me ? ' (나)' : '') + '</option>'; }).join('') +
+      '<option value=""' + (cur === '' ? ' selected' : '') + '>지점 전체</option></select></div>';
+    var j = h.indexOf('</div>');   // 제목 줄 바로 아래
+    h = h.slice(0, j + 6) + sel + h.slice(j + 6);
+  }
+  var perf = '<button data-tab-go="perf" class="btn" style="width:100%;margin-top:10px;min-height:48px;display:flex;align-items:center;gap:10px;text-align:left;border:2px solid #0F6B55;background:#E7F4EE"><span style="font-size:20px">📈</span><span style="flex:1;min-width:0"><b style="font-size:15px;color:#0F6B55">내 실적 자세히 보기</b><br><span class="mute" style="font-size:12px">' + esc(d.who || d.me.name) + '님 이번 달 AP·PT·청약·계약</span></span><span style="font-size:18px;color:#0F6B55">›</span></button>';
+  var k = h.indexOf('<button class="btn" id="ipCt"');
+  return k >= 0 ? h.slice(0, k) + perf + h.slice(k) : h;
+};
+var ipBind133 = ipBind;
+ipBind = function () {
+  ipBind133();
+  var c = document.getElementById('ipCard'); if (!c) return;
+  c.querySelectorAll('[data-tab-go]').forEach(function (b) { b.onclick = function () { S.tab = b.dataset.tabGo; render(); }; });
+  var s = document.getElementById('ipPk');
+  if (s) s.onchange = function () {
+    var me = S.data.me.name; S.ipPick = s.value === me ? null : s.value;
+    var P = S.ip; if (P) { P.who = ipWho(); P.forWho = ipWho(); }
+    ipRepaint();
+  };
+};
+/* 홈 위쪽 큰 버튼은 성과 칸이 있을 땐 빼기 (칸 안 신계약 입력 위로 옮김) */
+var goalBanner133 = goalBanner;
+goalBanner = function () { if (ipOn()) return goalBanner90() || ''; return goalBanner133(); };
+/* 시책 반영 계약 목록: 접지 말고 처음부터 다 보이게 */
+var ipSheet133b = ipSheet;
+ipSheet = function () {
+  ipSheet133b();
+  var sh = document.getElementById('ipSh'); if (!sh) return;
+  sh.querySelectorAll('details').forEach(function (dt) {
+    var sm = dt.querySelector('summary'); if (!sm || !/시책 반영 계약/.test(sm.textContent)) return;
+    var n = (sm.textContent.match(/(\d+)건/) || [])[1] || '';
+    var box = document.createElement('div');
+    box.innerHTML = '<div class="lbl" style="margin-top:12px;color:#0F6B55">✅ 시책 반영 계약 ' + n + '건 <span class="mute" style="font-weight:500">· 빼야 할 게 있으면 「미반영」</span></div>';
+    while (dt.childNodes.length) { var c = dt.firstChild; dt.removeChild(c); if (c !== sm) box.appendChild(c); }
+    dt.replaceWith(box);
+  });
+};
 </script>
 </body>
 </html>
