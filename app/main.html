@@ -6992,6 +6992,105 @@ custDraw = function (c) {
   b.onclick = function () { var w = null; try { w = window.open('', '_blank'); } catch (e) { } boOpen(c, w); };
   s.parentNode.parentNode.insertBefore(b, s.parentNode.nextSibling);
 };
+/* ---------- v138 내 문자 문구: 인사·AP 안내·근처 방문 문자와 자주 쓰는 문구를 사람마다 직접 만들어 쓰기 ---------- */
+var SMS_VARS = ['고객명', '담당자', '보험사', '일시', '장소', '지역'];
+function smsT() { return S.smsT || {}; }
+function smsLoad(cb) {
+  if (S.smsT) { cb && cb(); return; }
+  call('apiSmsT', KEY, null).then(function (r) { S.smsT = r || {}; cb && cb(); }).catch(function () { S.smsT = {}; cb && cb(); });
+}
+function smsFill(t, v) { return String(t || '').replace(/\{(고객명|담당자|보험사|일시|장소|지역)\}/g, function (a, k) { return v[k] != null ? v[k] : ''; }); }
+function smsVarsOf(c) {
+  var co = typeof shortCo === 'function' ? shortCo(String((c && c.co) || '').split(',')[0].trim()) : String((c && c.co) || '');
+  return { 고객명: (c && c.name) || '', 담당자: S.data.who || S.data.me.name, 보험사: co || '', 지역: String((c && (c.area || c.addr)) || '').split(' ').slice(0, 2).join(' '), 일시: '', 장소: '' };
+}
+/* 기본 문구 자리에 내 문구가 있으면 그걸로 */
+var greetText138 = greetText;
+greetText = function (c) { var t = smsT().greet; return t ? smsFill(t, smsVarsOf(c)) : greetText138(c); };
+var nearText138 = nearText;
+nearText = function (x) { var t = smsT().near; if (!t) return nearText138(x); var v = smsVarsOf(x); v.지역 = String(x.area || '').split(' ').slice(-1)[0] || v.지역; return smsFill(t, v); };
+var apDone138 = apDone;
+apDone = function (c, a, r) {
+  apDone138(c, a, r);
+  var t = smsT().ap; if (!t) return;
+  var v = smsVarsOf(c); v.고객명 = r.name || v.고객명; v.일시 = typeof korDate === 'function' ? korDate(a.date, a.time) : (a.date + ' ' + (a.time || '')); v.장소 = r.place || '';
+  var txt = smsFill(t, v), p = document.getElementById('smsText'), s = document.getElementById('apSms'), cp = document.getElementById('smsCopy');
+  if (p) p.textContent = txt;
+  if (s && r.phone) s.href = smsUrl(r.phone, txt);
+  if (cp) cp.onclick = function () { toast(copy(txt) ? '문구를 복사했어요' : '복사가 안 돼요 · 길게 눌러 복사해 주세요'); };
+};
+/* 고객 카드 「문자」: 내 문구 고르기 */
+function smsPick(c) {
+  smsLoad(function () {
+    var l = smsT().list || [], v = smsVarsOf(c);
+    openSheet('<h4>💬 ' + esc(c.name) + ' 고객님께 문자</h4><div class="sub">문구를 고르면 휴대폰 문자 앱이 열려요. 보내기는 직접 눌러 주세요.</div>' +
+      '<div class="list" style="margin-top:10px">' +
+      '<a class="item" href="' + smsUrl(c.phone, '') + '" target="_top" style="text-decoration:none;color:inherit"><span class="t"><span class="l1"><span class="nm">빈 문자</span></span><span class="l2">직접 쓰기</span></span>' + CHEV + '</a>' +
+      l.map(function (x) { var t = smsFill(x.text, v); return '<a class="item" href="' + smsUrl(c.phone, t) + '" target="_top" style="text-decoration:none;color:inherit"><span class="t"><span class="l1"><span class="nm">' + esc(x.name) + '</span></span><span class="l2">' + esc(t.slice(0, 40)) + (t.length > 40 ? '…' : '') + '</span></span>' + CHEV + '</a>'; }).join('') +
+      '</div>' + (l.length ? '' : '<div class="note" style="margin-top:8px">자주 보내는 문구를 만들어 두면 여기서 바로 골라 보낼 수 있어요.</div>') +
+      '<button class="btn" id="spEdit" style="width:100%;margin-top:10px;border-color:var(--g);color:var(--g);font-weight:800">✎ 내 문자 문구 만들기·고치기</button>' +
+      '<button class="btn" id="spX" style="width:100%;margin-top:8px;border-style:dashed;color:var(--mute)">닫기</button>');
+    document.getElementById('spX').onclick = closeSheet;
+    document.getElementById('spEdit').onclick = function () { smsEdit(function () { smsPick(c); }); };
+  });
+}
+/* 내 문구 관리 */
+function smsEdit(back) {
+  smsLoad(function () {
+    var T = JSON.parse(JSON.stringify(smsT())); T.list = T.list || [];
+    var box = function (id, label, val, ph) { return '<div class="lbl" style="margin-top:14px">' + label + '</div><textarea id="' + id + '" style="min-height:96px" placeholder="' + esc(ph) + '">' + esc(val || '') + '</textarea>'; };
+    var draw = function () {
+      var h = '<h4>✎ 내 문자 문구</h4><div class="sub">비워 두면 앱 기본 문구를 써요. 아래 이름표를 누르면 커서 자리에 들어가고, 보낼 때 고객 정보로 바뀌어요.</div>' +
+        '<div class="chips" style="margin:10px 0 0;flex-wrap:wrap">' + SMS_VARS.map(function (k) { return '<button data-smv="' + k + '">{' + k + '}</button>'; }).join('') + '</div>' +
+        box('smG', '👋 인사 문자 (담당 바뀐 고객 첫 문자)', T.greet, '예: 안녕하세요 {고객명} 고객님, 새 담당 {담당자}입니다.') +
+        box('smA', '📅 AP 안내 문자 (일정 잡은 뒤)', T.ap, '예: {고객명}님, {일시}에 {장소}(으)로 찾아뵙겠습니다. 담당 {담당자}') +
+        box('smN', '📍 근처 방문 문자 (내 주변 고객)', T.near, '예: {고객명}님, 지금 {지역} 근처라 연락드려요.') +
+        '<div class="lbl" style="margin-top:16px">⭐ 자주 쓰는 문구 (고객 카드 「문자」에서 골라 보내기)</div>' +
+        T.list.map(function (x, i) { return '<div class="card" style="margin:8px 0 0"><div class="row"><input class="fld" data-sln="' + i + '" value="' + esc(x.name) + '" placeholder="문구 이름 (예: 생일 축하)" style="flex:1;margin:0"><button class="btn" data-sld="' + i + '" style="min-height:36px;margin-left:6px;color:#C0392B">삭제</button></div><textarea data-slt="' + i + '" style="min-height:80px;margin-top:6px">' + esc(x.text) + '</textarea></div>'; }).join('') +
+        (T.list.length < 15 ? '<button class="btn" id="smAdd" style="width:100%;margin-top:8px;border-style:dashed">＋ 문구 추가</button>' : '') +
+        '<button class="btn pri" id="smSave" style="width:100%;margin-top:14px">저장하기</button>' +
+        '<button class="btn" id="smBack" style="width:100%;margin-top:8px">' + (back ? '← 돌아가기' : '닫기') + '</button>';
+      openSheet(h);
+      var last = null;
+      document.querySelectorAll('#layer textarea').forEach(function (t) { t.onfocus = function () { last = t; }; });
+      var grab = function () {
+        T.greet = document.getElementById('smG').value; T.ap = document.getElementById('smA').value; T.near = document.getElementById('smN').value;
+        document.querySelectorAll('[data-sln]').forEach(function (e) { T.list[Number(e.dataset.sln)].name = e.value; });
+        document.querySelectorAll('[data-slt]').forEach(function (e) { T.list[Number(e.dataset.slt)].text = e.value; });
+      };
+      document.querySelectorAll('[data-smv]').forEach(function (b) {
+        b.onmousedown = function (e) { e.preventDefault(); };
+        b.onclick = function () {
+          var t = last || document.getElementById('smG'), k = '{' + b.dataset.smv + '}', s0 = t.selectionStart || t.value.length;
+          t.value = t.value.slice(0, s0) + k + t.value.slice(t.selectionEnd || s0); t.focus(); t.selectionStart = t.selectionEnd = s0 + k.length;
+        };
+      });
+      document.querySelectorAll('[data-sld]').forEach(function (b) { b.onclick = function () { grab(); T.list.splice(Number(b.dataset.sld), 1); draw(); }; });
+      var ad = document.getElementById('smAdd'); if (ad) ad.onclick = function () { grab(); T.list.push({ name: '', text: '' }); draw(); };
+      document.getElementById('smBack').onclick = function () { if (back) back(); else closeSheet(); };
+      document.getElementById('smSave').onclick = function () {
+        grab(); var sv = document.getElementById('smSave'); sv.disabled = true; sv.textContent = '저장하는 중…';
+        call('apiSmsT', KEY, T).then(function (r) { S.smsT = r; toast('내 문자 문구를 저장했어요'); if (back) back(); else closeSheet(); })
+          .catch(function (m) { sv.disabled = false; sv.textContent = '다시 저장'; toast(m); });
+      };
+    };
+    draw();
+  });
+}
+var custDraw138 = custDraw;
+custDraw = function (c) {
+  custDraw138(c);
+  smsLoad();
+  if (!c.phone) return;
+  var sh = document.querySelector('#layer .sheet'); if (!sh) return;
+  sh.querySelectorAll('a.btn.soft').forEach(function (a) {
+    if (a.textContent.trim() !== '문자') return;
+    a.addEventListener('click', function (e) { e.preventDefault(); smsPick(c); });
+  });
+};
+/* 첫 화면 열릴 때 미리 받아 두기 */
+var bind138 = bind;
+bind = function () { bind138.apply(this, arguments); if (!S.smsT && !S.smsTL && S.data) { S.smsTL = 1; smsLoad(); } };
 </script>
 </body>
 </html>
