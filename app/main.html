@@ -6705,6 +6705,27 @@ ipCardHtml = function () {
   var nm = S.ip.who ? S.ip.who + '님 실적' : '지점 전체';
   return h.replace('📈 성과·시책 분석 · 보험사별 실적</b>', '📈 성과·시책 분석 · ' + esc(nm) + '</b>');
 };
+/* ---------- v129 기간 기본: 1~15일 / 25일~말일 · 실적은 지점장·지점원(TFA)만 ---------- */
+ipRanges = function () {
+  var t = S.data.today, ym = t.slice(0, 7), last = ipYmd(new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0));
+  return [['a', '1~15일', ym + '-01', ym + '-15'], ['c', '25일~말일', ym + '-25', last], ['m', '이번 달', ym + '-01', last]];
+};
+var ipLoad129 = ipLoad;
+ipLoad = function (force) {
+  if (!S.ip || !S.ip.from) {
+    var d = Number(S.data.today.slice(8, 10)), r = ipRanges(), pick = d <= 15 ? r[0] : d >= 25 ? r[1] : r[2];
+    S.ip = S.ip || {}; S.ip.from = pick[2]; S.ip.to = pick[3]; S.ip.key = pick[0]; S.ip.who = S.data.who || S.data.me.name;
+  }
+  ipLoad129(force);
+};
+ipOn = function () { var d = S.data; if (!d || S.asRole || mirror()) return false; return ['지점장', 'TFA'].indexOf(d.me.role) >= 0; };
+var goalBanner129 = goalBanner;
+goalBanner = function () { if (S.data && (isPartner() || ['지점장', 'TFA'].indexOf(S.data.me.role) < 0)) return goalBanner90() || ''; return goalBanner129(); };
+/* 지점장도 본인 실적만: 사람 고르기·지점 전체 없음 */
+var ipSheet129 = ipSheet;
+ipSheet = function () { if (S.ip) { S.ip.boss = false; S.ip.who = S.data.who || S.data.me.name; } ipSheet129(); };
+var ipRowsF129 = ipRowsF;
+ipRowsF = function () { if (S.ip) S.ip.who = S.data.who || S.data.me.name; return ipRowsF129(); };
 </script>
 </body>
 </html>
