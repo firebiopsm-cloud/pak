@@ -394,8 +394,7 @@ function homeHtml() {
   var statUp = rc && (rc.fb || rc.todo) && rc.ok < 5;
 
   var rjOpen = S.rjOpen && S.rjWho === d.who, rjN = S.rjN && S.rjN[d.who];
-  var acts = '<div class="acts3"><button class="btn rj' + (rjOpen ? ' on' : '') + '" id="rjBtn">↩ 거절 고객<small>' + (rjOpen ? '접기' : rjN != null ? '재접촉 ' + rjN + '명' : '다시 연락') + '</small></button>' +
-    '<button class="btn pri" id="ctBtn">🚗 다이렉트 요청</button>' +
+  var acts = '<div class="acts3" style="grid-template-columns:1fr 1fr"><button class="btn rj' + (rjOpen ? ' on' : '') + '" id="rjBtn">↩ 거절 고객<small>' + (rjOpen ? '접기' : rjN != null ? '재접촉 ' + rjN + '명' : '다시 연락') + '</small></button>' +
     '<button class="btn" id="backBtn">' + (mirror() ? (((d.att && d.att.list || []).filter(function (x) { return x.name === d.who; })[0] || {}).today ? '출근 ✓' : '🏢 출근 인증') : d.back ? '출근 ✓<small>' + esc(d.back.time) + '</small>' : '🏢 출근 인증') + '</button></div>';
   if (isPartner()) acts = acts.replace(/<button class="btn" id="backBtn">[\s\S]*?<\/button>/, '<button class="btn" data-tab-go="sup">🧾 서포트 요청</button>');
   var mm = Number(d.today.slice(5, 7)), nud = [];
@@ -5100,12 +5099,15 @@ function salesTa() {
   var g = S.taG || '이관 고객', st = S.taSt || '', q = (S.taQ || '').trim(), qd = digits(q), jamo = /^[ㄱ-ㅎ]+$/.test(q);
   var base = l.filter(function (c) { return g === '기계약자' ? (c.grp === '기계약자' || c.grp === '본인 고객') : c.grp === g; });
   var cnt = function (s) { return base.filter(function (c) { return c.st === s; }).length; };
-  var f = base.filter(function (c) { return (!st || c.st === st) && (!q || c.name.indexOf(q) === 0 || (jamo && ipkCho(c.name).indexOf(q) === 0) || (qd.length >= 4 && c.phone4 === qd.slice(-4)) || (!jamo && q.length >= 1 && String(c.co).indexOf(q) >= 0)); });
+  var pm = Number(S.taPm || 0);
+  var f = base.filter(function (c) { return (!st || c.st === st) && (!pm || (c.prem || 0) >= pm * 10000) && (!q || taMatch(c, q, qd, jamo)); });
+  if (pm) f.sort(function (a, b) { return (b.prem || 0) - (a.prem || 0); });
   S.sList = f.slice(0, 40);
   var chip = function (on, label, data) { return '<button ' + data + ' style="flex:none;border:1.5px solid ' + (on ? 'var(--g)' : '#C9D6D1') + ';background:' + (on ? 'var(--g)' : '#fff') + ';color:' + (on ? '#fff' : '#3A4A46') + ';border-radius:99px;padding:5px 11px;font-size:13px;font-weight:800">' + label + '</button>'; };
-  return '<div style="margin:6px 20px 0"><input id="taQ" type="search" value="' + esc(S.taQ || '') + '" placeholder="🔍 이름 첫 글자 · 초성 · 번호 뒤 4자리 · 보험사" autocomplete="off" style="width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;background:#fff"></div>' +
+  return '<div style="margin:6px 20px 0"><input id="taQ" type="search" value="' + esc(S.taQ || '') + '" placeholder="🔍 이름 · 초성 · 번호 4자리 · 보험사 · 상품명" autocomplete="off" style="width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;background:#fff"></div>' +
     '<div style="display:flex;gap:6px;overflow-x:auto;margin:8px 20px 0">' + chip(g === '이관 고객', '이관 ' + l.filter(function (c) { return c.grp === '이관 고객'; }).length, 'data-tag="이관 고객"') + chip(g === '기계약자', '기계약자 ' + l.filter(function (c) { return c.grp === '기계약자' || c.grp === '본인 고객'; }).length, 'data-tag="기계약자"') + '<span style="color:#C9D6D1">│</span>' +
     chip(!st, '전체', 'data-tst=""') + TA_ST.map(function (t) { var n = cnt(t[0]); return n ? chip(st === t[0], t[1] + ' ' + n, 'data-tst="' + t[0] + '"') : ''; }).join('') + '</div>' +
+    '<div style="display:flex;gap:6px;overflow-x:auto;margin:6px 20px 0;align-items:center"><span class="mute" style="flex:none;font-size:12px;font-weight:800">💰 월보험료</span>' + [0, 5, 10, 20, 30, 50].map(function (v) { return chip(pm === v, v ? v + '만↑' : '전체', 'data-tpm="' + v + '"'); }).join('') + '</div>' +
     (f.length && (st || q) ? '<button class="btn" data-sbulk="대신 전화" style="width:calc(100% - 40px);margin:8px 20px 0;border:1.5px dashed #E0A800;color:#7A5A00;background:#FFFBEA">🙋 이 목록 ' + Math.min(f.length, 30) + '명 → 매니저님께 대신 전화 맡기기</button>' : '') +
     '<div style="margin:10px 20px 0">' + (f.length ? S.sList.map(function (c, i) { return custRow(c, i); }).join('') + (f.length > 40 ? '<div class="note">앞 40명만 보여요 · 이름이나 결과로 좁혀 보세요</div>' : '') : '<div class="empty">맞는 고객이 없어요</div>') + '</div>';
 }
@@ -5303,6 +5305,97 @@ function rpPrint(c, v) {
   };
   if (img.complete) go(); else { toast('동의서 양식을 불러오는 중…'); img.onload = go; img.onerror = function () { toast('동의서 양식을 못 불러왔어요. 리포트만 저장돼요'); go(); }; setTimeout(go, 6000); }
 }
+/* ---------- v99 TA: 상품명·월보험료 검색, 지점장 전체 고객(지점원·파트너), 고객 번호 저장(1명씩) ---------- */
+function taMatch(c, q, qd, jamo) {
+  if (c.name.indexOf(q) === 0) return true;
+  if (jamo) return ipkCho(c.name).indexOf(q) === 0;
+  if (qd.length >= 4 && c.phone4 === qd.slice(-4)) return true;
+  if (String(c.co).indexOf(q) >= 0 || String(c.prod || '').indexOf(q) >= 0) return true;
+  return !!(c.own && c.own.indexOf(q) === 0);
+}
+function isBossView() { return S.data.me.role === '지점장' && !mirror(); }
+function manWon(n) { n = Number(n) || 0; return n >= 10000 ? (Math.round(n / 1000) / 10) + '만' : n ? won(n) : ''; }
+var custRow98 = custRow;
+custRow = function (c, i, extra) {
+  var sv = S.taSave ? (c.phone4 ? '<button class="btn" style="flex:1;min-height:38px;font-size:13px;border-color:#1F4E96;color:#1F4E96" data-vcf="' + esc(c.id) + '">' + (vcfDone(c.id) ? '✓ 저장함 · 다시' : '📇 번호 저장') + '</button>' : '<span class="mute" style="flex:1;font-size:12px;align-self:center;text-align:center">📵 번호 없음</span>') : '';
+  var h = custRow98(c, i, (extra || '') + sv);
+  if (S.taSave) h = h.replace(/<button class="btn" style="flex:1;min-height:38px;font-size:13px;border-color:#E0A800[^>]*data-smgr[^>]*>[^<]*<\/button>/, '');
+  var line = c.prod || c.prem ? '<div style="font-size:12.5px;margin-top:3px;color:#1F4E96;font-weight:700">' + (c.prem ? '💰 월 ' + manWon(c.prem) + (c.prem >= 10000 ? '원' : '') : '') + (c.prod ? (c.prem ? ' · ' : '') + '<span style="font-weight:500;color:#40504B">' + esc(c.prod) + '</span>' : '') + '</div>' : '';
+  return h.replace('<div style="display:flex;gap:6px;margin-top:8px">', line + '<div style="display:flex;gap:6px;margin-top:8px">');
+};
+function vcfKey() { return 'vcf_' + KEY + '_' + (S.data.who || ''); }
+function vcfDone(id, set) { try { var o = JSON.parse(localStorage.getItem(vcfKey()) || '{}'); if (set) { o[id] = 1; localStorage.setItem(vcfKey(), JSON.stringify(o)); } return !!o[id]; } catch (e) { return false; } }
+function vcfSave(id, btn) {
+  if (btn) btn.disabled = true;
+  call('apiCustDetail', KEY, S.as, id).then(function (c) {
+    if (btn) btn.disabled = false;
+    if (!c.phone) { toast('저장할 번호가 없어요'); return; }
+    var esc2 = function (v) { return String(v || '').replace(/[\;,]/g, function (m) { return '\\' + m; }); };
+    var cos = []; (c.contracts || []).forEach(function (x) { if (x.live === '유지' && cos.indexOf(shortCo(x.co)) < 0) cos.push(shortCo(x.co)); });
+    var v = ['BEGIN:VCARD', 'VERSION:3.0', 'N:' + esc2(c.name.slice(0, 1)) + ';' + esc2(c.name.slice(1)) + ';;;', 'FN:' + esc2(c.name), 'TEL;TYPE=CELL:' + c.phone,
+      'NOTE:' + esc2('A+에셋 서울중앙지점 고객' + (cos.length ? ' · ' + cos.join(', ') : '') + ' · 담당 ' + (S.data.who || '')), 'END:VCARD'].join('\r\n');
+    var name = c.name + '.vcf', blob = new Blob([v], { type: 'text/vcard' });
+    var done = function () { vcfDone(id, 1); toast('📇 ' + c.name + ' 연락처 파일을 열었어요 · 휴대폰에서 「저장」을 눌러 주세요'); renderBehind(); };
+    try {
+      var f = new File([blob], name, { type: 'text/vcard' });
+      if (!IS_PC && navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: c.name }).then(done).catch(function () { }); return; }
+    } catch (e) { }
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500); done();
+  }).catch(function (m) { if (btn) btn.disabled = false; toast(m); });
+}
+/* 지점장 전체 고객 */
+function taAllNeed() {
+  if (!S.taAll && !S.taAllLoading) { S.taAllLoading = 1; call('apiMyCusts', KEY, '*').then(function (l) { S.taAll = l; S.taAllLoading = 0; if (salesOn()) renderBehind(); }).catch(function (m) { S.taAllLoading = 0; toast(m); }); }
+  return S.taAll;
+}
+function taAllHtml() {
+  var l = taAllNeed();
+  if (!l) return '<div class="loading" style="padding:30px">지점 전체 고객 불러오는 중…</div>';
+  var q = (S.taQ || '').trim(), qd = digits(q), jamo = /^[ㄱ-ㅎ]+$/.test(q), pm = Number(S.taPm || 0), ow = S.taOwn || '', g = S.taAG || '';
+  var owners = {}; l.forEach(function (c) { owners[c.own] = (owners[c.own] || 0) + 1; });
+  var chip = function (on, label, data) { return '<button ' + data + ' style="flex:none;border:1.5px solid ' + (on ? 'var(--g)' : '#C9D6D1') + ';background:' + (on ? 'var(--g)' : '#fff') + ';color:' + (on ? '#fff' : '#3A4A46') + ';border-radius:99px;padding:5px 11px;font-size:13px;font-weight:800">' + label + '</button>'; };
+  var f = l.filter(function (c) { return (!ow || c.own === ow) && (!g || (g === '기계약자' ? c.grp !== '이관 고객' : c.grp === g)) && (!pm || (c.prem || 0) >= pm * 10000) && (!q || taMatch(c, q, qd, jamo)); });
+  if (pm) f.sort(function (a, b) { return (b.prem || 0) - (a.prem || 0); });
+  var names = Object.keys(owners).sort(function (a, b) { var pa = l.some(function (c) { return c.own === a && c.partner; }), pb = l.some(function (c) { return c.own === b && c.partner; }); return (pa - pb) || owners[b] - owners[a]; });
+  return '<div style="margin:6px 20px 0"><input id="taQ" type="search" value="' + esc(S.taQ || '') + '" placeholder="🔍 이름 · 초성 · 번호 4자리 · 보험사 · 상품명 · 담당" autocomplete="off" style="width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;background:#fff"></div>' +
+    '<div style="display:flex;gap:6px;overflow-x:auto;margin:8px 20px 0">' + chip(!ow, '담당 전체 ' + l.length, 'data-town=""') + names.map(function (n) { var pr = l.some(function (c) { return c.own === n && c.partner; }); return chip(ow === n, (pr ? '🤝 ' + n + ' 팀장' : n) + ' ' + owners[n], 'data-town="' + esc(n) + '"'); }).join('') + '</div>' +
+    '<div style="display:flex;gap:6px;overflow-x:auto;margin:6px 20px 0">' + chip(!g, '전체', 'data-tag2=""') + chip(g === '이관 고객', '이관', 'data-tag2="이관 고객"') + chip(g === '기계약자', '기계약자·본인', 'data-tag2="기계약자"') + '<span style="color:#C9D6D1">│</span><span class="mute" style="flex:none;font-size:12px;font-weight:800;align-self:center">💰</span>' + [0, 5, 10, 20, 30, 50].map(function (v) { return chip(pm === v, v ? v + '만↑' : '전체', 'data-tpm="' + v + '"'); }).join('') + '</div>' +
+    '<div class="note" style="margin:8px 20px 0">' + f.length + '명 · 지점장님만 보는 화면 · 열면 그 담당자 화면으로 바뀌어요</div>' +
+    '<div style="margin:8px 20px 0">' + f.slice(0, 50).map(function (c) {
+      return '<div class="card" style="margin:0 0 8px;padding:10px 12px"><div class="row"><span><b style="font-size:15.5px">' + esc(c.name) + '</b> ' + grpTag(c.grp) + '</span><span class="chip" style="background:' + (c.partner ? '#FFF3E0;color:#B4540A' : '#EAF1FB;color:#1F4E96') + ';font-size:11.5px">👤 ' + esc(c.own) + '</span></div>' +
+        '<div class="mute" style="font-size:12.5px;margin-top:3px">' + esc([c.st ? stLabel(c.st) : '', c.last, c.co, c.phone4 ? '…' + c.phone4 : '📵', c.month ? c.month + ' 분배' : ''].filter(Boolean).join(' · ')) + '</div>' +
+        (c.prod || c.prem ? '<div style="font-size:12.5px;margin-top:3px;color:#1F4E96;font-weight:700">' + (c.prem ? '💰 월 ' + manWon(c.prem) + (c.prem >= 10000 ? '원' : '') : '') + (c.prod ? ' <span style="font-weight:500;color:#40504B">' + esc(c.prod) + '</span>' : '') + '</div>' : '') +
+        '<button class="btn" style="width:100%;margin-top:8px;min-height:36px;font-size:13px" data-taview="' + esc(c.own + '|' + c.name) + '">👁 ' + esc(c.own) + '님 화면에서 열기</button></div>';
+    }).join('') + (f.length > 50 ? '<div class="note">앞 50명만 보여요 · 검색이나 담당으로 좁혀 보세요</div>' : '') + (f.length ? '' : '<div class="empty">맞는 고객이 없어요</div>') + '</div>';
+}
+var salesTa98 = salesTa;
+salesTa = function () {
+  var boss = isBossView();
+  var sc = boss ? '<div style="display:flex;gap:6px;margin:6px 20px 0">' + [['', '🙋 내 고객'], ['*', '🏢 지점 전체 (지점원 · 한창완 팀장)']].map(function (x) { var on = (S.taScope || '') === x[0]; return '<button data-tscope="' + x[0] + '" style="flex:' + (x[0] ? 1.6 : 1) + ';min-height:38px;border-radius:12px;border:2px solid ' + (on ? '#1F4E96' : '#C9D6D1') + ';background:' + (on ? '#1F4E96' : '#fff') + ';color:' + (on ? '#fff' : '#3A4A46') + ';font-weight:800;font-size:13px">' + x[1] + '</button>'; }).join('') + '</div>' : '';
+  if (boss && S.taScope === '*') return sc + taAllHtml();
+  var h = salesTa98();
+  var save = '<button data-tsave="1" style="flex:none;border:1.5px solid ' + (S.taSave ? '#1F4E96' : '#C9D6D1') + ';background:' + (S.taSave ? '#1F4E96' : '#fff') + ';color:' + (S.taSave ? '#fff' : '#1F4E96') + ';border-radius:99px;padding:5px 11px;font-size:13px;font-weight:800">📇 번호 저장</button>';
+  h = h.replace('<span style="color:#C9D6D1">│</span>', save + '<span style="color:#C9D6D1">│</span>');
+  if (S.taSave) h = h.replace('<div style="margin:10px 20px 0">', '<div class="note" style="margin:8px 20px 0;background:#EAF1FB;border-radius:10px;padding:9px 12px;color:#1F4E96;font-weight:700">📇 고객 한 명씩 휴대폰 연락처에 저장해요 · 누르면 연락처 앱이 열리고, 「저장」은 직접 눌러 주세요</div><div style="margin:10px 20px 0">');
+  return sc + h;
+};
+var bind99 = bind;
+bind = function () {
+  bind99.apply(this, arguments);
+  if (!salesOn()) return;
+  document.querySelectorAll('[data-tpm]').forEach(function (b) { b.onclick = function () { S.taPm = Number(b.dataset.tpm); renderBehind(); }; });
+  document.querySelectorAll('[data-tsave]').forEach(function (b) { b.onclick = function () { S.taSave = !S.taSave; renderBehind(); }; });
+  document.querySelectorAll('[data-vcf]').forEach(function (b) { b.onclick = function () { vcfSave(b.dataset.vcf, b); }; });
+  document.querySelectorAll('[data-tscope]').forEach(function (b) { b.onclick = function () { S.taScope = b.dataset.tscope; S.taSave = false; renderBehind(); }; });
+  document.querySelectorAll('[data-town]').forEach(function (b) { b.onclick = function () { S.taOwn = b.dataset.town; renderBehind(); }; });
+  document.querySelectorAll('[data-tag2]').forEach(function (b) { b.onclick = function () { S.taAG = b.dataset.tag2; renderBehind(); }; });
+  document.querySelectorAll('[data-taview]').forEach(function (b) { b.onclick = function () {
+    var p = b.dataset.taview.split('|');
+    S.asRole = ''; S.asSupName = ''; S.cmView = false; S.as = p[0]; S.tab = 'home'; S.sTab = 'ta'; S.taScope = ''; S.taQ = p[1]; S.taG = '이관 고객'; S.taSt = ''; S.taPm = 0;
+    S.srList = null; S.myCusts = null; S.showAll = false;
+    document.getElementById('app').innerHTML = '<div class="loading">' + esc(p[0]) + '님 화면 불러오는 중…</div>'; load();
+  }; });
+};
 </script>
 </body>
 </html>
