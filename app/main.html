@@ -5561,6 +5561,68 @@ if (PCV_) (function () {
     if (tab) S.tab = tab; if (stab) S.sTab = stab; render();
   }, 250);
 })();
+/* ---------- v103 PC(폭 1100px 이상): TA·기계약자·지점 전체를 한 줄 표로, 고객 전체 목록 ---------- */
+function isWide() { return window.innerWidth >= 1100; }
+var PCT_CSS = '<style>@media (min-width:1100px){.wrap{margin-right:400px!important}body.wide .wrap{margin-right:0!important}.sheet{width:400px!important}#paneHint{width:400px!important}}.pct{width:100%;border-collapse:collapse;font-size:12.5px;background:#fff;border-radius:12px;overflow:hidden}.pct th{background:#EAF4F0;color:#0F6B55;text-align:left;padding:7px 6px;font-size:11.5px;white-space:nowrap;z-index:2}.pct th button{border:0;background:none;color:inherit;font:inherit;font-weight:800;cursor:pointer;padding:0}.pct td{padding:5px 6px;border-bottom:1px solid #EEF1F0;vertical-align:middle;white-space:nowrap}.pct tr:hover td{background:#F5FAF8}.pct .nm{font-weight:900;font-size:13.5px}.pct .pd{max-width:120px;overflow:hidden;text-overflow:ellipsis;color:#40504B}.pct .b{border:1.3px solid #C9D6D1;background:#fff;border-radius:8px;padding:3px 8px;font-size:12px;font-weight:800;cursor:pointer;margin-right:3px}.pct .b.p{background:var(--g);border-color:var(--g);color:#fff}.pct .b.r{border-color:#1F4E96;color:#1F4E96}.pct .b.m{border-color:#E0A800;background:#FFFBEA;color:#7A5A00}.pct .mono{font-variant-numeric:tabular-nums}</style>';
+function pctSort(l) {
+  var k = S.pcSort || '', dir = S.pcDir || 1;
+  if (!k) return l;
+  var v = function (c) { return k === 'prem' ? (c.prem || 0) : k === 'month' ? String(c.month || '') : k === 'st' ? String(c.st || '') : k === 'own' ? String(c.own || '') : String(c.name || ''); };
+  return l.slice().sort(function (a, b) { var x = v(a), y = v(b); return (x > y ? 1 : x < y ? -1 : 0) * dir; });
+}
+function pctTh(k, label) { var on = S.pcSort === k; return '<th><button data-pcsort="' + k + '">' + label + (on ? (S.pcDir > 0 ? ' ▲' : ' ▼') : '') + '</button></th>'; }
+function pctPrem(c) { return c.prem ? '<b style="color:#1F4E96">' + manWon(c.prem) + '</b>' : '<span class="mute">-</span>'; }
+function pctRrn(c) { return c.grp === '가망고객' || c.grp === '전자명함' ? '' : c.rrn ? '<span style="color:var(--g);font-weight:800">✓</span>' : '<span style="color:#C0392B;font-weight:800">없음</span>'; }
+function pctTaFilter(l) {
+  var g = S.taG || '이관 고객', st = S.taSt || '', q = (S.taQ || '').trim(), qd = digits(q), jamo = /^[ㄱ-ㅎ]+$/.test(q), pm = Number(S.taPm || 0);
+  return l.filter(function (c) { return (g === '기계약자' ? (c.grp === '기계약자' || c.grp === '본인 고객') : c.grp === g) && (!st || c.st === st) && (!pm || (c.prem || 0) >= pm * 10000) && (!q || taMatch(c, q, qd, jamo)); });
+}
+function pctCut(h, body) { var i = h.lastIndexOf('<div style="margin:10px 20px 0">'); return (i >= 0 ? h.slice(0, i) : h) + body; }
+var salesTa102 = salesTa;
+salesTa = function () {
+  var h = salesTa102();
+  if (!isWide() || (isBossView() && S.taScope === '*') || !S.myCusts) return h;
+  var f = pctSort(pctTaFilter(S.myCusts)); S.sList = f; S.taFull = f;
+  var mgrOk = cmSupOk();
+  var rows = f.map(function (c, i) {
+    var mo = mgrOpen(c);
+    return '<tr><td class="nm">' + esc(c.name) + '</td><td>' + esc(c.st ? stLabel(c.st) + (c.abs ? ' ' + c.abs + '회' : '') : '-') + (mo ? ' <span style="color:#8A5A00">🙋' + esc(mo.type) + '</span>' : '') + (c.last ? ' · ' + esc(c.last) : '') + '</td><td>' + esc(c.co || '') + '</td><td class="pd" title="' + esc(c.prod || '') + '">' + esc(c.prod || '') + '</td><td class="mono" style="text-align:right">' + pctPrem(c) + '</td><td class="mono">' + (c.phone4 ? '…' + esc(c.phone4) : '📵') + '</td><td class="mono">' + esc(c.month || '') + '</td><td style="text-align:center">' + pctRrn(c) + '</td><td>' +
+      '<button class="b p" data-sopen="' + esc(c.id) + '">열기·결과</button><button class="b r" data-rq2="' + i + '">📨 요청</button><button class="b m" data-smgr="' + i + '"' + (mgrOk ? '' : ' style="opacity:.35"') + '>🙋</button>' + (S.taSave && c.phone4 ? '<button class="b r" data-vcf="' + esc(c.id) + '">' + (vcfDone(c.id) ? '✓ 저장' : '📇 저장') + '</button>' : '') + '</td></tr>';
+  }).join('');
+  return pctCut(h, PCT_CSS + '<div style="margin:10px 20px 0"><div class="mute" style="font-size:12px;margin-bottom:6px">' + f.length + '명 전체 · 머리글을 누르면 정렬</div>' + (f.length ? '<div style="overflow-x:auto"><table class="pct"><tr>' + pctTh('name', '이름') + pctTh('st', '상태 · 최근') + '<th>보험사</th><th>상품</th>' + pctTh('prem', '월보험료') + '<th>번호</th>' + pctTh('month', '분배월') + '<th>🆔</th><th>할 일</th></tr>' + rows + '</table></div>' : '<div class="empty">맞는 고객이 없어요</div>') + '</div>');
+};
+var taAllHtml102 = taAllHtml;
+taAllHtml = function () {
+  var h = taAllHtml102();
+  if (!isWide() || !S.taAll) return h;
+  var l = S.taAll, q = (S.taQ || '').trim(), qd = digits(q), jamo = /^[ㄱ-ㅎ]+$/.test(q), pm = Number(S.taPm || 0), ow = S.taOwn || '', g = S.taAG || '';
+  var f = pctSort(l.filter(function (c) { return (!ow || c.own === ow) && (!g || (g === '기계약자' ? c.grp !== '이관 고객' : c.grp === g)) && (!pm || (c.prem || 0) >= pm * 10000) && (!q || taMatch(c, q, qd, jamo)); }));
+  var i = h.lastIndexOf('<div style="margin:8px 20px 0">');
+  return (i >= 0 ? h.slice(0, i) : h) + PCT_CSS + '<div style="margin:8px 20px 0;overflow-x:auto"><table class="pct"><tr>' + pctTh('own', '담당') + pctTh('name', '이름') + '<th>구분</th>' + pctTh('st', '상태') + '<th>보험사</th><th>상품</th>' + pctTh('prem', '월보험료') + '<th>번호</th>' + pctTh('month', '분배월') + '<th></th></tr>' +
+    f.map(function (c) { return '<tr><td style="font-weight:800;color:' + (c.partner ? '#B4540A' : '#1F4E96') + '">' + esc(c.own) + (c.partner ? ' 팀장' : '') + '</td><td class="nm">' + esc(c.name) + '</td><td>' + esc(grpTagText(c.grp)) + '</td><td>' + esc(c.st ? stLabel(c.st) : '-') + '</td><td>' + esc(c.co || '') + '</td><td class="pd" title="' + esc(c.prod || '') + '">' + esc(c.prod || '') + '</td><td class="mono" style="text-align:right">' + pctPrem(c) + '</td><td class="mono">' + (c.phone4 ? '…' + esc(c.phone4) : '📵') + '</td><td class="mono">' + esc(c.month || '') + '</td><td><button class="b" data-taview="' + esc(c.own + '|' + c.name) + '">👁 열기</button></td></tr>'; }).join('') + '</table></div>';
+};
+var salesCt102 = salesCt;
+salesCt = function () {
+  var h = salesCt102();
+  if (!isWide() || !S.myCusts) return h;
+  var mine = (S.srList && S.srList.mine) || [];
+  var stOf = function (c, t) { var r = mine.filter(function (x) { return x.custId === c.id && x.type === t && !/^🚫/.test(x.result || ''); }); if (!r.length) return ''; return r.some(function (x) { return x.st === '완료'; }) ? 'done' : 'run'; };
+  var cf = S.ctF || '';
+  var f = pctSort(S.myCusts.filter(function (c) { return (c.grp === '기계약자' || c.grp === '본인 고객') && (!cf || (cf === 'ag' ? !stOf(c, '정보동의') : cf === 'ba' ? !stOf(c, '보장분석') : cf === 'id' ? !c.rrn : true)); }));
+  S.sList = f;
+  var mk = function (s) { return s === 'done' ? '<span style="color:var(--g);font-weight:800">✓ 완료</span>' : s === 'run' ? '<span style="color:#1F4E96;font-weight:800">진행</span>' : '<span style="color:#B4540A;font-weight:800">✗</span>'; };
+  var mgrOk = cmSupOk();
+  return pctCut(h, PCT_CSS + '<div style="margin:10px 20px 0"><div class="mute" style="font-size:12px;margin-bottom:6px">' + f.length + '명 전체 · 머리글을 누르면 정렬</div><table class="pct"><tr>' + pctTh('name', '이름') + '<th>보험사</th><th>유지</th><th>상품</th>' + pctTh('prem', '월보험료') + '<th>✍ 동의</th><th>📊 분석</th><th>🆔</th><th>번호</th><th>할 일</th></tr>' +
+    f.map(function (c, i) { return '<tr><td class="nm">' + esc(c.name) + '</td><td>' + esc(c.co || '') + '</td><td>' + (c.n ? c.n + '건' : '') + '</td><td class="pd" title="' + esc(c.prod || '') + '">' + esc(c.prod || '') + '</td><td class="mono" style="text-align:right">' + pctPrem(c) + '</td><td>' + mk(stOf(c, '정보동의')) + '</td><td>' + mk(stOf(c, '보장분석')) + '</td><td style="text-align:center">' + pctRrn(c) + '</td><td class="mono">' + (c.phone4 ? '…' + esc(c.phone4) : '📵') + '</td><td><button class="b p" data-sopen="' + esc(c.id) + '">열기</button><button class="b r" data-rq2="' + i + '">📨 요청</button><button class="b m" data-smgr="' + i + '"' + (mgrOk ? '' : ' style="opacity:.35"') + '>🙋</button></td></tr>'; }).join('') + '</table></div></div>');
+};
+var bind103 = bind;
+bind = function () {
+  bind103.apply(this, arguments);
+  if (!salesOn()) return;
+  document.querySelectorAll('[data-pcsort]').forEach(function (b) { b.onclick = function () { var k = b.dataset.pcsort; if (S.pcSort === k) S.pcDir = -(S.pcDir || 1); else { S.pcSort = k; S.pcDir = k === 'prem' || k === 'month' ? -1 : 1; } renderBehind(); }; });
+};
+var pcvW_ = 0;
+window.addEventListener('resize', function () { var w = isWide(); if (pcvW_ !== w) { pcvW_ = w; if (S.data && salesOn()) renderBehind(); } });
 </script>
 </body>
 </html>
