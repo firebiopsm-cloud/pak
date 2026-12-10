@@ -6607,6 +6607,85 @@ drawSupDetail = function (r) {
   b.onclick = function () { var t = document.getElementById('srTopX'); if (t) t.click(); else closeSheet(); };
   var bk = sh.querySelector('#srBack'); var row = bk && bk.parentNode; if (row && row.nextSibling) row.parentNode.insertBefore(b, row.nextSibling); else sh.appendChild(b);
 };
+/* ---------- v126 시책 예상 계산 (손보 장기인보험 통합 구간 + 생보 AIA) ---------- */
+var SI_NON = ['메리츠화재', '삼성화재', 'DB손보', '한화손보', 'KB손보', '현대해상', '롯데손보', '하나손보', '흥국화재', '라이나손보', '농협손보'];
+function siCoKey(co) { var c = String(co || ''); return accCanon(c.replace(/손해보험$/, '손보').replace(/^한화손보.*/, '한화손보')); }
+function siCap(x) {
+  var c = siCoKey(x.co), p = x.prod || '';
+  if (/운전자/.test(p)) return 100000;
+  if (c === '한화손보' && /홈앤라이프|치아/.test(p)) return 100000;
+  if (c === '메리츠화재' && /이목구비/.test(p)) return 100000;
+  if (c === '롯데손보') return 250000;
+  if (c === '라이나손보') return 200000;
+  return 300000;
+}
+function siTier(a) {
+  if (a < 50000) return { floor: 0, award: a, next: 50000 };
+  var fl = [50000, 100000, 200000, 300000, 400000, 500000, 600000, 700000, 1000000], f = 0;
+  fl.forEach(function (v) { if (a >= v) f = v; });
+  if (a >= 1000000) f = 1000000 + Math.floor((a - 1000000) / 500000) * 500000;
+  var nx = f < 700000 ? fl[fl.indexOf(f) + 1] : f < 1000000 ? 1000000 : f + 500000;
+  return { floor: f, award: f * 3, next: nx };
+}
+function siLifeRate(x) {
+  var c = siCoKey(x.co), p = x.prod || '', y = Number(String(x.pay || '').replace(/[^0-9]/g, '')) || 0;
+  if (/AIA/.test(c)) {
+    if (/연금/.test(p) && /1형/.test(p)) return y === 3 ? 200 : y === 5 ? 350 : y >= 10 ? 100 : 0;
+    if (/종신/.test(p) && /간편/.test(p)) return y === 5 ? 50 : y >= 10 ? 150 : 0;
+    if (/종신/.test(p)) return y === 5 || y === 10 ? 250 : 0;
+  }
+  return null;
+}
+function siCalc(rows) {
+  var last = ipMonthOf(S.ip.from)[1], ym = S.ip.from.slice(0, 7);
+  var per = [[ym + '-01', ym + '-15', '1~15일'], [ym + '-16', last, '16~' + Number(last.slice(8)) + '일']];
+  var out = {};
+  rows.forEach(function (x) {
+    if (ipIsEx(x)) return;
+    var k = x.who, o = out[k] = out[k] || { who: k, non: {}, life: [], total: 0 };
+    var c = siCoKey(x.co);
+    if (SI_NON.indexOf(c) >= 0) {
+      var pi = x.date <= per[0][1] ? 0 : 1, key = c + '|' + pi, n = o.non[key] = o.non[key] || { co: c, per: per[pi][2], amt: 0, n: 0 };
+      n.amt += Math.min(x.mon, siCap(x)); n.n++;
+    } else {
+      var r = siLifeRate(x);
+      o.life.push({ co: c, prod: x.prod, pay: x.pay, mon: x.mon, rate: r, award: r ? Math.round(x.mon * r / 100) : 0 });
+    }
+  });
+  Object.keys(out).forEach(function (k) { var o = out[k]; Object.keys(o.non).forEach(function (q) { var n = o.non[q]; n.t = siTier(n.amt); o.total += n.t.award; }); o.life.forEach(function (l) { o.total += l.award; }); });
+  return out;
+}
+var ipSheet126 = ipSheet;
+ipSheet = function () {
+  ipSheet126();
+  var sh = document.getElementById('ipSh'); if (!sh || !S.ip.rows) return;
+  var P = S.ip, rows = (P.rows || []).filter(function (x) { return !P.who || x.who === P.who; });
+  if (!rows.length) return;
+  var res = siCalc(rows), ks = Object.keys(res).sort(function (a, b) { return res[b].total - res[a].total; });
+  var won0 = function (n) { return won(n).replace('원', '') + '원'; };
+  var h = '<div class="lbl" style="margin-top:14px">💰 시책 예상 (익월 · 앱 계산 · 참고용)</div><div class="mute" style="font-size:11.5px;line-height:1.5">손보: 장기인보험 통합 시책 구간(1~15일 / 16일~말일, 보험사별 따로) · 인정실적 = 월납(증권당 한도: 기본 30만, 운전자 10만) · 실손 제외<br>생보: AIA 12월 시책표(달러연금 1형 3년 200% · 5년 350% · 10년 100% 등) · 나머지 생보사는 아직 안 넣었어요</div>' +
+    ks.map(function (k) {
+      var o = res[k];
+      return '<div class="card" style="margin:8px 0 0;padding:8px 12px"><div class="row"><b>' + esc(k) + '</b><b style="color:#0F6B55">' + won0(o.total) + '</b></div>' +
+        Object.keys(o.non).map(function (q) { var n = o.non[q], t = n.t; return '<div style="font-size:12.5px;padding:4px 0;border-top:1px dashed var(--line2)"><b>' + esc(n.co) + '</b> <span class="mute">' + n.per + ' · ' + n.n + '건 · 인정 ' + won0(n.amt) + '</span><br>' + (t.floor ? '구간 <b>' + won0(t.floor) + '↑</b> → 시상 <b>' + won0(t.award) + '</b>' : '5만 미만 → 월초 100% <b>' + won0(t.award) + '</b>') + ' <span style="color:#B36B00">· 다음 ' + won0(t.next) + '↑까지 ' + won0(t.next - n.amt) + '</span></div>'; }).join('') +
+        o.life.map(function (l) { return '<div style="font-size:12.5px;padding:4px 0;border-top:1px dashed var(--line2)"><b>' + esc(l.co) + '</b> <span class="mute">' + esc(String(l.prod).slice(0, 22)) + ' · ' + esc(l.pay || '-') + ' · 월납 ' + won0(l.mon) + '</span><br>' + (l.rate ? '익월 ' + l.rate + '% → <b>' + won0(l.award) + '</b>' : '<span class="mute">시책표 아직 없음 (계산 제외)</span>') + '</div>'; }).join('') + '</div>';
+    }).join('') + '<div class="note">⚠ 손보 구간표는 11/24 공지(11월) 기준이에요 · 12월 손보 공지가 바뀌면 알려 주세요 · 본인계약·환수는 반영 안 했어요</div>';
+  var box = document.createElement('div'); box.innerHTML = h;
+  var note = sh.querySelector('.note'); sh.insertBefore(box, note);
+};
+/* ---------- v127 성과 분석 칸에 「📝 신계약 입력」 (앱 계약 등록 → 성과 분석에 바로 반영) ---------- */
+var ipCardHtml127 = ipCardHtml;
+ipCardHtml = function () {
+  var h = ipCardHtml127(); if (!h) return h;
+  var add = '<button class="btn" id="ipCt" style="width:100%;margin-top:6px;min-height:40px;border-color:#0F6B55;color:#0F6B55;font-weight:800">📝 신계약 입력 (앱에 바로 등록)</button>';
+  var i = h.lastIndexOf('</div>');
+  return h.slice(0, i) + add + h.slice(i);
+};
+var ipBind127 = ipBind;
+ipBind = function () {
+  ipBind127();
+  var b = document.getElementById('ipCt'); if (b) b.onclick = function () { if (S.ip) { S.ip.all = null; S.ip.rows = null; } ctOpen(); };
+};
 </script>
 </body>
 </html>
