@@ -6966,7 +6966,7 @@ quickHtml = function () {
   if (i < 0) return h;
   var j = h.indexOf('</div>', i);
   var and = /Android/i.test(navigator.userAgent), href = and ? 'intent://#Intent;package=com.insapplicationwithaplus;S.browser_fallback_url=' + encodeURIComponent(BOPL_URL) + ';end' : BOPL_URL;
-  var tile = '<a href="' + href + '" target="_blank" rel="noopener"><span class="ico" style="background:#FDEBDD;color:#C2410C;font-weight:900">보</span>보플</a>';
+  var tile = '<a href="' + href + '" target="_blank" rel="noopener"><span class="ico" style="background:linear-gradient(135deg,#2F6BFF 0%,#3D8BFF 45%,#20C4B0 100%);color:#fff;font-weight:900;font-size:20px;line-height:1">∞</span>보플</a>';
   return h.slice(0, i) + '<div class="quick" style="grid-template-columns:repeat(5,minmax(0,1fr))">' + h.slice(i + s.length, j) + tile + h.slice(j);
 };
 /* ---------- v137 고객 카드: 🩹 보험금 예상 조회 (고객용 조회 화면을 그 고객 링크로 바로 열기) ---------- */
