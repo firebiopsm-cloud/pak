@@ -3092,7 +3092,7 @@ function drawSupDetail(r) {
   var rget = function (cb) { if (S.rrnV && S.rrnV.id === q.id) return cb(S.rrnV.v); call('apiSupRrn', KEY, q.id).then(function (v) { S.rrnV = { id: q.id, v: v }; cb(v); }).catch(toast); };
   if (document.getElementById('rrnV')) rget(function (v) { var e = document.getElementById('rrnV'); if (e) e.textContent = v; });
   var rc = document.getElementById('rrnCp'); if (rc) rc.onclick = function () { rget(function (v) { toast(copy(v.replace('-', '')) ? '주민번호를 복사했어요' : v); }); };
-  var reveal = function (k, cb) { var p = k.split('|'), a = accs[Number(p[0])]; call('apiAccReveal', KEY, a.co, a.name, p[1]).then(cb).catch(toast); };
+  var reveal = function (k, cb) { var p = k.split('|'), a = accs[Number(p[0])]; if ((p[1] === 'pw' || p[1] === 'pin') && !IS_PC) { toast('🔒 비밀번호·핀번호는 PC에서 앱을 열었을 때만 볼 수 있어요'); return; } call('apiAccReveal', KEY, a.co, a.name, p[1], IS_PC ? 'pc' : '').then(cb).catch(toast); };
   sheet.querySelectorAll('[data-pwshow]').forEach(function (b) {
     b.onclick = function () {
       reveal(b.dataset.pwshow, function (v) {
@@ -5662,6 +5662,153 @@ bind = function () {
   bind104.apply(this, arguments);
   document.querySelectorAll('[data-mgwb]').forEach(function (b) { b.onclick = function () { mgrWeekLoad(Math.max(0, (S.mgrWB || 0) + Number(b.dataset.mgwb))); renderBehind(); }; });
 };
+/* ---------- v105 원수사: 로그인 메모 붙여넣기 일괄 최신화 · PC 오른쪽 원수사 아이콘 줄 + 로그인 메모 (TFA·지점장·팀장) ---------- */
+var ACC_SITES_C = [["농협손보", "https://ss.nhfire.co.kr/", "rgb(44,138,44)"], ["라이나손보", "https://ga.linagi.com/", "rgb(18,164,160)"], ["롯데손보", "https://lottero.lotteins.co.kr", "rgb(196,18,47)"], ["메리츠화재", "https://sales.meritzfire.com", "rgb(212,53,28)"], ["삼성화재", "https://erp.samsungfire.com", "rgb(26,79,160)"], ["예별손보", "https://mganet.mggeneralins.com", "rgb(106,79,176)"], ["하나손보", "https://sfa.saleshana.com/index.html", "rgb(0,133,122)"], ["한화손보", "https://portal.hwgeneralins.com", "rgb(224,112,27)"], ["현대해상", "https://sp.hi.co.kr", "rgb(10,110,140)"], ["흥국화재", "https://salesup.heungkukfire.co.kr/", "rgb(142,27,60)"], ["AIG손보", "https://ga.aig.co.kr/usrLogin.do", "rgb(75,85,99)"], ["AXA손보", "https://www.axa.co.kr", "rgb(0,0,143)"], ["DB손보", "https://www.mdbins.com", "rgb(11,122,75)"], ["KB손보", "https://nsales.kbinsure.co.kr/", "rgb(138,109,18)"], ["교보생명", "https://ga.kyobo.com", "rgb(29,63,138)"], ["농협생명", "https://sfa.nhlife.co.kr:8443/", "rgb(44,138,44)"], ["동양생명", "https://1004.myangel.co.kr", "rgb(209,136,26)"], ["라이나생명", "https://ga.lina.co.kr", "rgb(18,164,160)"], ["메트라이프", "https://metplus.metlife.co.kr", "rgb(92,158,31)"], ["미래에셋생명", "https://www.loveageplan.com", "rgb(232,89,12)"], ["삼성생명", "https://ga.samsunglife.com", "rgb(26,79,160)"], ["신한라이프", "https://ga.shinhanlife.co.kr", "rgb(0,70,255)"], ["하나생명", "https://ga.hanalife.co.kr", "rgb(0,133,122)"], ["한화생명", "https://hmp.hanwhalife.com/online/ga", "rgb(224,112,27)"], ["흥국생명", "https://sales.heungkuklife.co.kr/", "rgb(142,27,60)"], ["ABL생명", "https://ga.abllife.co.kr", "rgb(212,53,28)"], ["AIA생명", "https://imap.aia.co.kr", "rgb(196,18,47)"], ["DB생명", "https://etopia.idblife.com", "rgb(11,122,75)"], ["IBK연금보험", "https://sf.ibki.co.kr/", "rgb(0,103,178)"], ["iM라이프", "https://fgs.dgbfnlife.com:8443", "rgb(0,150,136)"], ["KB라이프", "https://sfa.kblife.co.kr/", "rgb(138,109,18)"], ["KDB생명", "https://sfa.kdblife.co.kr", "rgb(0,90,156)"]];
+var ACC_ALIAS = [[/그린\s*MG|MG손|예별/, '예별손보'], [/LIG|KB손/, 'KB손보'], [/KB생명|KB라이프/, 'KB라이프'], [/IM생명|iM|DGB/i, 'iM라이프'], [/신한생명|신한라이프/, '신한라이프'], [/PCA|미래에셋/, '미래에셋생명'], [/^AIG/, 'AIG손보'], [/^ABL/, 'ABL생명'], [/^DB손/, 'DB손보'], [/^DB생명/, 'DB생명'], [/^AIA/, 'AIA생명'], [/^KDB/, 'KDB생명'], [/^IBK/, 'IBK연금보험'], [/라이나손/, '라이나손보'], [/라이나생/, '라이나생명'], [/롯데/, '롯데손보'], [/메리츠/, '메리츠화재'], [/삼성화재/, '삼성화재'], [/삼성생명/, '삼성생명'], [/농협손/, '농협손보'], [/농협생/, '농협생명'], [/한화손/, '한화손보'], [/한화생/, '한화생명'], [/현대해상/, '현대해상'], [/흥국화재/, '흥국화재'], [/흥국생/, '흥국생명'], [/하나손/, '하나손보'], [/하나생/, '하나생명'], [/교보/, '교보생명'], [/동양/, '동양생명'], [/메트라이프/, '메트라이프'], [/AXA|악사/i, 'AXA손보']];
+function accCanon(raw) {
+  var t = String(raw || '').replace(/^[○●◎★☆■□▶▷\-\s\.·]+/, '').replace(/[★☆\.]+$/, '').replace(/\s+/g, ' ').trim();
+  for (var i = 0; i < ACC_ALIAS.length; i++) if (ACC_ALIAS[i][0].test(t)) return ACC_ALIAS[i][1];
+  return t.replace(/^\(.*?\)\s*/, '').trim();
+}
+function accParse(text) {
+  var lines = String(text || '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+  var out = [], cur = null, started = false;
+  var isHead = function (l) { return /^[○●◎★■▶]/.test(l) || /^(세일즈플러스|보케어)\b/.test(l); };
+  lines.forEach(function (l) {
+    if (isHead(l)) {
+      if (/코드\s*비번|보험사\s*코드|코드\s*\/?\s*비밀번호/.test(l)) { cur = null; return; }
+      started = true; cur = { raw: l, co: accCanon(l), vals: [], note: [] }; out.push(cur); return;
+    }
+    if (!started || !cur) return;
+    if (/^(아이디|비번|비밀번호|id|pw|코드)\s*[:：]?$/i.test(l)) return;
+    cur.vals.push(l);
+  });
+  return out.map(function (c) {
+    var id = '', pw = '', pin = '', birth = '', note = [];
+    c.vals.forEach(function (v) {
+      if (id && pw && !birth && /^((19|20)\d{6}|(19|20)\d{2}[-.](0[1-9]|1[0-2])[-.]\d{2}|\d{6})$/.test(v)) { birth = v; return; }
+      var m = v.match(/^(간편|핀|pin|인증)\s*[-:：]?\s*(\S+)$/i);
+      if (m && id && pw) { pin = pin || m[2]; return; }
+      if (!id) { id = v.split(/\s+/)[0]; return; }
+      if (!pw) { var sp = v.split(/\s+\/\s*|\s{2,}\/?/); pw = sp[0].trim(); if (sp[1] && /^\d{4,8}$/.test(sp[1].trim())) pin = sp[1].trim(); return; }
+      note.push(v);
+    });
+    return { co: c.co, id: id, pw: pw, pin: pin, birth: birth, note: note.join(' · '), on: !!(c.co && (id || pw)) };
+  }).filter(function (x) { return x.co; });
+}
+function accBulkSheet() {
+  var boss = ['지점장', '서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0, B = S.accB = S.accB || { step: 'paste', list: [], name: S.data.me.role === '지점장' || !boss ? S.data.me.name : '' };
+  var draw = function () {
+    var h = '<h4>📋 로그인 메모 붙여넣기</h4>';
+    if (B.step === 'paste') {
+      h += '<div class="sub">휴대폰 메모나 카톡에 적어 둔 원수사 아이디·비밀번호를 통째로 복사해서 붙여 넣으세요. 앱이 보험사별로 나눠 보여 주고, 확인한 뒤 저장해요.</div>' +
+        '<textarea id="abT" style="min-height:220px;margin-top:10px;font-family:monospace" placeholder="○ 메리츠화재&#10;아이디&#10;비밀번호&#10;&#10;○ 삼성화재&#10;…"></textarea>' +
+        (boss ? '<div class="lbl">누구 계정인가요? <span style="color:#C0392B">(꼭 골라 주세요)</span></div><div class="picks" style="flex-wrap:wrap">' + [S.data.me.role === '지점장' ? S.data.me.name : ''].concat(S.data.me.tfas || []).filter(function (n, i, a) { return n && a.indexOf(n) === i; }).concat(['기본']).map(function (n) { return '<button data-abn="' + esc(n) + '"' + (B.name === n ? ' class="on"' : '') + '>' + (n === '기본' ? '지점 공용' : esc(n) + (n === S.data.me.name ? ' (나)' : '')) + '</button>'; }).join('') + '</div>' : '<div class="note">' + esc(S.data.me.name) + '님 본인 계정으로 저장돼요</div>') +
+        '<button class="btn pri" id="abGo" style="width:100%;margin-top:10px">나눠 보기 ▶</button>';
+    } else {
+      var n = B.list.filter(function (x) { return x.on; }).length;
+      h += '<div class="sub">' + B.list.length + '곳을 찾았어요 · 체크한 곳만 저장 · 비밀번호는 끝 2자리만 보여요</div><div style="max-height:52vh;overflow:auto;margin-top:8px">' + B.list.map(function (x, i) {
+        var pwm = x.pw ? '●●●●' + esc(x.pw.slice(-2)) : '<span style="color:#C0392B">없음</span>';
+        return '<label style="display:flex;gap:8px;align-items:flex-start;padding:8px 2px;border-bottom:1px solid var(--line2);font-size:13px"><input type="checkbox" data-abi="' + i + '"' + (x.on ? ' checked' : '') + ' style="margin-top:3px"><span style="flex:1"><b>' + esc(x.co) + '</b> <span class="mute">아이디</span> ' + esc(x.id || '-') + ' <span class="mute">비번</span> ' + pwm + (x.pin ? ' <span class="mute">핀</span> ●●' : '') + (x.birth ? ' <span class="mute">생년월일</span> ' + esc(x.birth) : '') + (x.note ? '<br><span class="mute" style="font-size:11.5px">참고(저장 안 함): ' + esc(x.note.slice(0, 60)) + '</span>' : '') + '</span></label>';
+      }).join('') + '</div>' +
+        '<button class="btn pri" id="abSave" style="width:100%;margin-top:10px"' + (n ? '' : ' disabled') + '>🔑 ' + n + '곳 저장 (' + esc(B.name === '기본' ? '지점 공용' : B.name) + ')</button><button class="btn" id="abBack" style="width:100%;margin-top:8px">← 다시 붙여넣기</button>';
+    }
+    h += '<button class="btn" id="abX" style="width:100%;margin-top:8px;border-style:dashed;color:var(--mute)">닫기</button>';
+    openSheet(h);
+    document.getElementById('abX').onclick = function () { S.accB = null; closeSheet(); };
+    document.querySelectorAll('[data-abn]').forEach(function (b) { b.onclick = function () { B.name = b.dataset.abn; var t = document.getElementById('abT').value; draw(); document.getElementById('abT').value = t; }; });
+    var go = document.getElementById('abGo'); if (go) go.onclick = function () { if (!B.name) { toast('누구 계정인지 먼저 골라 주세요'); return; } B.list = accParse(document.getElementById('abT').value); if (!B.list.length) { toast('보험사 이름 줄(○ 메리츠화재 처럼)을 찾지 못했어요'); return; } B.step = 'check'; draw(); };
+    document.querySelectorAll('[data-abi]').forEach(function (x) { x.onchange = function () { B.list[Number(x.dataset.abi)].on = x.checked; draw(); }; });
+    var bk = document.getElementById('abBack'); if (bk) bk.onclick = function () { B.step = 'paste'; draw(); };
+    var sv = document.getElementById('abSave'); if (sv) sv.onclick = function () {
+      sv.disabled = true; sv.textContent = '저장하는 중…';
+      var items = B.list.filter(function (x) { return x.on; }).map(function (x) { return { co: x.co, name: B.name, id: x.id, pw: x.pw, pin: x.pin, birth: x.birth }; });
+      call('apiAccBulk', KEY, items).then(function (r) { S.accB = null; S.accL = null; toast('🔑 새로 ' + r.add + '곳 · 바뀐 곳 ' + r.upd + '곳 저장했어요'); closeSheet(); railInit(true); }).catch(function (m) { sv.disabled = false; sv.textContent = '다시 저장'; toast(m); });
+    };
+  };
+  draw();
+}
+var drawAcc104 = drawAcc;
+drawAcc = function (r) {
+  drawAcc104(r);
+  var sh = document.querySelector('#layer .sheet'); if (!sh) return;
+  var b = document.createElement('button'); b.className = 'btn'; b.style.cssText = 'width:100%;margin-top:8px;border-color:#1F4E96;color:#1F4E96;font-weight:800';
+  b.textContent = '📋 로그인 메모 통째로 붙여넣기 (한 번에 최신화)';
+  b.onclick = function () { S.accB = null; accBulkSheet(); };
+  var h4 = sh.querySelector('h4'); if (h4 && h4.nextSibling) h4.parentNode.insertBefore(b, h4.nextSibling.nextSibling); else sh.appendChild(b);
+};
+/* 요청 처리 화면 보기·복사: 비밀번호는 PC에서만 */
+var accDev = function () { return IS_PC ? 'pc' : ''; };
+/* PC 오른쪽 원수사 아이콘 줄 */
+function railOn() { return isWide() && S.data && !PCV_ && ['TFA', '지점장', '파트너', '서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0; }
+function railOrder() { try { return JSON.parse(localStorage.getItem('rail_' + S.data.me.name) || '[]'); } catch (e) { return []; } }
+function railInit(force) {
+  var on = railOn(), el = document.getElementById('rail');
+  document.body.classList.toggle('railOn', on);
+  if (!on) { if (el) el.remove(); return; }
+  if (!S.accL || force) { if (!S.accLLoading) { S.accLLoading = 1; call('apiAccList', KEY).then(function (r) { S.accL = r.list; S.accLLoading = 0; railDraw(); }).catch(function () { S.accLLoading = 0; S.accL = []; railDraw(); }); } }
+  railDraw();
+}
+function railItems() {
+  var mine = (S.accL || []).filter(function (a) { return a.mine || a.name === '기본'; });
+  var all = ACC_SITES_C.map(function (x) { return { co: x[0], site: x[1], c: x[2] }; });
+  mine.forEach(function (a) { if (!all.some(function (x) { return x.co === a.co; })) all.push({ co: a.co, site: a.site || '', c: '#64748B' }); });
+  all.forEach(function (x) { x.acc = mine.filter(function (a) { return a.co === x.co; }).sort(function (p, q) { return (q.mine ? 1 : 0) - (p.mine ? 1 : 0); })[0] || null; if (x.acc && x.acc.site) x.site = x.acc.site; });
+  var ord = railOrder();
+  all.sort(function (a, b) { var ia = ord.indexOf(a.co), ib = ord.indexOf(b.co); if (ia < 0) ia = 999 + (a.acc ? 0 : 100); if (ib < 0) ib = 999 + (b.acc ? 0 : 100); return ia - ib; });
+  return all;
+}
+function railDraw() {
+  if (!railOn()) return;
+  var el = document.getElementById('rail');
+  if (!el) { el = document.createElement('div'); el.id = 'rail'; document.body.appendChild(el); }
+  var l = railItems(); S.railL = l;
+  el.innerHTML = '<div style="font-size:11px;font-weight:900;color:#0F6B55;text-align:center;margin:2px 0 6px">⭐ 원수사</div>' + l.map(function (x, i) {
+    return '<div class="ri" draggable="true" data-ri="' + i + '" title="' + esc(x.co) + (x.acc ? ' · 내 로그인 있음' : '') + '"><i style="background:' + x.c + '">' + esc(x.co.replace(/손보|손해보험|화재|해상|생명|라이프|연금보험/g, '').slice(0, 2) || x.co.slice(0, 2)) + '</i><span>' + esc(x.co) + '</span>' + (x.acc ? '<b class="dot"></b>' : '') + '</div>';
+  }).join('') + '<button id="railPaste" title="로그인 메모 붙여넣기">📋</button><div style="font-size:9.5px;color:#6B7A76;text-align:center;line-height:1.3;margin-top:4px">끌어서<br>순서 변경</div>';
+  var drag = null;
+  el.querySelectorAll('.ri').forEach(function (d) {
+    d.onclick = function () { railOpen(S.railL[Number(d.dataset.ri)]); };
+    d.ondragstart = function (e) { drag = Number(d.dataset.ri); d.style.opacity = '.4'; try { e.dataTransfer.setData('text/plain', 'x'); } catch (x) { } };
+    d.ondragend = function () { d.style.opacity = ''; };
+    d.ondragover = function (e) { e.preventDefault(); d.style.boxShadow = '0 -3px 0 #0F6B55'; };
+    d.ondragleave = function () { d.style.boxShadow = ''; };
+    d.ondrop = function (e) { e.preventDefault(); d.style.boxShadow = ''; var to = Number(d.dataset.ri); if (drag == null || drag === to) return; var a = S.railL.map(function (x) { return x.co; }), m = a.splice(drag, 1)[0]; a.splice(to, 0, m); try { localStorage.setItem('rail_' + S.data.me.name, JSON.stringify(a)); } catch (x) { } railDraw(); };
+  });
+  document.getElementById('railPaste').onclick = function () { S.accB = null; accBulkSheet(); };
+}
+function railOpen(x) {
+  if (x.site) window.open(x.site, '_blank', 'noopener');
+  var m = document.getElementById('railMemo'); if (!m) { m = document.createElement('div'); m.id = 'railMemo'; document.body.appendChild(m); }
+  var a = x.acc;
+  m.innerHTML = '<div class="row" style="margin-bottom:6px"><b style="font-size:14px">🔑 ' + esc(x.co) + (a && a.name !== S.data.me.name && a.name !== '기본' ? ' · ' + esc(a.name) : a && a.name === '기본' ? ' · 지점 공용' : '') + '</b><button id="rmX" style="border:0;background:none;font-size:16px;cursor:pointer">✕</button></div>' +
+    (a ? '<div class="rmr"><span>아이디</span><b>' + esc(a.id || '-') + '</b>' + (a.id ? '<button data-rmc="id">복사</button>' : '') + '</div>' +
+      (a.hasPw ? '<div class="rmr"><span>비밀번호</span><b id="rmPw">●●●●●●</b><button data-rmv="pw">보기</button><button data-rmc="pw">복사</button></div>' : '') +
+      (a.birth ? '<div class="rmr"><span>생년월일</span><b>' + esc(a.birth) + '</b><button data-rmc="birth">복사</button></div>' : '') +
+      (a.hasPin ? '<div class="rmr"><span>핀</span><b id="rmPin">●●●●</b><button data-rmv="pin">보기</button><button data-rmc="pin">복사</button></div>' : '') +
+      '<div class="mute" style="font-size:11px;margin-top:4px">' + (x.site ? '사이트를 새 창으로 열었어요 · ' : '') + '보기는 30초 뒤 가려져요</div>'
+      : '<div class="mute" style="font-size:12.5px;line-height:1.6">저장된 로그인 정보가 없어요.<br>' + (x.site ? '사이트는 새 창으로 열었어요.<br>' : '') + '</div><button class="btn" id="rmAdd" style="width:100%;margin-top:6px;min-height:34px;font-size:12.5px">📋 로그인 메모 붙여넣기</button>');
+  document.getElementById('rmX').onclick = function () { m.remove(); };
+  var ad = document.getElementById('rmAdd'); if (ad) ad.onclick = function () { S.accB = null; accBulkSheet(); };
+  var get = function (f, cb) { if (f === 'id') return cb(a.id); if (f === 'birth') return cb(a.birth); call('apiAccReveal', KEY, a.co, a.name, f, accDev()).then(cb).catch(toast); };
+  m.querySelectorAll('[data-rmc]').forEach(function (b) { b.onclick = function () { get(b.dataset.rmc, function (v) { toast(copy(v) ? '복사했어요' : '복사가 안 됐어요'); }); }; });
+  m.querySelectorAll('[data-rmv]').forEach(function (b) { b.onclick = function () { var f = b.dataset.rmv; get(f, function (v) { var s = document.getElementById(f === 'pw' ? 'rmPw' : 'rmPin'); if (!s) return; var o = s.textContent; s.textContent = v; setTimeout(function () { if (s.isConnected) s.textContent = o; }, 30000); }); }; });
+}
+(function () {
+  var st = document.createElement('style');
+  st.textContent = '@media (min-width:1100px){body.railOn .wrap{margin-right:484px!important}body.railOn.wide .wrap{margin-right:84px!important}body.railOn .sheet{right:84px!important;width:400px!important}body.railOn #paneHint{right:84px!important;width:400px!important}' +
+    '#rail{position:fixed;right:0;top:0;bottom:0;width:84px;background:#F6F9F8;border-left:1px solid #DCE5E2;overflow-y:auto;padding:10px 6px;z-index:6}' +
+    '#rail .ri{position:relative;display:flex;flex-direction:column;align-items:center;padding:6px 2px;margin-bottom:5px;border:1.5px solid #E4EBE8;border-radius:10px;background:#fff;cursor:pointer;font-size:10.5px;font-weight:700;text-align:center;line-height:1.2}#rail .ri:hover{border-color:#0F6B55}' +
+    '#rail .ri i{width:30px;height:30px;border-radius:9px;color:#fff;font-style:normal;font-weight:900;font-size:12px;display:flex;align-items:center;justify-content:center;margin-bottom:3px}#rail .ri .dot{position:absolute;top:4px;right:5px;width:8px;height:8px;border-radius:50%;background:#E0A800}' +
+    '#rail #railPaste{width:100%;border:1.5px dashed #0F6B55;background:#fff;border-radius:10px;padding:6px 0;font-size:16px;cursor:pointer}' +
+    '#railMemo{position:fixed;right:96px;top:12px;width:300px;background:#FFFDF2;border:2px solid #E0A800;border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px #0003;z-index:20}' +
+    '#railMemo .rmr{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px dashed #EEE3B8;font-size:13px}#railMemo .rmr span{width:56px;color:#6B7A76;font-size:12px}#railMemo .rmr b{flex:1;word-break:break-all}#railMemo button[data-rmc],#railMemo button[data-rmv]{border:1.3px solid #1F4E96;color:#1F4E96;background:#fff;border-radius:7px;padding:2px 8px;font-size:11.5px;font-weight:800;cursor:pointer}}' +
+    '@media (max-width:1099px){#rail,#railMemo{display:none}}';
+  document.head.appendChild(st);
+  var t = 0; var tick = function () { if (S.data && !t) { t = 1; railInit(); } };
+  setInterval(tick, 700);
+  window.addEventListener('resize', function () { if (S.data) railInit(); });
+})();
 </script>
 </body>
 </html>
