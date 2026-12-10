@@ -208,6 +208,7 @@ textarea{width:100%;min-height:60px;border:1.5px solid var(--line);border-radius
 <nav id="nav" class="hide"><div class="in">
   <button data-tab="boss" class="hide" id="bossTab"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>지점 현황</button>
   <button data-tab="home" class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>오늘 할 일</button>
+  <button data-tab="sup"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l1 2h3v15H5V6h3z"/><path d="M9 12h6M9 16h4"/></svg>서포트<i id="srBadge" class="hide" style="position:absolute;margin:-4px 0 0 30px;background:#E0533B;color:#fff;border-radius:99px;font-size:10px;font-style:normal;padding:0 5px"></i></button>
   <button data-tab="ins"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5.5 6.5-5.5s5.7 2.1 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.9 2.6 2.7 3 5.2"/></svg>원수사 연락처</button>
   <button data-tab="soon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>더보기</button>
 </div></nav>
@@ -307,23 +308,27 @@ function staleBadge(on) {
 
 function setWide() {
   var open = !!document.querySelector('#layer .sheet');
-  document.body.classList.toggle('wide', !open && (S.tab === 'boss' || S.tab === 'perf'));
+  document.body.classList.toggle('wide', !open && (S.tab === 'boss' || S.tab === 'perf' || (S.tab === 'sup' && isSec())));
 }
 function render() {
   document.getElementById('nav').classList.remove('hide');
   var boss = S.data.me.role === '지점장', cmUser = S.data.me.role === '콜 매니저';
   if (cmUser && S.tab === 'ins') S.tab = 'home';
+  if (isSec() && S.tab === 'home') S.tab = 'sup';
+  document.querySelector('nav [data-tab="home"]').classList.toggle('hide', isSec());
   document.getElementById('bossTab').classList.toggle('hide', !boss);
   document.querySelector('nav [data-tab="ins"]').classList.toggle('hide', cmUser);
-  document.querySelector('nav .in').style.gridTemplateColumns = 'repeat(' + (2 + (boss ? 1 : 0) + (cmUser ? 0 : 1)) + ',minmax(0,1fr))';
+  document.querySelector('nav .in').style.gridTemplateColumns = 'repeat(' + (3 + (boss ? 1 : 0) + (cmUser ? 0 : 1) - (isSec() ? 1 : 0)) + ',minmax(0,1fr))';
+  var sb = document.getElementById('srBadge'), sn = (S.data.sup && S.data.sup.pop || []).length + (supViewer() && !mirror() ? (S.data.sup && S.data.sup.wait || 0) : 0); if (sb) { sb.textContent = sn; sb.classList.toggle('hide', !sn); }
   document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === S.tab); });
   var app = document.getElementById('app');
   if (S.tab === 'boss') { app.innerHTML = bossHtml(); if (!S.boss) loadBoss(); }
   else if (S.tab === 'home') app.innerHTML = homeHtml();
   else if (S.tab === 'ins') app.innerHTML = insHtml();
+  else if (S.tab === 'sup') { app.innerHTML = supTabHtml(); loadSup(); }
   else if (S.tab === 'cust') { app.innerHTML = custHtml(); if (!S.pros) loadPros(); }
   else if (S.tab === 'perf') { app.innerHTML = perfHtml(); if (!S.perf) loadPerf(); }
-  else app.innerHTML = soonHtml();
+  else { app.innerHTML = soonHtml(); if (isPartner()) app.querySelectorAll('[data-more="back"],[data-more="perf"]').forEach(function (x) { x.remove(); }); }
   bind();
   setWide();
   window.scrollTo(0, 0);
@@ -371,12 +376,14 @@ function homeHtml() {
   var acts = '<div class="acts3"><button class="btn rj' + (rjOpen ? ' on' : '') + '" id="rjBtn">↩ 거절 고객<small>' + (rjOpen ? '접기' : rjN != null ? '재접촉 ' + rjN + '명' : '다시 연락') + '</small></button>' +
     '<button class="btn pri" id="ctBtn">🚗 다이렉트 요청</button>' +
     '<button class="btn" id="backBtn">' + (mirror() ? (((d.att && d.att.list || []).filter(function (x) { return x.name === d.who; })[0] || {}).today ? '출근 ✓' : '🏢 출근 인증') : d.back ? '출근 ✓<small>' + esc(d.back.time) + '</small>' : '🏢 출근 인증') + '</button></div>';
+  if (isPartner()) acts = acts.replace(/<button class="btn" id="backBtn">[\s\S]*?<\/button>/, '<button class="btn" data-tab-go="sup">🧾 서포트 요청</button>');
   var mm = Number(d.today.slice(5, 7)), nud = [];
-  if (d.mplan === false) nud.push('<button id="mpNudge" style="border:1.5px solid #B9D7CF;background:var(--gl);color:var(--g)"><b>📋 ' + mm + '월 계획 세우기</b><span>내 분석 보고 목표 넣기 ›</span></button>');
-  if (d.wgoal === false) nud.push('<button id="wgNudge" style="border:1.5px solid #E9C29F;background:var(--warnbg);color:var(--warn)"><b>🎯 이번 주 목표</b><span>AP·PT·청약 목표 넣기 ›</span></button>');
+  if (d.mplan === false && !isPartner()) nud.push('<button id="mpNudge" style="border:1.5px solid #B9D7CF;background:var(--gl);color:var(--g)"><b>📋 ' + mm + '월 계획 세우기</b><span>내 분석 보고 목표 넣기 ›</span></button>');
+  if (d.wgoal === false && !isPartner()) nud.push('<button id="wgNudge" style="border:1.5px solid #E9C29F;background:var(--warnbg);color:var(--warn)"><b>🎯 이번 주 목표</b><span>AP·PT·청약 목표 넣기 ›</span></button>');
   // 배치: ① 지금 할 일(검색·버튼·오늘 방문·다음 전화·오늘 할 일) → ② 이번 주/달 설정 → ③ 도구 → ④ 참고 정보
   var mir = mirror() ? '<div class="card" style="width:calc(100% - 40px);margin-top:10px;background:#EEF3FB;border:1.5px dashed #9DB6DE;font-size:13px;font-weight:700;color:#1F4E96">👀 ' + esc(d.who) + '님 휴대폰에 보이는 화면 그대로예요 · 여기서 누르면 ' + esc(d.who) + '님 기록에 남아요</div>' : '';
   var html = head + viewSwitch() + sel + mir + checkinBanner() + coachHtml(h) + eventCard() + supCard() + homeSearchHtml() + acts + rejectHtml(false) + quickHtml() + nearBtn() + boardHtml() + instCard() + perfImgCard() + gaHtml() + visitBanner(h, d.today) + (nud.length ? '<div class="nudge2">' + nud.join('') + '</div>' : '') + (statUp ? stat : '');
+  if (isPartner()) { stat = ''; statUp = false; }
   var tail = goalCardHome(d) + (statUp ? '' : stat) + arriveOptIn() + fbBtn() + verTag();
   var calls = h.calls.slice();
   var nxt = calls.filter(function (c) { return c.phone; })[0];
@@ -767,7 +774,7 @@ function cmHtml() {
   var dt = new Date(d.today + 'T00:00:00');
   var wk = ['일', '월', '화', '수', '목', '금', '토'][dt.getDay()];
   var html = '<div class="top"><div><small>' + (dt.getMonth() + 1) + '월 ' + dt.getDate() + '일 ' + wk + '요일 · 이번 달 ' + cm.month + '건</small><h1>' + esc(me.name) + '님, 오늘 TA</h1></div><button class="pill" style="border:0" id="toRecent">오늘 기록 ' + cm.today + '건 ›</button></div>';
-  var names = me.tfas.slice().sort(function (a, b) {
+  var names = me.tfas.filter(function (n) { return (me.partners || []).indexOf(n) < 0; }).sort(function (a, b) {
     var sa = cm.support.indexOf(a) >= 0 ? 0 : 1, sb = cm.support.indexOf(b) >= 0 ? 0 : 1;
     return sa - sb || (cm.reject[b] || 0) - (cm.reject[a] || 0);
   });
@@ -917,6 +924,7 @@ function drawPlan(r) {
 }
 /* 홈: 이번 달 목표 한 줄 + 목표 수정하기 */
 function goalCardHome(d) {
+  if (isPartner()) return '';
   var p = d.mplan;
   if (!p || typeof p !== 'object') return '';
   var mm = Number(d.today.slice(5, 7));
@@ -991,7 +999,7 @@ function bossHtml() {
   var t = { calls: 0, ap: 0, pt: 0, sub: 0, fill: 0, visit: 0 };
   b.rows.forEach(function (r) { for (var k in t) t[k] += r[p][k]; });
   var idle = b.rows.filter(function (r) { return !r[p].calls && !r[p].fill; });
-  var html = head + checkinBanner(true) + bfBossCard() + supBossCard() + eventCard() + fbBossCard() + instCard(true) + usageHtml() + chips +
+  var html = head + checkinBanner(true) + bfBossCard() + supBossCard() + partnerCard() + eventCard() + fbBossCard() + instCard(true) + usageHtml() + chips +
     '<div class="kpis"><div class="kpi main"><span>AP</span><b>' + t.ap + '</b></div><div class="kpi"><span>PT</span><b>' + t.pt + '</b></div><div class="kpi"><span>청약</span><b>' + t.sub + '</b></div></div>' +
     '<div class="card" style="font-size:13px"><div class="row"><span class="mute">' + pname + ' 통화 ' + t.calls + '건 · 방문 ' + (t.visit || 0) + '건 · 연락처 ' + t.fill + '건</span>' +
     (idle.length ? '<span class="warn">기록 없음 ' + idle.length + '명</span>' : '<span style="color:var(--g);font-weight:800">전원 활동</span>') + '</div></div>';
@@ -1824,6 +1832,7 @@ function rejFbSheet(x, r) {
 }
 /* ---------- 공지사항 · 월간 시책·상품 ---------- */
 function boardHtml() {
+  if (isPartner()) return '';
   var nt = S.data && S.data.nt;
   if (!nt) return '';
   var un = nt.unread.length, mm = Number(S.data.today.slice(5, 7));
@@ -1861,6 +1870,7 @@ function verSheet() {
 }
 function ntCheck() {
   var nt = S.data && S.data.nt;
+  if (isPartner()) { if (supPopNeed() && !document.querySelector('#layer .sheet')) supPop(); return; }
   if (supPopNeed()) { if (document.querySelector('#layer .sheet')) { setTimeout(ntCheck, 3000); return; } supPop(); return; }
   if (mvpNeed()) { if (document.querySelector('#layer .sheet')) { setTimeout(ntCheck, 3000); return; } mvpSheet(); return; }
   if (verNeed()) { if (document.querySelector('#layer .sheet')) { setTimeout(ntCheck, 3000); return; } verSheet(); return; }
@@ -2018,6 +2028,7 @@ function dirForm(r, back) {
 }
 /* ---------- 오늘 지점 실적 이미지 ---------- */
 function perfImgCard() {
+  if (isPartner()) return '';
   var m = S.data && S.data.perfImg, boss = S.data && S.data.me.role === '지점장' && !mirror();
   if (!m && !boss) return '';
   var today = m && m.at.slice(0, 10) === S.data.today;
@@ -2092,7 +2103,8 @@ function instSheet() {
   document.getElementById('inClose').onclick = function () { closeSheet(); renderBehind(); };
 }
 /* ---------- 오늘의 한마디 (홈 맨 위 코칭 한 줄) ---------- */
-function coachHtml(h) {
+function coachHtml(h) { return isPartner() ? '' : coachHtml0(h); }
+function coachHtml0(h) {
   var c = h && h.coach;
   if (!c || !c.msg) return '';
   return '<div class="card" style="width:calc(100% - 40px);margin-top:10px;border-left:4px solid var(--g);padding:12px 14px">' +
@@ -2104,6 +2116,7 @@ function coachHtml(h) {
 }
 /* ---------- 출근 인증 유도: 평일, 오늘 인증 전이면 앱을 열자마자 팝업 1번 + 홈 맨 위 안내 (지점장 포함) ---------- */
 function attHtml() {
+  if (isPartner()) return '';
   var a = S.data && S.data.att;
   if (!a || !a.list || !a.list.length) return '';
   var md = function (x) { return Number(x.slice(5, 7)) + '/' + Number(x.slice(8, 10)); };
@@ -2119,6 +2132,7 @@ function attHtml() {
 /* ---------- 출근 인증 다음: 어제 한 일 · 오늘 할 일 브리핑 (하루 한 번) ---------- */
 function briefNext() { if (S.briefNext) { S.briefNext = false; S.briefAtt = true; setTimeout(briefPrompt, 250); } }
 function briefPrompt() {
+  if (isPartner()) return;
   var d = S.data, h = d && d.home;
   if (!h || !h.brief || d.me.role === '콜 매니저' || document.querySelector('#layer .sheet')) return;
   var k = 'brief_' + KEY + '_' + d.today;
@@ -2159,6 +2173,7 @@ function workLeft(today) {
   return n;
 }
 function perfStrip(b) {
+  if (isPartner()) return '';
   var d = S.data, m = b.m || { ap: 0, pt: 0, sub: 0 }, g = b.goal, mm = Number(d.today.slice(5, 7)), left = workLeft(d.today);
   var bar = function (label, n, goal, color) {
     var pct = goal ? Math.min(100, Math.round(n / goal * 100)) : 0;
@@ -2180,7 +2195,7 @@ function scoreLine() {
   return '<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line2);font-size:13px"><b>🏆 활동 점수</b> 오늘 <b>' + x.today + '</b>점 · ' + Number(sc.month.slice(5)) + '월 <b>' + x.pts + '</b>점 · 지점 <b style="color:var(--g)">' + x.rank + '위</b>' + arrow + '</div>' + tip;
 }
 function eventCard() {
-  if (isPartner()) return '';
+  if (isPartner() || isSec()) return '';
   var sc = S.data && S.data.score; if (!sc || !sc.list || sc.month !== EVENT.month) return '';
   var x = myScore(), top = sc.list.slice(0, 3);
   return '<div class="card" style="width:calc(100% - 40px);margin-top:10px;border:1.5px solid #E9C29F;background:linear-gradient(180deg,#FFF6EA,#fff)">' +
@@ -2495,7 +2510,7 @@ function mirror() { var d = S.data; return !!(d && d.me.role === '지점장' && 
 function checkinNeed(self) {
   var d = S.data;
   if (!self && mirror()) { var t = d.att && d.att.list ? d.att.list.filter(function (x) { return x.name === d.who; })[0] : null; var w0 = new Date(d.today + 'T00:00:00').getDay(); return !!(t && t.req && !t.today && w0 >= 1 && w0 <= 5); }
-  if (!d || d.back || d.me.role === '콜 매니저' || d.me.role === '파트너') return false;
+  if (!d || d.back || d.me.role === '콜 매니저' || d.me.role === '파트너' || d.me.role === '서포트 실장') return false;
   var mine = d.att && d.att.list ? d.att.list.filter(function (x) { return x.name === d.me.name; })[0] : null;
   if (mine && !mine.req) return false; // 독립형은 출근 인증 팝업 없음
   var w = new Date(d.today + 'T00:00:00').getDay();
@@ -2700,7 +2715,8 @@ function todoSheet() {
 /* ================= 서포트 업무 요청 · 원수사 로그인 정보 · 고객정보 최신화 ================= */
 var SR_ST = { '접수': 'c-or', '진행 중': 'c-teal', '보완 요청': 'c-red', '완료': 'c-blue' };
 function isPartner() { return !!(S.data && S.data.me.role === '파트너'); }
-function supViewer() { var r = S.data && S.data.me.role; return r === '콜 매니저' || r === '서포트 매니저' || r === '지점장'; }
+function supViewer() { var r = S.data && S.data.me.role; return r === '콜 매니저' || r === '서포트 매니저' || r === '지점장' || r === '서포트 실장'; }
+function isSec() { return !!(S.data && S.data.me.role === '서포트 실장'); }
 function supCard() {
   var d = S.data; if (!d) return '';
   var sp = d.sup || {}, w = sp.wait || 0, v = supViewer() && !mirror();
@@ -2730,68 +2746,168 @@ function supFiles(input, cb) {
   if (!n) { cb([]); return; }
   fs.forEach(function (f, i) { fileB64(f, function (b) { out[i] = { name: f.name, mime: f.type, b64: b }; if (--n === 0) cb(out); }); });
 }
-/* ---------- 요청 보내기 ---------- */
+function supMineSheet() { S.tab = 'sup'; closeSheet(); render(); }
+function drawSupMine(l) { S.srList = l; supMineSheet(); }
+/* ---------- 하단 「서포트」 탭: 요청하기 + 처리 현황 ---------- */
+var SR_WHO = { yun: { n: '윤혜정 실장님', t: ['고객등록', '배서', '보장분석'] }, bang: { n: '방은미 매니저님', t: ['원수사 정보 확인', '보장분석'] }, any: { n: '상관없어요 (먼저 잡는 분)', t: ['보장분석'] } };
+function supTabHtml() {
+  var d = S.data, L = S.srList, v = supViewer() && !mirror();
+  if (isSec()) {
+    var h0 = '<div class="top"><div><small>고객등록 · 배서 · 보장분석</small><h1>' + esc(d.me.name) + ' 실장님, 처리할 요청</h1></div><button class="pill" style="border:0" id="srReload">새로고침</button></div>';
+    if (!L) return h0 + '<div class="loading" style="padding:40px">불러오는 중…</div>';
+    var op = L.work.filter(function (x) { return x.st !== '완료'; }), dn = L.work.length - op.length;
+    var acc = (d.sup && d.sup.acc || []).length;
+    return h0 + (acc ? '<button class="btn" data-sup="accAlert" style="width:calc(100% - 40px);margin:6px 20px 0;border:1.5px solid #E9C29F;background:var(--warnbg);color:var(--warn)">🔔 로그인 정보 변경 ' + acc + '건 · 확인</button>' : '') +
+      '<div class="sec"><h2>처리할 요청 ' + op.length + '건</h2><span class="mute" style="font-size:12px">급한 순 · 오늘 완료 ' + dn + '건</span></div>' +
+      (L.work.length ? '<div class="list">' + L.work.map(function (x) { return supItem(x, true); }).join('') + '</div>' : '<div class="empty">처리할 요청이 없어요</div>') +
+      '<div class="g2" style="margin:12px 20px 0"><button class="btn" data-sup="acc">🔑 원수사 로그인 정보</button><button class="btn pri" id="seBtn2">🌙 오늘 업무 종료</button></div>';
+  }
+  var html = '<div class="top"><div><small>보장분석 · 고객등록 · 배서 · 원수사 정보 확인</small><h1>서포트</h1></div></div>';
+  html += '<button class="btn pri" id="srNewBtn" style="width:calc(100% - 40px);margin:6px 20px 0">+ 서포트 업무 요청하기</button>';
+  if (!L) return html + '<div class="loading" style="padding:40px">불러오는 중…</div>';
+  if (v) {
+    var open = L.work.filter(function (x) { return x.st !== '완료'; });
+    html += '<div class="sec"><h2>처리할 요청 ' + open.length + '건</h2><button class="pill" style="border:0" id="srWorkAll">처리 화면 ›</button></div>';
+    html += open.length ? '<div class="list">' + open.slice(0, 5).map(function (x) { return supItem(x, true); }).join('') + '</div>' : '<div class="empty">처리할 요청이 없어요</div>';
+  }
+  var f = S.srF || 'run', mine = L.mine;
+  var g = { run: mine.filter(function (x) { return x.st !== '완료' && !supNew(x); }), ans: mine.filter(supNew), done: mine.filter(function (x) { return x.st === '완료' && !supNew(x); }) };
+  html += '<div class="sec"><h2>내 요청</h2></div><div class="chips">' + [['run', '진행 중'], ['ans', '답 옴'], ['done', '완료']].map(function (x) {
+    return '<button data-srf="' + x[0] + '"' + (f === x[0] ? ' class="on"' : '') + '>' + x[1] + ' ' + g[x[0]].length + '</button>';
+  }).join('') + '</div>';
+  var l = g[f];
+  html += l.length ? '<div class="list">' + l.map(supMineCard).join('') + '</div>' : '<div class="empty">' + { run: '진행 중인 요청이 없어요', ans: '새로 온 답이 없어요', done: '완료된 요청이 없어요' }[f] + '</div>';
+  return html;
+}
+function supNew(x) { return !x.ack && (x.st === '완료' || x.st === '보완 요청' || (x.talk && x.talk.length && x.talk[x.talk.length - 1].by !== S.data.me.name)); }
+function supMineCard(x) {
+  var last = x.talk && x.talk.length ? x.talk[x.talk.length - 1] : null;
+  return '<div class="item" style="display:block;cursor:default' + (supNew(x) ? ';border:1.5px solid #E9C29F' : '') + '"><div><span class="chip ' + (SR_ST[x.st] || '') + '">' + esc(x.st) + '</span> <span class="chip">' + esc(x.type) + '</span> <span class="mute" style="font-size:12px">' + esc(x.to === '서포트' ? '누구든' : x.to) + ' · ' + esc(x.at.slice(5, 10)) + '</span></div>' +
+    '<div style="font-weight:800;margin-top:4px">' + esc(x.cust) + ' 고객님</div>' +
+    (x.result ? '<div style="font-size:13px;margin-top:4px">결과: ' + esc(x.result) + '</div>' : '') +
+    (last ? '<div style="font-size:12.5px;margin-top:6px;background:var(--bg);border-radius:8px;padding:6px 8px">💬 ' + esc(last.by) + ': ' + esc(last.text) + '</div>' : '') +
+    (x.rfile ? '<div class="note" style="margin:6px 0 0">📎 ' + x.rfile.split('\n').map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank">결과 파일 ' + (i + 1) + '</a>'; }).join(' · ') + '</div>' : '') +
+    '<div class="g2" style="margin-top:8px"><button class="btn" style="min-height:36px;font-size:13px" data-srrep="' + esc(x.id) + '">' + (x.st === '보완 요청' ? '답하기 · 사진 추가' : '💬 메시지') + '</button>' +
+    (supNew(x) ? '<button class="btn pri" style="min-height:36px;font-size:13px" data-srack="' + esc(x.id) + '">확인했어요</button>' : '<span></span>') + '</div></div>';
+}
+function loadSup() { return call('apiSupList', KEY, S.as).then(function (l) { S.srList = l; if (S.tab === 'sup') { document.getElementById('app').innerHTML = supTabHtml(); bind(); } }).catch(toast); }
+function bindSupTab() {
+  var rl = document.getElementById('srReload'); if (rl) rl.onclick = function () { S.srList = null; render(); };
+  var se2 = document.getElementById('seBtn2'); if (se2) se2.onclick = supEndSheet;
+  var nb = document.getElementById('srNewBtn'); if (nb) nb.onclick = function () { supReqSheet(); };
+  var wa = document.getElementById('srWorkAll'); if (wa) wa.onclick = supWorkSheet;
+  document.querySelectorAll('[data-srf]').forEach(function (b) { b.onclick = function () { S.srF = b.dataset.srf; document.getElementById('app').innerHTML = supTabHtml(); bind(); }; });
+  document.querySelectorAll('[data-srrep]').forEach(function (b) { b.onclick = function () { supReplySheet(b.dataset.srrep); }; });
+  document.querySelectorAll('[data-srack]').forEach(function (b) { b.onclick = function () { b.disabled = true; call('apiSupAck', KEY, b.dataset.srack).then(function () { S.srF = 'done'; loadSup(); }).catch(toast); }; });
+  document.querySelectorAll('[data-srgo]').forEach(function (b) { if (!b.onclick) b.onclick = function () { supDetail(b.dataset.srgo); }; });
+}
+function supReplySheet(id) {
+  var x = (S.srList.mine.concat(S.srList.work)).filter(function (y) { return y.id === id; })[0]; if (!x) return;
+  openSheet('<h4>💬 ' + esc(x.cust) + ' 고객님 · ' + esc(x.type) + '</h4>' +
+    ((x.talk || []).length ? x.talk.map(function (t) { return '<div style="font-size:13px;padding:6px 0;border-top:1px solid #EEF1F0"><b>' + esc(t.by) + '</b> <span class="mute" style="font-size:11px">' + esc(t.at.slice(5)) + '</span><div>' + esc(t.text) + '</div>' + (t.files || []).map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" style="font-size:12px">📎 사진 ' + (i + 1) + '</a> '; }).join('') + '</div>'; }).join('') : '<div class="note">아직 주고받은 메시지가 없어요</div>') +
+    '<textarea id="rpText" style="margin-top:10px;min-height:70px" placeholder="예: 다시 찍은 증권 사진 올려요"></textarea><input class="fld" id="rpFile" type="file" multiple accept="image/*,application/pdf" style="margin-top:6px">' +
+    '<button class="btn pri" style="width:100%;margin-top:10px" id="rpSend">보내기</button><button class="btn" style="width:100%;margin-top:8px" id="rpClose">닫기</button>');
+  document.getElementById('rpClose').onclick = closeSheet;
+  document.getElementById('rpSend').onclick = function () {
+    var btn = this; btn.disabled = true;
+    supFiles(document.getElementById('rpFile'), function (fs) {
+      call('apiSupReply', KEY, S.as, id, document.getElementById('rpText').value.trim(), fs).then(function (l) { S.srList = l; closeSheet(); toast('보냈어요'); if (S.tab === 'sup') { document.getElementById('app').innerHTML = supTabHtml(); bind(); } })
+        .catch(function (e) { btn.disabled = false; toast(e.message || e); });
+    });
+  };
+}
+/* 요청하기: ① 누구에게 → ② 무엇을 → ③ 고객 → ④ 업무별 내용 */
 function supReqSheet(pre) {
-  var types = isPartner() ? ['보장분석', '고객정보 업데이트'] : ['고객등록', '배서', '보장분석'];
-  var sub = { '고객등록': '세일즈플러스·원수사', '배서': '윤혜정 실장님', '보장분석': '원수사 조회', '고객정보 업데이트': '연락처·주소 등' };
-  S.srT = S.srT && types.indexOf(S.srT) >= 0 ? S.srT : types[0]; S.srC = pre || S.srC || null;
-  var to = isPartner() ? '방은미 서포트 매니저님' : S.srT === '배서' ? '윤혜정 실장님' : '윤혜정 실장님 / 방은미 매니저님 (먼저 잡은 분이 처리)';
-  openSheet('<h4>🧾 서포트 업무 요청</h4>' +
-    '<div class="picks" style="margin-top:10px">' + types.map(function (t) { return '<button data-srt="' + t + '"' + (t === S.srT ? ' class="on"' : '') + '>' + t + ' <small style="opacity:.7">' + sub[t] + '</small></button>'; }).join('') + '</div>' +
-    '<div class="lbl" style="margin-top:12px">고객</div>' +
-    (S.srC ? '<div class="card" style="margin:0;padding:10px 12px;display:flex;justify-content:space-between;align-items:center"><span><b>' + esc(S.srC.name) + '</b> <span class="mute" style="font-size:12px">' + esc([S.srC.birth, S.srC.phone4 ? '…' + S.srC.phone4 : ''].filter(Boolean).join(' · ')) + '</span></span><button class="btn" style="min-height:32px;font-size:12px" id="srCx">바꾸기</button></div>'
-      : '<input class="fld" id="srQ" type="search" placeholder="이름 또는 전화 뒷자리"><div id="srHits"></div>') +
-    (S.srT === '고객등록' || S.srT === '보장분석' ? '<div class="lbl" style="margin-top:10px">' + (S.srT === '고객등록' ? '등록할 곳' : '조회할 원수사 (모르면 비워 두세요)') + '</div><input class="fld" id="srWhere" placeholder="예: 메리츠화재, 세일즈플러스">' : '') +
-    '<div class="lbl" style="margin-top:10px">요청 내용</div><textarea id="srText" style="min-height:80px" placeholder="' + (S.srT === '배서' ? '예: 수익자 변경 · 자동이체 계좌 변경' : '예: DB 분배 고객 등록 부탁드려요') + '"></textarea>' +
-    '<div class="lbl" style="margin-top:10px">자료 (증권·서류 사진, 5개까지)</div><input class="fld" id="srFile" type="file" multiple accept="image/*,application/pdf">' +
-    '<div class="lbl" style="margin-top:10px">희망 완료일</div><input class="fld" id="srDue" type="date" value="' + esc(S.data.today) + '">' +
-    (S.srT === '보장분석' ? '<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px"><input type="checkbox" id="srAgree"> 고객 동의를 받았어요 (필수)</label>' : '') +
-    '<div class="note">담당: ' + esc(to) + ' · 주민번호 뒷자리는 적지 마세요</div>' +
-    '<button class="btn pri" style="width:100%;margin-top:10px" id="srSend">요청 보내기</button>' +
-    '<button class="btn" style="width:100%;margin-top:8px;border-style:dashed;color:var(--mute)" id="srClose">닫기</button>');
-  document.querySelectorAll('[data-srt]').forEach(function (b) { b.onclick = function () { S.srT = b.dataset.srt; supReqSheet(); }; });
-  document.getElementById('srClose').onclick = closeSheet;
-  var cx = document.getElementById('srCx'); if (cx) cx.onclick = function () { S.srC = null; supReqSheet(); };
+  var R = S.srR = S.srR && !pre ? S.srR : { to: isPartner() ? 'bang' : 'yun', type: '', cust: pre || null, where: [], cos: null };
+  if (isPartner()) R.to = 'bang';
+  var W = SR_WHO[R.to]; if (W.t.indexOf(R.type) < 0) R.type = W.t[0];
+  var fav = (S.srList && S.srList.fav) || [];
+  var h = '<h4>🧾 서포트 업무 요청</h4>';
+  if (!isPartner()) h += '<div class="lbl" style="margin-top:10px">① 누구에게</div><div class="picks">' + ['yun', 'bang', 'any'].map(function (k) { return '<button data-srto="' + k + '"' + (R.to === k ? ' class="on"' : '') + '>' + SR_WHO[k].n + ' <small style="opacity:.7">' + SR_WHO[k].t.join('·') + '</small></button>'; }).join('') + '</div>';
+  else h += '<div class="note">담당: 방은미 서포트 매니저님</div>';
+  h += '<div class="lbl" style="margin-top:10px">② 무엇을</div><div class="picks">' + W.t.map(function (t) { return '<button data-srty="' + t + '"' + (R.type === t ? ' class="on"' : '') + '>' + t + '</button>'; }).join('') + '</div>';
+  h += '<div class="lbl" style="margin-top:10px">③ 고객</div>';
+  if (R.cust) h += '<div class="card" style="margin:0;padding:10px 12px;display:flex;justify-content:space-between;align-items:center"><span><b>' + esc(R.cust.name) + '</b> <span class="mute" style="font-size:12px">' + esc([R.cust.birth, R.cust.phone4 ? '…' + R.cust.phone4 : '', R.cust.kind].filter(Boolean).join(' · ')) + '</span></span><button class="btn" style="min-height:32px;font-size:12px" id="srCx">바꾸기</button></div>';
+  else if (R.newOpen) h += '<div class="card" style="margin:0;padding:10px 12px"><input class="fld" id="ncName" placeholder="이름"><input class="fld" id="ncBirth" style="margin-top:6px" placeholder="생년월일 6자리-성별 1자리 (예: 850315-1)"><input class="fld" id="ncPhone" type="tel" style="margin-top:6px" placeholder="휴대폰"><input class="fld" id="ncAddr" style="margin-top:6px" placeholder="주소 (선택)"><div class="note">요청하면 내 가망고객에 자동 저장돼요 · 같은 번호가 있으면 그 고객으로 이어져요</div><button class="btn" id="ncCancel" style="width:100%;margin-top:6px">검색으로 돌아가기</button></div>';
+  else h += '<input class="fld" id="srQ" type="search" placeholder="이름 또는 전화 뒷자리 (내 고객·전자명함 신청)"><div id="srHits"></div><button class="btn" id="ncOpen" style="width:100%;margin-top:6px;border-style:dashed">+ 처음 보는 고객 · 직접 입력</button>';
+  h += '<div class="lbl" style="margin-top:10px">④ 내용</div>';
+  if (R.type === '고객등록') {
+    var opts = fav.concat(['세일즈플러스']).filter(function (x, i, a) { return a.indexOf(x) === i; });
+    h += '<div class="mute" style="font-size:12px">등록할 곳 · ★ 자주 쓰는 곳</div><div class="picks">' + opts.map(function (w) { return '<button data-srwh="' + esc(w) + '"' + (R.where.indexOf(w) >= 0 ? ' class="on"' : '') + '>' + esc(w) + (R.where.indexOf(w) >= 0 ? ' ✓' : '') + '</button>'; }).join('') + '</div>' +
+      '<div style="display:flex;gap:6px;margin-top:6px"><input class="fld" id="srWhAdd" list="srCoList" placeholder="다른 보험사 검색" style="flex:1"><button class="btn" id="srWhBtn" style="min-height:40px">추가 ☆</button></div><datalist id="srCoList">' + supCoNames().map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist>';
+  }
+  if (R.type === '원수사 정보 확인') {
+    if (!R.cust) h += '<div class="note">고객을 고르면 가입 보험사가 자동으로 나와요</div>';
+    else if (!R.cos) h += '<div class="loading" style="padding:10px">가입 보험사 불러오는 중…</div>';
+    else h += (R.cos.length ? R.cos.map(function (c) { return '<label style="display:flex;gap:8px;align-items:center;padding:5px 0;font-size:14px"><input type="checkbox" data-srco="' + esc(c.co) + '"' + (R.where.indexOf(c.co) >= 0 ? ' checked' : '') + '> ' + esc(c.co) + ' <span class="mute" style="font-size:12px">' + (c.live ? '유지 ' + c.live + '건' : '') + (c.dead ? ' 소멸 ' + c.dead + '건' : '') + '</span></label>'; }).join('') : '<div class="note">DB에 계약이 없는 고객이에요 · 아래에서 보험사를 직접 추가해 주세요</div>') +
+      '<div style="display:flex;gap:6px;margin-top:6px"><input class="fld" id="srWhAdd" list="srCoList" placeholder="목록에 없는 보험사 직접 추가" style="flex:1"><button class="btn" id="srWhBtn" style="min-height:40px">추가</button></div><datalist id="srCoList">' + supCoNames().map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist>' +
+      (R.where.filter(function (w) { return !(R.cos || []).some(function (c) { return c.co === w; }); }).map(function (w) { return '<span class="chip c-teal" style="margin:6px 4px 0 0;display:inline-block">' + esc(w) + '</span>'; }).join('')) +
+      '<div class="mute" style="font-size:12px;margin-top:8px">무엇을 확인할까요?</div><div class="picks">' + ['연락처', '주소', '보장 내용', '납입 상태'].map(function (k) { return '<button data-srck="' + k + '"' + ((R.check || []).indexOf(k) >= 0 ? ' class="on"' : '') + '>' + k + '</button>'; }).join('') + '</div>';
+  }
+  h += '<textarea id="srText" style="margin-top:8px;min-height:70px" placeholder="' + ({ '배서': '예: 수익자 변경 · 자동이체 계좌 변경', '보장분석': '예: 기존 보험 전체 조회 부탁드려요', '고객등록': '예: DB 분배 고객 등록 부탁드려요', '원수사 정보 확인': '추가 메모 (선택)' }[R.type] || '') + '">' + esc(R.text || '') + '</textarea>' +
+    '<input class="fld" id="srFile" type="file" multiple accept="image/*,application/pdf" style="margin-top:6px">' +
+    '<div class="lbl" style="margin-top:8px">희망 완료일</div><input class="fld" id="srDue" type="date" value="' + esc(R.due || S.data.today) + '">' +
+    (R.type === '보장분석' ? '<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px"><input type="checkbox" id="srAgree"' + (R.agree ? ' checked' : '') + '> 고객 동의를 받았어요 (필수)</label>' : '') +
+    '<div class="note">주민번호 뒷자리는 적지 마세요</div>' +
+    '<button class="btn pri" style="width:100%;margin-top:8px" id="srSend">요청 보내기</button><button class="btn" style="width:100%;margin-top:8px;border-style:dashed;color:var(--mute)" id="srClose">닫기</button>';
+  openSheet(h);
+  var keep = function () { var t = document.getElementById('srText'); if (t) R.text = t.value; var du = document.getElementById('srDue'); if (du) R.due = du.value; var ag = document.getElementById('srAgree'); if (ag) R.agree = ag.checked; };
+  var redo = function () { keep(); var sc = document.querySelector('#layer .sheet').scrollTop; supReqSheet(); document.querySelector('#layer .sheet').scrollTop = sc; };
+  document.querySelectorAll('[data-srto]').forEach(function (b) { b.onclick = function () { R.to = b.dataset.srto; R.where = []; redo(); }; });
+  document.querySelectorAll('[data-srty]').forEach(function (b) { b.onclick = function () { R.type = b.dataset.srty; R.where = []; redo(); }; });
+  document.querySelectorAll('[data-srwh]').forEach(function (b) { b.onclick = function () { var w = b.dataset.srwh, i = R.where.indexOf(w); if (i >= 0) R.where.splice(i, 1); else R.where.push(w); redo(); }; });
+  document.querySelectorAll('[data-srco]').forEach(function (b) { b.onchange = function () { var w = b.dataset.srco, i = R.where.indexOf(w); if (b.checked && i < 0) R.where.push(w); if (!b.checked && i >= 0) R.where.splice(i, 1); }; });
+  document.querySelectorAll('[data-srck]').forEach(function (b) { b.onclick = function () { R.check = R.check || []; var i = R.check.indexOf(b.dataset.srck); if (i >= 0) R.check.splice(i, 1); else R.check.push(b.dataset.srck); redo(); }; });
+  var wb = document.getElementById('srWhBtn');
+  if (wb) wb.onclick = function () {
+    var v = document.getElementById('srWhAdd').value.trim(); if (!v) return;
+    if (R.where.indexOf(v) < 0) R.where.push(v);
+    if (R.type === '고객등록' && S.srList) { var f = (S.srList.fav || []).slice(); if (f.indexOf(v) < 0) { f.push(v); S.srList.fav = f; call('apiSupFav', KEY, f).catch(function () { }); } }
+    redo();
+  };
+  document.getElementById('srClose').onclick = function () { S.srR = null; closeSheet(); };
+  var cx = document.getElementById('srCx'); if (cx) cx.onclick = function () { R.cust = null; R.cos = null; R.where = []; redo(); };
+  var no = document.getElementById('ncOpen'); if (no) no.onclick = function () { R.newOpen = true; redo(); };
+  var nc = document.getElementById('ncCancel'); if (nc) nc.onclick = function () { R.newOpen = false; redo(); };
+  if (R.type === '원수사 정보 확인' && R.cust && R.cust.id && !R.cos) call('apiSupCos', KEY, S.as, R.cust.id).then(function (l) { R.cos = l; R.where = l.filter(function (c) { return c.live; }).map(function (c) { return c.co; }); if (document.getElementById('srSend')) redo(); }).catch(function (e) { R.cos = []; toast(e.message || e); });
+  if (R.type === '원수사 정보 확인' && R.cust && !R.cust.id && !R.cos) R.cos = [];
   var q = document.getElementById('srQ');
   if (q) q.oninput = function () {
     clearTimeout(S.srTm); var v = q.value.trim(), box = document.getElementById('srHits');
     if (v.length < 2) { box.innerHTML = ''; return; }
     S.srTm = setTimeout(function () {
-      call('apiSearchCust', KEY, S.as, v).then(function (l) {
-        box.innerHTML = l.length ? '<div class="list">' + l.slice(0, 8).map(function (c, i) { return '<button class="item" data-srpick="' + i + '"><span class="t"><span class="l1"><span class="nm">' + esc(c.name) + '</span></span><span class="l2">' + esc([c.birth, c.phone4 ? '…' + c.phone4 : '', c.grp].filter(Boolean).join(' · ')) + '</span></span></button>'; }).join('') + '</div>' : '<div class="note">내 고객 중에 없어요</div>';
-        box.querySelectorAll('[data-srpick]').forEach(function (b) { b.onclick = function () { S.srC = l[Number(b.dataset.srpick)]; supReqSheet(); }; });
+      call('apiSupFind', KEY, S.as, v).then(function (l) {
+        box.innerHTML = l.length ? '<div class="list">' + l.slice(0, 10).map(function (c, i) { return '<button class="item" data-srpick="' + i + '"><span class="t"><span class="l1"><span class="nm">' + esc(c.name) + '</span>' + (c.card ? '<span class="chip c-or">' + esc(c.kind) + (c.agree ? ' · 동의 ✓' : ' · 동의 확인 필요') + '</span>' : '') + '</span><span class="l2">' + esc([c.birth, c.phone4 ? '…' + c.phone4 : '', c.card ? '' : c.grp].filter(Boolean).join(' · ')) + '</span></span></button>'; }).join('') + '</div>' : '<div class="note">찾는 고객이 없어요 · 아래 「직접 입력」을 눌러 주세요</div>';
+        box.querySelectorAll('[data-srpick]').forEach(function (b) { b.onclick = function () { R.cust = l[Number(b.dataset.srpick)]; R.cos = null; R.where = []; redo(); }; });
       }).catch(toast);
     }, 350);
   };
   document.getElementById('srSend').onclick = function () {
-    var btn = this;
-    if (!S.srC) { toast('고객을 골라 주세요'); return; }
-    var ag = document.getElementById('srAgree');
-    if (ag && !ag.checked) { toast('보장분석은 고객 동의가 필요해요'); return; }
-    var wh = document.getElementById('srWhere');
-    var r = { type: S.srT, custId: S.srC.id, where: wh ? wh.value.trim() : '', text: document.getElementById('srText').value.trim(), due: document.getElementById('srDue').value, agree: !!(ag && ag.checked) };
+    keep();
+    var btn = this, body = { to: R.to, type: R.type, where: R.where.join(', '), text: (R.check && R.check.length && R.type === '원수사 정보 확인' ? '[확인: ' + R.check.join('·') + '] ' : '') + (R.text || '').trim(), due: R.due || S.data.today, agree: !!R.agree };
+    if (R.cust && R.cust.card) body.card = R.cust.card;
+    else if (R.cust) body.custId = R.cust.id;
+    else if (R.newOpen) {
+      body.newCust = { name: document.getElementById('ncName').value.trim(), birth: document.getElementById('ncBirth').value.trim(), phone: document.getElementById('ncPhone').value.trim(), addr: document.getElementById('ncAddr').value.trim() };
+      if (!body.newCust.name || digits(body.newCust.phone).length < 10) { toast('이름과 휴대폰을 넣어 주세요'); return; }
+    } else { toast('고객을 골라 주세요'); return; }
+    if (R.cust && R.cust.card && !R.cust.agree && !confirm0()) return;
+    if (R.type === '보장분석' && !R.agree) { toast('보장분석은 고객 동의가 필요해요'); return; }
+    if ((R.type === '고객등록' || R.type === '원수사 정보 확인') && !R.where.length) { toast(R.type === '고객등록' ? '등록할 곳을 골라 주세요' : '보험사를 골라 주세요'); return; }
     btn.disabled = true; btn.textContent = '보내는 중…';
     supFiles(document.getElementById('srFile'), function (fs) {
-      call('apiSupReq', KEY, S.as, r, fs).then(function (l) { S.srC = null; toast('요청을 보냈어요'); drawSupMine(l); })
+      call('apiSupReq', KEY, S.as, body, fs).then(function (l) { S.srList = l; S.srR = null; S.srF = 'run'; closeSheet(); toast('요청을 보냈어요'); if (S.tab !== 'sup') { S.tab = 'sup'; render(); } else { document.getElementById('app').innerHTML = supTabHtml(); bind(); } })
         .catch(function (e) { btn.disabled = false; btn.textContent = '요청 보내기'; toast(e.message || e); });
     });
   };
 }
+function confirm0() { toast('전자명함 신청 중 동의가 확인되지 않은 고객이에요 · 고객에게 동의를 받은 뒤 요청해 주세요'); return false; }
+function supCoNames() { return ((S.data.ins && S.data.ins.contacts) || []).map(function (c) { return c.co; }).filter(function (c, i, a) { return c && a.indexOf(c) === i; }).sort(); }
+
 function supItem(x, click) {
   return '<button class="item"' + (click ? ' data-srgo="' + esc(x.id) + '"' : ' style="cursor:default"') + '><span class="t"><span class="l1"><span class="chip ' + (SR_ST[x.st] || '') + '">' + esc(x.st) + '</span><span class="chip">' + esc(x.type) + '</span><span class="nm">' + esc(x.cust) + ' 고객님</span></span>' +
     '<span class="l2">' + esc([click ? '요청 ' + x.by : '', x.due ? '희망 ' + x.due.slice(5) : '', x.at.slice(5), x.doneBy && x.st !== '접수' ? '처리 ' + x.doneBy : ''].filter(Boolean).join(' · ')) + '</span>' +
     (!click && x.result ? '<span class="l2" style="color:var(--ink)">결과: ' + esc(x.result) + '</span>' : '') + '</span></button>';
-}
-function supMineSheet() {
-  openSheet('<h4>🧾 내 서포트 요청</h4><div id="srBody"><div class="loading" style="padding:30px">불러오는 중…</div></div>');
-  call('apiSupList', KEY, S.as).then(drawSupMine).catch(toast);
-}
-function drawSupMine(l) {
-  openSheet('<h4>🧾 내 서포트 요청</h4><button class="btn pri" style="width:100%;margin-top:10px" id="srNew">+ 새 요청</button>' +
-    (l.mine.length ? '<div class="list" style="margin-top:10px">' + l.mine.map(function (x) { return supItem(x, false) + (x.rfile ? '<div class="note" style="margin:0 0 6px">📎 ' + x.rfile.split('\n').map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank">결과 파일 ' + (i + 1) + '</a>'; }).join(' · ') + '</div>' : ''); }).join('') + '</div>' : '<div class="note">아직 보낸 요청이 없어요</div>') +
-    '<button class="btn" style="width:100%;margin-top:12px;border-style:dashed;color:var(--mute)" id="srClose">닫기</button>');
-  document.getElementById('srNew').onclick = function () { supReqSheet(); };
-  document.getElementById('srClose').onclick = closeSheet;
 }
 /* ---------- 서포트: 처리할 요청 ---------- */
 function supWorkSheet() {
@@ -2840,7 +2956,8 @@ function drawSupDetail(r) {
     '<input class="fld" id="srRf" type="file" multiple style="margin-top:6px">' +
     '<div class="g2" style="margin-top:10px"><button class="btn" data-srset="보완 요청">보완 요청</button><button class="btn" data-srset="진행 중">진행 중으로</button></div>' +
     '<button class="btn pri" style="width:100%;margin-top:8px" data-srset="완료">완료하고 알리기</button>' +
-    '<div class="g2" style="margin-top:8px"><button class="btn" id="srAcc">🔑 로그인 정보 관리</button><button class="btn" id="srBack">목록으로</button></div>';
+    '<div class="g2" style="margin-top:8px"><button class="btn" id="srAcc">🔑 로그인 정보 관리</button><button class="btn" id="srBack">목록으로</button></div>' +
+    (S.data.me.role === '지점장' && !mirror() ? '<div class="lbl" style="margin-top:12px">담당 바꾸기 (지점장) · 지금 ' + esc(q.to === '서포트' ? '누구든' : q.to) + '</div><div class="picks"><button data-srto2="yun">윤혜정</button><button data-srto2="bang">방은미</button><button data-srto2="any">누구든</button></div>' : '');
   openSheet(h);
   var sheet = document.querySelector('#layer .sheet');
   sheet.querySelectorAll('[data-cp]').forEach(function (b) { b.onclick = function () { toast(copy(b.dataset.cp) ? '복사했어요' : '복사가 안 됐어요'); }; });
@@ -2860,14 +2977,15 @@ function drawSupDetail(r) {
       if (st !== '진행 중' && !res) { toast(st === '완료' ? '처리 결과를 한 줄 적어 주세요' : '무엇이 더 필요한지 적어 주세요'); return; }
       b.disabled = true;
       supFiles(document.getElementById('srRf'), function (fs) {
-        call('apiSupSet', KEY, q.id, st, res, fs).then(function (l) { toast(st === '완료' ? '완료했어요 · ' + q.by + '님께 알림이 가요' : st === '보완 요청' ? q.by + '님께 보완 요청을 보냈어요' : '진행 중으로 바꿨어요'); drawSupWork(l); })
+        call('apiSupSet', KEY, q.id, st, res, fs).then(function (l) { toast(st === '완료' ? '완료했어요 · ' + q.by + '님께 알림이 가요' : st === '보완 요청' ? q.by + '님께 보완 요청을 보냈어요' : '진행 중으로 바꿨어요'); if (isSec()) { S.srList = l; closeSheet(); render(); } else drawSupWork(l); })
           .catch(function (e) { b.disabled = false; toast(e.message || e); });
       });
     };
   });
   var ec = document.getElementById('srEditC'); if (ec) ec.onclick = function () { custEditSheet(q.custId, function () { supDetail(q.id); }); };
   document.getElementById('srAcc').onclick = accSheet;
-  document.getElementById('srBack').onclick = supWorkSheet;
+  document.getElementById('srBack').onclick = isSec() ? function () { closeSheet(); S.srList = null; render(); } : supWorkSheet;
+  document.querySelectorAll('[data-srto2]').forEach(function (b) { b.onclick = function () { b.disabled = true; call('apiSupReassign', KEY, q.id, b.dataset.srto2).then(function (l) { toast('담당을 바꿨어요'); drawSupWork(l); }).catch(toast); }; });
 }
 function supEndSheet() {
   openSheet('<h4>🌙 오늘 업무 종료</h4><div class="sub">오늘 처리한 건수와 남은 요청이 지점장님 화면과 윤혜정 실장님 기록 시트에 남아요.</div>' +
@@ -2899,6 +3017,32 @@ function supPop() {
   document.querySelectorAll('[data-srre]').forEach(function (b) { b.onclick = function () { ack(); var p = b.dataset.srre.split('|'); supReqSheet(p[0] ? { id: p[0], name: p[1] } : null); }; });
 }
 /* 지점장 화면: 오늘 서포트 현황 */
+function partnerCard() {
+  if (!S.data || S.data.me.role !== '지점장' || mirror()) return '';
+  return '<button class="card" id="ptUp" style="width:calc(100% - 40px);text-align:left;cursor:pointer;margin-top:10px;display:flex;gap:12px;align-items:center"><span style="font-size:22px">🤝</span><span style="flex:1;min-width:0"><b>파트너 DB 바로 넣기</b><div class="mute" style="font-size:12px">한창완 팀장님 수금이관 리스트(엑셀) → 팀장님 고객·계약으로 반영</div></span><span class="chip c-teal">관리자</span></button>';
+}
+function partnerSheet() {
+  openSheet('<h4>🤝 파트너 DB 바로 넣기</h4><div class="sub">수금이관 리스트(엑셀)를 올리면 그 파트너 담당 고객·계약으로 들어가요. 같은 증권번호는 상태·보험료만 새로 고쳐요.</div><div id="ptBody"><div class="loading" style="padding:20px">불러오는 중…</div></div>');
+  call('apiPartners', KEY).then(function (l) {
+    var b = document.getElementById('ptBody'); if (!b) return;
+    if (!l.length) { b.innerHTML = '<div class="note">설정 탭에 \'파트너 · 재직\'인 사람이 없어요</div>'; return; }
+    b.innerHTML = '<div class="lbl" style="margin-top:10px">파트너</div><div class="picks">' + l.map(function (n, i) { return '<button data-ptw="' + esc(n) + '"' + (i ? '' : ' class="on"') + '>' + esc(n) + '</button>'; }).join('') + '</div>' +
+      '<div class="lbl" style="margin-top:10px">파일 (.xlsx)</div><input class="fld" id="ptFile" type="file" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">' +
+      '<button class="btn pri" style="width:100%;margin-top:10px" id="ptGo">반영하기</button><div class="note">지점 월별 반영과 따로 움직여요 · 파트너 계약은 지점 디비 반영 때 지워지지 않아요</div>' +
+      '<button class="btn" style="width:100%;margin-top:8px" id="ptClose">닫기</button>';
+    var who = l[0];
+    b.querySelectorAll('[data-ptw]').forEach(function (x) { x.onclick = function () { who = x.dataset.ptw; b.querySelectorAll('[data-ptw]').forEach(function (y) { y.classList.toggle('on', y === x); }); }; });
+    document.getElementById('ptClose').onclick = closeSheet;
+    document.getElementById('ptGo').onclick = function () {
+      var f = document.getElementById('ptFile').files[0], btn = this; if (!f) { toast('파일을 골라 주세요'); return; }
+      btn.disabled = true; btn.textContent = '반영 중… (1분쯤 걸려요)';
+      fileB64(f, function (b64) {
+        call('apiPartnerUpload', KEY, who, f.name, f.type, b64).then(function (r) { btn.textContent = '반영 완료'; toast(who + '님 DB 반영: 새 계약 ' + r.add + '건 · 갱신 ' + r.upd + '건'); })
+          .catch(function (e) { btn.disabled = false; btn.textContent = '반영하기'; toast(e.message || e); });
+      });
+    };
+  }).catch(toast);
+}
 function supBossCard() {
   var b = S.data && S.data.sup && S.data.sup.boss; if (!b) return '';
   return '<button class="card" data-sup="work" style="width:calc(100% - 40px);text-align:left;cursor:pointer;margin-top:10px;display:block"><div class="row"><b>🧾 서포트 오늘</b><span class="mute" style="font-size:12px">요청 ' + b.req + ' · 완료 ' + b.done + ' · 남음 ' + b.left + '</span></div>' +
@@ -2969,7 +3113,8 @@ function drawCustEdit(r, back) {
 }
 
 function bind() {
-  bindSup();
+  bindSup(); bindSupTab();
+  var pu = document.getElementById('ptUp'); if (pu) pu.onclick = partnerSheet;
   homeSearchBind();
   document.querySelectorAll('[data-vcf]').forEach(function (b) { b.onclick = function (e) { e.preventDefault(); saveContacts(b.dataset.vcf); }; });
   document.querySelectorAll('[data-cust]').forEach(function (b) { if (!b.onclick) b.onclick = function () { custSheet(b.dataset.cust); }; });
