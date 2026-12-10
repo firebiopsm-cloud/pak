@@ -5396,6 +5396,83 @@ bind = function () {
     document.getElementById('app').innerHTML = '<div class="loading">' + esc(p[0]) + '님 화면 불러오는 중…</div>'; load();
   }; });
 };
+/* ---------- v100 영업 TA·기계약자: 고객별 「📨 업무 요청」 (윤혜정 실장님 / 방은미 매니저님 · 보장분석 · 정보동의 · 보험사 첫 글자) ---------- */
+function cmSupOk() { return !!(S.data && (S.data.cmSup || isPartner())); }
+var mgrSheet99 = mgrSheet, mgrPoolSheet99 = mgrPoolSheet;
+mgrSheet = function (c) { if (!cmSupOk()) { toast('방은미 매니저님은 지원 대상만 요청할 수 있어요'); return; } mgrSheet99(c); };
+mgrPoolSheet = function (k, l) { if (!cmSupOk()) { toast('방은미 매니저님은 지원 대상만 요청할 수 있어요'); return; } mgrPoolSheet99(k, l); };
+var custRow99 = custRow;
+custRow = function (c, i, extra) {
+  var h = custRow99(c, i, (extra || '') + (S.taSave ? '' : '<button class="btn" style="flex:1.2;min-height:38px;font-size:13px;border-color:#1F4E96;color:#1F4E96;font-weight:800" data-rq2="' + i + '">📨 업무 요청</button>'));
+  return h.replace(/(<button class="btn" style=")flex:1;(min-height:38px;font-size:13px;border-color:#E0A800;color:#7A5A00;background:#FFFBEA)(" data-smgr="\d+">)🙋 매니저님께(<\/button>)/, function (m, a, b, c2, d) { return a + 'flex:none;width:44px;padding:0;' + b + (cmSupOk() ? '' : ';opacity:.35') + c2 + '🙋' + d; });
+};
+var salesCt99 = salesCt;
+salesCt = function () {
+  var h = salesCt99();
+  var k = 0;
+  h = h.replace(/<button class="btn pri" style="flex:1;min-height:38px;font-size:13px" data-sopen="[^"]*">열기<\/button>/g, function (m) { return m + '<button class="btn" style="flex:1.4;min-height:38px;font-size:13px;border-color:#1F4E96;color:#1F4E96;font-weight:800" data-rq2="' + (k++) + '">📨 업무 요청 ▶</button>'; });
+  h = h.replace(/<button class="btn" style="flex:1;min-height:38px;font-size:13px[^"]*" data-sreq="[^"]*">[^<]*<\/button>/g, '');
+  if (!cmSupOk()) h = h.replace(/(data-smgr="\d+")/g, '$1 style="opacity:.35"');
+  return h;
+};
+function rq2Sheet(c) {
+  var mine = (S.srList && S.srList.mine) || [];
+  var has = function (t) { return mine.some(function (x) { return x.custId === c.id && x.type === t && x.st !== '완료' && !/^🚫/.test(x.result || ''); }); };
+  var agDone = mine.some(function (x) { return x.custId === c.id && x.type === '정보동의' && x.st === '완료'; });
+  var R = S.rq2 = { c: c, to: 'yun', t: {}, cos: null, rrn: '', agree: true, sending: false };
+  R.t[agDone || S.sTab === 'ta' ? '보장분석' : '정보동의'] = true;
+  call('apiSupCos', KEY, S.as, c.id).then(function (l) { if (S.rq2 !== R) return; R.cos = (l || []).filter(function (x) { return x.live; }).map(function (x) { return x.co; }); draw(); }).catch(function () { if (S.rq2 === R) { R.cos = []; draw(); } });
+  var draw = function () {
+    var ba = !!R.t['보장분석'], ag = !!R.t['정보동의'], yun = R.to === 'yun';
+    var noRrn = yun && ba && !c.rrn && digits(R.rrn).length !== 13;
+    var tb = function (on, label, data, dis) { return '<button ' + data + (dis ? ' disabled' : '') + ' style="flex:1;min-height:46px;border-radius:12px;border:2px solid ' + (on ? '#1F4E96' : '#C9D6D1') + ';background:' + (on ? '#1F4E96' : '#fff') + ';color:' + (on ? '#fff' : '#3A4A46') + ';font-weight:900;font-size:14.5px' + (dis ? ';opacity:.4' : '') + '">' + label + '</button>'; };
+    var busy = [has('보장분석') ? '보장분석' : '', has('정보동의') ? '정보동의' : ''].filter(Boolean);
+    var html = '<span class="chip" style="background:#EAF1FB;color:#1F4E96">📨 업무 요청</span><h4 style="margin-top:6px">' + esc(c.name) + ' 고객님 ' + rrnChip(c) + '</h4>' +
+      '<div class="sub">' + esc([grpTagText(c.grp), c.co, c.prem ? '월 ' + manWon(c.prem) : ''].filter(Boolean).join(' · ')) + '</div>' +
+      (busy.length ? '<div class="note" style="color:#B4540A">이미 진행 중: ' + busy.join(', ') + '</div>' : '') +
+      '<div class="lbl">① 누구에게</div><div style="display:flex;gap:8px">' + tb(yun, '💼 윤혜정 실장님', 'data-rqto="yun"') + tb(!yun, '🙋 방은미 매니저님', 'data-rqto="bang"', !cmSupOk()) + '</div>' +
+      (!cmSupOk() ? '<div class="note" style="margin-top:4px">방은미 매니저님은 지원 대상만 요청할 수 있어요</div>' : '') +
+      '<div class="lbl">② 무엇을 (둘 다 고를 수 있어요)</div><div style="display:flex;gap:8px">' + tb(ba, '📊 보장분석', 'data-rqt="보장분석"', has('보장분석')) + tb(ag, '✍ 정보동의', 'data-rqt="정보동의"', has('정보동의')) + '</div>' +
+      (ba ? '<label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13.5px;font-weight:700"><input type="checkbox" id="rqAgree"' + (R.agree ? ' checked' : '') + '> 고객 동의를 받았어요 <span class="mute" style="font-weight:500">(안 받았으면 정보동의부터)</span></label>' : '') +
+      (noRrn ? '<div style="margin-top:10px;border:2px solid #E25555;background:#FDECEC;border-radius:12px;padding:11px 12px;color:#9B1C1C;font-size:13.5px;line-height:1.6"><b>🆔 주민번호 뒷자리가 없는 고객은 보장분석이 안 돼요</b><br>아래 중 하나를 해 주세요<br>· 고객에게 확인해서 13자리를 넣기<br>· ' + (cmSupOk() ? '방은미 매니저님께 「주민번호 확인」 맡기기 → 채워지면 다시 요청' : '정보동의만 먼저 요청하기') +
+        '<input class="fld" id="rqRrn" inputmode="numeric" placeholder="주민번호 13자리 (- 없이)" value="' + esc(R.rrn) + '" style="margin-top:8px;background:#fff">' +
+        (cmSupOk() ? '<button class="btn" id="rqRrnMgr" style="width:100%;margin-top:6px;border-color:#E0A800;color:#7A5A00;background:#FFFBEA">🙋 방은미 매니저님께 주민번호 확인 맡기기</button>' : '') + '</div>' : '') +
+      '<div class="lbl">③ 어느 보험사 <span class="mute" style="font-weight:500">· 첫 글자만 치고 터치</span></div>' +
+      (R.cos === null ? '<div class="mute" style="font-size:13px">가입 보험사 불러오는 중…</div>' : ipkHtml('rq2', R.cos, R.cos.length ? '＋ 더 필요한 보험사 · 첫 글자 (예: 메, ㅎ, 디비)' : '보험사 첫 글자 (예: 메, ㅎ, 디비) · 비우면 전체 조회')) +
+      '<button class="btn pri" id="rqGo" style="width:100%;margin-top:14px;min-height:50px;font-size:15.5px' + (noRrn || !(ba || ag) ? ';background:#C9D6D1;border-color:#C9D6D1;color:#5A6A65' : '') + '"' + (!(ba || ag) || noRrn || R.sending ? ' disabled' : '') + '>' + (noRrn ? '🆔 주민번호 13자리를 먼저 넣어 주세요' : R.sending ? '보내는 중…' : '📨 ' + (yun ? '윤혜정 실장님께' : '방은미 매니저님께') + ' ' + [ba ? '보장분석' : '', ag ? '정보동의' : ''].filter(Boolean).join(' + ') + ' 보내기') + '</button>' +
+      '<button class="btn" id="rqX" style="width:100%;margin-top:8px;border-style:dashed;color:var(--mute)">닫기</button>';
+    openSheet(html);
+    document.querySelectorAll('[data-rqto]').forEach(function (b) { b.onclick = function () { R.to = b.dataset.rqto; draw(); }; });
+    document.querySelectorAll('[data-rqt]').forEach(function (b) { b.onclick = function () { R.t[b.dataset.rqt] = !R.t[b.dataset.rqt]; draw(); }; });
+    var ac = document.getElementById('rqAgree'); if (ac) ac.onchange = function () { R.agree = ac.checked; };
+    var rr = document.getElementById('rqRrn'); if (rr) rr.oninput = function () { R.rrn = rr.value; if (digits(R.rrn).length === 13) draw(); };
+    var rm = document.getElementById('rqRrnMgr'); if (rm) rm.onclick = function () { closeSheet(); mgrSendMany('주민번호 확인', [c]); };
+    document.getElementById('rqX').onclick = function () { S.rq2 = null; closeSheet(); };
+    if (R.cos !== null) ipkBind(function () { return R.cos; }, function (id, a) { R.cos = a; }, draw);
+    document.getElementById('rqGo').onclick = function () {
+      var both = ba && ag, type = both || (ba && !R.agree) ? '정보동의' : ba ? '보장분석' : '정보동의';
+      var cos = R.cos || [], where = cos.join(', ') || '전체 조회';
+      var body = { to: R.to, type: type, where: where, due: S.data.today, agree: type === '보장분석', custId: c.id,
+        text: '영업 탭 업무 요청' + ((both || (ba && !R.agree)) ? ' · 정보동의 끝나면 보장분석까지 · 보장분석 보험사: ' + where : '') };
+      if (digits(R.rrn).length === 13) body.rrn = digits(R.rrn);
+      R.sending = true; draw();
+      call('apiSupReq', KEY, S.as, body, []).then(function (l) {
+        S.srList = l; S.rq2 = null; closeSheet();
+        if (body.rrn) { (S.myCusts || []).forEach(function (x) { if (x.id === c.id) x.rrn = true; }); }
+        toast('✓ ' + c.name + ' ' + (type === '정보동의' && ba ? '정보동의 → 보장분석' : type) + ' 요청 → ' + (R.to === 'yun' ? '윤혜정 실장님' : '방은미 매니저님'));
+        renderBehind();
+      }).catch(function (m) { R.sending = false; draw(); toast(m); });
+    };
+  };
+  draw();
+}
+function grpTagText(g) { return g === '이관 고객' ? '이관 고객' : g === '기계약자' || g === '본인 고객' ? '기계약자' : g || ''; }
+var bind100 = bind;
+bind = function () {
+  bind100.apply(this, arguments);
+  if (!salesOn()) return;
+  document.querySelectorAll('[data-rq2]').forEach(function (b) { b.onclick = function () { var c = S.sList[Number(b.dataset.rq2)]; if (c) rq2Sheet(c); }; });
+};
 </script>
 </body>
 </html>
