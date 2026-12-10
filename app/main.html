@@ -5778,21 +5778,26 @@ function railDraw() {
   document.getElementById('railPaste').onclick = function () { S.accB = null; accBulkSheet(); };
 }
 function railOpen(x) {
-  if (x.site) window.open(x.site, '_blank', 'noopener');
   var m = document.getElementById('railMemo'); if (!m) { m = document.createElement('div'); m.id = 'railMemo'; document.body.appendChild(m); }
   var a = x.acc;
-  m.innerHTML = '<div class="row" style="margin-bottom:6px"><b style="font-size:14px">🔑 ' + esc(x.co) + (a && a.name !== S.data.me.name && a.name !== '기본' ? ' · ' + esc(a.name) : a && a.name === '기본' ? ' · 지점 공용' : '') + '</b><button id="rmX" style="border:0;background:none;font-size:16px;cursor:pointer">✕</button></div>' +
+  var site = function () { if (!x.site) return; var w = Math.max(800, (screen.availWidth || 1600) - 560), h = screen.availHeight || 900; var win = window.open(x.site, 'insSite', 'width=' + w + ',height=' + h + ',left=0,top=0'); if (!win) window.open(x.site, '_blank'); };
+  m.innerHTML = '<div class="row" style="margin-bottom:6px"><b style="font-size:15px">🔑 ' + esc(x.co) + (a && a.name === '기본' ? ' · 지점 공용' : a && a.name !== S.data.me.name ? ' · ' + esc(a.name) : '') + '</b><button id="rmX" style="border:0;background:none;font-size:16px;cursor:pointer">✕</button></div>' +
+    (x.site ? '<button id="rmSite" style="width:100%;border:0;border-radius:10px;background:#0F6B55;color:#fff;font-weight:900;font-size:14px;padding:9px 0;margin-bottom:6px;cursor:pointer">🌐 ' + esc(x.co) + ' 사이트 열기 (왼쪽 창)</button>' : '') +
     (a ? '<div class="rmr"><span>아이디</span><b>' + esc(a.id || '-') + '</b>' + (a.id ? '<button data-rmc="id">복사</button>' : '') + '</div>' +
-      (a.hasPw ? '<div class="rmr"><span>비밀번호</span><b id="rmPw">●●●●●●</b><button data-rmv="pw">보기</button><button data-rmc="pw">복사</button></div>' : '') +
+      (a.hasPw ? '<div class="rmr"><span>비밀번호</span><b id="rmPw">' + (IS_PC ? '불러오는 중…' : '🔒 PC에서만') + '</b>' + (IS_PC ? '<button data-rmc="pw">복사</button>' : '') + '</div>' : '') +
       (a.birth ? '<div class="rmr"><span>생년월일</span><b>' + esc(a.birth) + '</b><button data-rmc="birth">복사</button></div>' : '') +
       (a.hasPin ? '<div class="rmr"><span>핀</span><b id="rmPin">●●●●</b><button data-rmv="pin">보기</button><button data-rmc="pin">복사</button></div>' : '') +
-      '<div class="mute" style="font-size:11px;margin-top:4px">' + (x.site ? '사이트를 새 창으로 열었어요 · ' : '') + '보기는 30초 뒤 가려져요</div>'
-      : '<div class="mute" style="font-size:12.5px;line-height:1.6">저장된 로그인 정보가 없어요.<br>' + (x.site ? '사이트는 새 창으로 열었어요.<br>' : '') + '</div><button class="btn" id="rmAdd" style="width:100%;margin-top:6px;min-height:34px;font-size:12.5px">📋 로그인 메모 붙여넣기</button>');
+      '<div class="mute" style="font-size:11px;margin-top:4px">사이트는 왼쪽 창으로 열려요 · 이 메모를 보면서 복사해 붙여넣기 · 열람 기록이 남아요</div>'
+      : '<div class="mute" style="font-size:12.5px;line-height:1.6">이 보험사 로그인 정보가 아직 없어요.</div><button class="btn" id="rmAdd" style="width:100%;margin-top:6px;min-height:34px;font-size:12.5px">📋 로그인 메모 붙여넣기</button>');
   document.getElementById('rmX').onclick = function () { m.remove(); };
+  var sb = document.getElementById('rmSite'); if (sb) sb.onclick = site;
   var ad = document.getElementById('rmAdd'); if (ad) ad.onclick = function () { S.accB = null; accBulkSheet(); };
-  var get = function (f, cb) { if (f === 'id') return cb(a.id); if (f === 'birth') return cb(a.birth); call('apiAccReveal', KEY, a.co, a.name, f, accDev()).then(cb).catch(toast); };
+  var cache = {};
+  var get = function (f, cb) { if (f === 'id') return cb(a.id); if (f === 'birth') return cb(a.birth); if (cache[f] != null) return cb(cache[f]); call('apiAccReveal', KEY, a.co, a.name, f, accDev()).then(function (v) { cache[f] = v; cb(v); }).catch(toast); };
   m.querySelectorAll('[data-rmc]').forEach(function (b) { b.onclick = function () { get(b.dataset.rmc, function (v) { toast(copy(v) ? '복사했어요' : '복사가 안 됐어요'); }); }; });
-  m.querySelectorAll('[data-rmv]').forEach(function (b) { b.onclick = function () { var f = b.dataset.rmv; get(f, function (v) { var s = document.getElementById(f === 'pw' ? 'rmPw' : 'rmPin'); if (!s) return; var o = s.textContent; s.textContent = v; setTimeout(function () { if (s.isConnected) s.textContent = o; }, 30000); }); }; });
+  m.querySelectorAll('[data-rmv]').forEach(function (b) { b.onclick = function () { get(b.dataset.rmv, function (v) { var s = document.getElementById('rmPin'); if (s) s.textContent = v; }); }; });
+  if (a && a.hasPw && IS_PC) get('pw', function (v) { var s = document.getElementById('rmPw'); if (s && S.railCur === x.co) s.textContent = v; });
+  S.railCur = x.co;
 }
 (function () {
   var st = document.createElement('style');
