@@ -5910,6 +5910,59 @@ bind = function () {
     call('apiCustSheetLink', KEY, u).then(function (r) { S.cs = r; toast('✓ 올렸어요 · 지점장님께 알림이 가요'); document.getElementById('app').innerHTML = supTabHtml(); bind(); }).catch(function (m) { go.disabled = false; go.textContent = '올리기'; toast(String(m.message || m)); }); };
   document.querySelectorAll('[data-csre]').forEach(function (b) { b.onclick = function () { S.cs = false; document.getElementById('app').innerHTML = supTabHtml(); bind(); }; });
 };
+/* ---------- v109 지점장님 공지: 원수사 아이디·비밀번호 올리기 (메모 붙여넣기 칸 · 지점장은 완료 현황) ---------- */
+function anWho() { var d = S.data; return d ? (mirror() ? d.who : d.me.name) : ''; }
+function anOn() {
+  var d = S.data; if (!d) return false;
+  var r = mirror() ? (d.whoRole || 'TFA') : d.me.role;
+  if (['TFA', '파트너', '지점장'].indexOf(r) < 0) return false;
+  var first = navTabs()[0][0];
+  return S.tab === first || (isPartner() && S.tab === 'sup');
+}
+function anLoad() {
+  if (S.accL || S.accLLoading) return;
+  S.accLLoading = 1;
+  call('apiAccList', KEY).then(function (r) { S.accL = r.list; S.accLLoading = 0; if (typeof railDraw === 'function') railDraw(); anPut(); }).catch(function () { S.accLLoading = 0; S.accL = []; });
+}
+function anCount(n) { return (S.accL || []).filter(function (a) { return a.name === n; }).length; }
+function anHtml() {
+  var d = S.data, who = anWho();
+  if (d.me.role === '지점장' && !mirror()) {
+    var names = (d.me.tfas || []).slice(), done = names.filter(function (n) { return anCount(n) > 0; });
+    return '<div class="card" id="anCard" style="margin:8px 20px 0;padding:12px 16px;border:2px solid #E0A800;background:#FFFBEA">' +
+      '<b style="font-size:14.5px">📢 공지 · 원수사 아이디·비밀번호 올리기</b> <span class="mute" style="font-size:12.5px">완료 ' + done.length + ' / ' + names.length + '명</span>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">' + names.map(function (n) { var c = anCount(n); return '<span style="font-size:12.5px;padding:4px 9px;border-radius:999px;' + (c ? 'background:#E7F4EE;color:#0F6B55;border:1px solid #B9D7CF' : 'background:#fff;color:#C0392B;border:1px solid #F0C4BE') + '">' + (c ? '✓ ' : '✗ ') + esc(n) + (c ? ' ' + c + '곳' : '') + '</span>'; }).join('') + '</div>' +
+      '<div class="mute" style="font-size:11.5px;margin-top:6px">지점원 앱 첫 화면에 붙여넣기 칸이 떠 있어요 · 올리면 여기서 ✓로 바뀌어요</div></div>';
+  }
+  var c = anCount(who);
+  if (c) return '<div class="card" id="anCard" style="margin:8px 20px 0;padding:9px 14px;font-size:13px;background:#E7F4EE;border:1.5px solid #B9D7CF">✓ 원수사 로그인 ' + c + '곳 저장됨 <button id="anRe" style="border:0;background:none;color:#1F4E96;font-weight:800;cursor:pointer">📋 다시 붙여넣기</button></div>';
+  return '<div class="card" id="anCard" style="margin:8px 20px 0;padding:14px 16px;border:2px solid #E0A800;background:#FFFBEA">' +
+    '<b style="font-size:15px">📢 지점장님 공지 · 원수사 아이디·비밀번호를 올려 주세요</b>' +
+    '<div style="font-size:13px;line-height:1.7;margin-top:6px;color:#40504B">휴대폰 메모에 적어 둔 <b>원수사 아이디·비밀번호</b>를 통째로 복사해서 아래 칸에 붙여 넣고 「저장하기」를 눌러 주세요.<br>PC에서 앱을 열면 오른쪽 보험사 아이콘을 누를 때 바로 보여요. <span class="mute">(본인만 보여요 · 비밀번호는 PC에서만)</span></div>' +
+    '<textarea id="anT" style="width:100%;box-sizing:border-box;min-height:140px;margin-top:8px;border:1.5px solid #E0A800;border-radius:10px;padding:8px 10px;font-size:13.5px;font-family:monospace;background:#fff" placeholder="○ 메리츠화재&#10;아이디&#10;비밀번호&#10;&#10;○ 삼성화재&#10;아이디&#10;비밀번호">' + esc(S.anT || '') + '</textarea>' +
+    '<button class="btn pri" id="anGo" style="width:100%;margin-top:8px">🔑 저장하기 (확인 후 저장)</button></div>';
+}
+function anPut() {
+  var app = document.getElementById('app'); if (!app || !anOn()) return;
+  var old = document.getElementById('anCard'); if (old) old.remove();
+  if (!S.accL) { anLoad(); return; }
+  var w = document.createElement('div'); w.innerHTML = anHtml(); var card = w.firstChild;
+  var top = app.querySelector('.top'); if (top && top.parentNode === app) app.insertBefore(card, top.nextSibling); else app.insertBefore(card, app.firstChild);
+  var t = document.getElementById('anT'); if (t) t.oninput = function () { S.anT = t.value; };
+  var re = document.getElementById('anRe'); if (re) re.onclick = function () { if (mirror()) { toast('미리보기에서는 저장하지 않아요'); return; } S.accB = null; accBulkSheet(); };
+  var go = document.getElementById('anGo'); if (go) go.onclick = function () {
+    if (mirror()) { toast(anWho() + '님 화면 미리보기라 저장은 본인 앱에서 해요'); return; }
+    var l = accParse(t.value); if (!l.length) { toast('보험사 이름 줄(○ 메리츠화재 처럼)을 찾지 못했어요'); return; }
+    S.accB = { step: 'check', list: l, name: S.data.me.name }; accBulkSheet();
+  };
+}
+var bind109 = bind;
+bind = function () { bind109.apply(this, arguments); try { anPut(); } catch (e) { } };
+/* 저장하고 나면 공지 카드도 다시 그리기 */
+var railInit109 = railInit;
+railInit = function (force) { railInit109(force); if (force) { S.anT = ''; if (!railOn()) anLoad(); } };
+var railDraw109 = railDraw;
+railDraw = function () { railDraw109.apply(this, arguments); if (S.accL) try { anPut(); } catch (e) { } };
 </script>
 </body>
 </html>
