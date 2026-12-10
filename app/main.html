@@ -5913,7 +5913,7 @@ bind = function () {
 /* ---------- v109 지점장님 공지: 원수사 아이디·비밀번호 올리기 (메모 붙여넣기 칸 · 지점장은 완료 현황) ---------- */
 function anWho() { var d = S.data; return d ? (mirror() ? d.who : d.me.name) : ''; }
 function anOn() {
-  var d = S.data; if (!d) return false;
+  var d = S.data; if (!d || S.asRole) return false;
   var r = mirror() ? (d.whoRole || 'TFA') : d.me.role;
   if (['TFA', '파트너', '지점장'].indexOf(r) < 0) return false;
   var first = navTabs()[0][0];
@@ -5998,6 +5998,100 @@ staffHtml = function () {
     }).join('') + '</div>';
   var mk = '<div class="list">', i = h.indexOf(mk);
   return i < 0 ? h : h.slice(0, i) + card + h.slice(i);
+};
+/* ---------- v112 톡톡 요청 메시지 아래에 고객 정보 + 요청자 원수사 로그인 바로 보이기 (서포트·지점장) ---------- */
+function tkDetOk() { return !!(S.data && (talkStaff() || S.data.me.role === '지점장')); }
+function tkReqOf(m, room) {
+  var t = m.role === '자동' && m.text.match(/^🧾 (.+?) 고객 (.+?) (?:자동 )?요청/); if (!t) return null;
+  var L = S.srList || {}, all = (L.work || []).concat(L.mine || []);
+  var hit = all.filter(function (r) { return r.cust === t[1] && r.type === t[2] && (!room || r.by === room) && String(r.at).slice(0, 16) <= m.t.slice(0, 16).replace('T', ' ') + '~'; });
+  hit.sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+  return hit[0] || null;
+}
+function tkDetHtml(id) {
+  var D = (S.tkDet || {})[id];
+  if (!D) return '<div class="mute" style="font-size:12px">고객 정보 불러오는 중…</div>';
+  if (D.err) return '<div class="mute" style="font-size:12px">' + esc(D.err) + '</div>';
+  var q = D.req, c = D.cust, by = q.by;
+  var want = String(q.where || '').split(/[,·\s\/]+/).filter(function (w) { return w && w !== '전체' && w !== '조회'; });
+  var accs = (D.all || []).filter(function (a) { return a.name === by || a.name === '기본'; });
+  if (want.length) accs = accs.filter(function (a) { return want.some(function (w) { return a.co.indexOf(w) >= 0 || w.indexOf(a.co.replace(/손보|화재|해상|생명|라이프/g, '')) >= 0; }); });
+  accs.sort(function (a, b) { return (a.name === by ? 0 : 1) - (b.name === by ? 0 : 1); });
+  var seen = {}; accs = accs.filter(function (a) { if (seen[a.co]) return false; seen[a.co] = 1; return true; });
+  D.accs = accs;
+  var cp = function (v) { return v ? ' <button data-tdcp="' + esc(v) + '" style="border:1px solid #1F4E96;background:#fff;color:#1F4E96;border-radius:8px;font-size:11.5px;padding:1px 7px;font-weight:800;cursor:pointer">복사</button>' : ''; };
+  var row = function (k, v, c2) { return '<div style="display:flex;gap:6px;align-items:center;padding:3px 0"><span class="mute" style="font-size:11.5px;min-width:52px">' + k + '</span><b style="flex:1;min-width:0;word-break:break-all;font-size:13px">' + v + '</b>' + (c2 || '') + '</div>'; };
+  var h = '<b>👤 고객 정보</b>' + row('이름', esc(c.name), cp(c.name)) +
+    (q.rrn ? row('주민번호', '<span data-tdrrn="' + esc(id) + '">' + esc(D.rrn || '불러오는 중…') + '</span>', D.rrn ? cp(D.rrn.replace('-', '')) : '') : row('생년월일', esc(c.birth || '-'), cp(c.birth))) +
+    row('연락처', esc(c.phone || '-'), cp(c.phone)) + row('주소', esc(c.addr || '-'), cp(c.addr)) +
+    row('보험사', esc(q.where || '전체 조회'));
+  h += '<hr style="border:0;border-top:1px solid #D5E0F2;margin:6px 0"><b>🔑 ' + esc(by) + ' 원수사 로그인</b>' + (accs.length ? accs.map(function (a, i) {
+    var pw = (D.pw || {})[a.co];
+    return '<div style="border-top:1px dashed #D5E0F2;padding:4px 0"><div style="display:flex;align-items:center;gap:6px"><b style="font-size:13px">' + esc(a.co) + (a.name === '기본' ? ' <span class="mute" style="font-size:11px">지점 공용</span>' : '') + '</b>' + (a.site ? ' <a href="' + esc(a.site) + '" target="_blank" rel="noopener" style="font-size:11.5px;color:#0F6B55;font-weight:800">🌐 사이트</a>' : '') + '</div>' +
+      row('아이디', esc(a.id || '-'), cp(a.id)) +
+      (a.hasPw ? row('비밀번호', IS_PC ? (pw ? esc(pw) : '<button data-tdpw="' + esc(id) + '|' + i + '" style="border:0;background:#1F4E96;color:#fff;border-radius:8px;font-size:11.5px;padding:2px 8px;font-weight:800;cursor:pointer">보기</button>') : '🔒 PC에서만', IS_PC && pw ? cp(pw) : '') : '') +
+      (a.birth ? row('생년월일', esc(a.birth), cp(a.birth)) : '') + '</div>';
+  }).join('') : '<div class="mute" style="font-size:12px">' + esc(by) + '님 로그인 정보가 아직 없어요 (공지 붙여넣기로 올리면 여기 떠요)</div>');
+  return h;
+}
+function tkDetLoad(id) {
+  S.tkDet = S.tkDet || {};
+  if (S.tkDet[id] || (S.tkDetL || {})[id]) return;
+  (S.tkDetL = S.tkDetL || {})[id] = 1;
+  call('apiSupDetail', KEY, id).then(function (r) {
+    S.tkDet[id] = r; tkDetPaint(id);
+    if (r.req.rrn) call('apiSupRrn', KEY, id).then(function (v) { r.rrn = v; tkDetPaint(id); }).catch(function () { r.rrn = '담당자만 볼 수 있어요'; tkDetPaint(id); });
+  }).catch(function (m) { S.tkDet[id] = { err: String(m.message || m) }; tkDetPaint(id); });
+}
+function tkDetPaint(id) { document.querySelectorAll('[data-tdbox="' + id + '"]').forEach(function (b) { b.innerHTML = tkDetHtml(id); }); tkDetBind(); }
+function tkDetBind() {
+  document.querySelectorAll('[data-tdcp]').forEach(function (b) { b.onclick = function () { toast(copy(b.dataset.tdcp) ? '복사했어요' : '복사가 안 됐어요'); }; });
+  document.querySelectorAll('[data-tdpw]').forEach(function (b) { b.onclick = function () {
+    var p = b.dataset.tdpw.split('|'), D = S.tkDet[p[0]], a = D && D.accs[Number(p[1])]; if (!a) return;
+    call('apiAccReveal', KEY, a.co, a.name, 'pw', IS_PC ? 'pc' : '').then(function (v) { (D.pw = D.pw || {})[a.co] = v; tkDetPaint(p[0]); }).catch(toast);
+  }; });
+}
+var talkListHtml112 = talkListHtml;
+talkListHtml = function (tk) {
+  var h = talkListHtml112(tk);
+  if (!tkDetOk()) return h;
+  if (!S.srList && !S.srListLoading) { S.srListLoading = 1; call('apiSupList', KEY, S.asSupName || S.as).then(function (l) { S.srList = l; S.srListLoading = 0; if (S.tab === 'talk') talkDraw(false); }).catch(function () { S.srListLoading = 0; }); }
+  if (!S.srList) return h;
+  var room = tk.room, n = 0, ids = [];
+  var out = h.replace(/(<span style="display:inline-block;background:rgba\(0,0,0,\.14\);border-radius:99px;padding:5px 12px;font-size:12\.5px;color:#fff">)(🧾 [^<]*?)( <span class="mute")/g, function (all, a, txt, b) { return all; });
+  /* 자동 메시지마다 순서대로 붙이기 */
+  var msgs = tk.list.filter(function (m) { return m.role === '자동' && /^🧾/.test(m.text); });
+  var parts = out.split(/(?=<div style="text-align:center;margin:6px 0 10px">)/);
+  var mi = 0;
+  out = parts.map(function (p) {
+    if (p.indexOf('<div style="text-align:center;margin:6px 0 10px">') !== 0) return p;
+    var m0 = p.match(/color:#fff">([^<]*)/), txt = m0 ? m0[1].trim() : '';
+    if (txt.indexOf('🧾') !== 0) return p;
+    var m = msgs.filter(function (x) { return esc(x.text) === txt; })[mi] || msgs.filter(function (x) { return esc(x.text) === txt; })[0];
+    var r = m && tkReqOf(m, room); if (!r) return p;
+    if (r.st !== '완료' && r.st !== '취소') ids.push(r.id);
+    var open = r.st !== '완료' && r.st !== '취소' || (S.tkDetOpen || {})[r.id];
+    var box = open ? '<div data-tdbox="' + esc(r.id) + '" style="max-width:92%;margin:6px auto 0;text-align:left;border:2px solid #1F4E96;background:#F3F7FD;border-radius:12px;padding:8px 11px;line-height:1.45;color:#14201C">' + tkDetHtml(r.id) + '</div>'
+      : '<button data-tdopen="' + esc(r.id) + '" style="display:block;margin:4px auto 0;border:1px solid #1F4E96;background:#fff;color:#1F4E96;border-radius:99px;font-size:12px;padding:3px 10px;font-weight:800;cursor:pointer">📋 고객 정보 · 로그인 보기</button>';
+    var k = p.lastIndexOf('</div>');
+    return p.slice(0, k) + box + p.slice(k);
+  }).join('');
+  setTimeout(function () {
+    ids.forEach(tkDetLoad); tkDetBind();
+    document.querySelectorAll('[data-tdopen]').forEach(function (b) { b.onclick = function () { (S.tkDetOpen = S.tkDetOpen || {})[b.dataset.tdopen] = 1; tkDetLoad(b.dataset.tdopen); talkDraw(false); }; });
+    Object.keys(S.tkDetOpen || {}).forEach(tkDetLoad);
+  }, 0);
+  return out;
+};
+/* ---------- v113 지점장 화면 전환에 「윤혜정 실장님 화면」 추가 ---------- */
+var viewSwitch113 = viewSwitch;
+viewSwitch = function () {
+  var h = viewSwitch113(); if (!h) return h;
+  var sec = (S.data.me.sups || []).filter(function (s) { return s.role === '서포트 실장'; })[0];
+  var nm = sec ? sec.name : '윤혜정';
+  var b = '<button data-viewsup="' + esc(nm) + '|서포트 실장"' + (S.asRole === '서포트 실장' ? ' class="on"' : '') + '>' + esc(nm) + ' 실장님 화면</button>';
+  var i = h.lastIndexOf('</div>');
+  return h.slice(0, i) + b + h.slice(i);
 };
 </script>
 </body>
