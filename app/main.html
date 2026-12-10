@@ -5982,6 +5982,23 @@ railDraw = function () {
     g.parentNode.insertBefore(n, g.nextSibling);
   }
 };
+/* ---------- v111 지점원 탭: 오늘 출근 현황 + 지점원별 오늘의 활동 ---------- */
+var staffHtml111 = staffHtml;
+staffHtml = function () {
+  var h = staffHtml111();
+  var u = S.data && S.data.usage; if (!u || !u.length || !S.boss) return h;
+  var att = (S.data.att && S.data.att.list) || [], req = {};
+  att.forEach(function (a) { req[a.name] = a.req; });
+  var need = u.filter(function (x) { return req[x.name] !== false; }), inN = need.filter(function (x) { return x.back; }).length;
+  var chip = function (x) { var on = !!x.back, ind = req[x.name] === false; return '<span style="display:inline-block;margin:4px 5px 0 0;font-size:12.5px;padding:4px 9px;border-radius:999px;' + (on ? 'background:#E7F4EE;color:#0F6B55;border:1px solid #B9D7CF' : ind ? 'background:#F1F1EE;color:#7A8784;border:1px solid #E2E2DC' : 'background:#fff;color:#C0392B;border:1px solid #F0C4BE') + '">' + esc(x.name) + ' ' + (on ? esc(x.back) : ind ? '독립형' : '미출근') + '</span>'; };
+  var card = '<div class="card"><b style="font-size:15px">🏢 오늘 출근 ' + inN + ' / ' + need.length + '명</b><div style="margin-top:4px">' + u.map(chip).join('') + '</div></div>' +
+    '<div class="card"><b style="font-size:15px">📝 오늘의 활동</b><div class="mute" style="font-size:12px;margin:2px 0 4px">앱 접속 · 앱에 남긴 통화·AP 기록 기준</div>' + u.map(function (x) {
+      var t = function (s, on) { return '<span class="chip ' + (on ? 'c-teal' : '') + '" style="display:inline-block;margin:3px 4px 0 0;' + (on ? '' : 'background:#F1F1EE;color:var(--mute)') + '">' + s + '</span>'; };
+      return '<div style="padding:7px 0;border-top:1px solid var(--line2);display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:13.5px;min-width:56px">' + esc(x.name) + '</b>' + t(x.open ? '접속 ' + esc(x.open) : '오늘 접속 없음', !!x.open) + t('통화 ' + x.calls, x.calls > 0) + t('AP ' + x.ap, x.ap > 0) + t('이번 주 통화 ' + x.wk, x.wk > 0) + '</div>';
+    }).join('') + '</div>';
+  var mk = '<div class="list">', i = h.indexOf(mk);
+  return i < 0 ? h : h.slice(0, i) + card + h.slice(i);
+};
 </script>
 </body>
 </html>
