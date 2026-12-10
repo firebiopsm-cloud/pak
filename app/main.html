@@ -6416,6 +6416,31 @@ staffHtml = function () {
   });
   return h;
 };
+/* ---------- v121 로그인 메모 읽기: 「1) 메리츠화재 / - 코드번호 : … / - 비번 : …」 형식도 읽기 · 담당자·팩스 줄은 무시 ---------- */
+ACC_ALIAS.unshift([/^NH\s*손|NH농협손/i, '농협손보'], [/^NH\s*생|NH농협생/i, '농협생명'], [/CHUBB|처브/i, '처브라이프'], [/BNP|카디프/i, 'BNP파리바'], [/푸본/, '푸본현대생명'], [/^MG\s*손/i, '예별손보']);
+var accParse121 = accParse;
+accParse = function (text) {
+  var lines = String(text || '').split(/\r?\n/);
+  var isHead = function (l) { return /^\s*\d{1,2}\s*\)\s*\S/.test(l); };
+  if (lines.filter(isHead).length < 2) return accParse121(text);
+  var out = [], cur = null;
+  lines.forEach(function (raw) {
+    var l = raw.trim(); if (!l) return;
+    if (/^\d+\s*\.\s*(손해|생명|손보|생보)/.test(l)) { cur = null; return; }
+    if (isHead(l)) { var nm = l.replace(/^\d{1,2}\s*\)\s*/, '').replace(/\(.*?\)\s*$/, '').trim(); cur = { co: accCanon(nm), id: '', pw: '', pin: '', birth: '', note: [] }; out.push(cur); return; }
+    if (!cur) return;
+    var m = l.replace(/^[-·•*]\s*/, '').match(/^([^:：]+?)\s*[:：]\s*(.*)$/);
+    if (!m) return;
+    var k = m[1].replace(/\s/g, ''), v = m[2].trim();
+    if (/지점장|매니저|총무|팩스|FAX|전화|연락처|인증$|2차/i.test(k) && !/간편/.test(k)) return;
+    if (!v) return;
+    if (/코드|아이디|^ID$/i.test(k)) cur.id = cur.id || v.replace(/\s*\(.*\)\s*$/, '').split(/\s+/)[0];
+    else if (/간편|핀|PIN/i.test(k)) cur.pin = cur.pin || v.split(/\s+/)[0];
+    else if (/비번|비밀번호|^PW$/i.test(k)) cur.pw = cur.pw || v.split(/\s+/)[0];
+    else if (/생년월일|생일/.test(k)) cur.birth = cur.birth || v.replace(/[^0-9]/g, '');
+  });
+  return out.filter(function (x) { return x.co; }).map(function (x) { return { co: x.co, id: x.id, pw: x.pw, pin: x.pin, birth: x.birth, note: '', on: !!(x.id || x.pw) }; });
+};
 </script>
 </body>
 </html>
