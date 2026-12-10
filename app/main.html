@@ -5740,7 +5740,7 @@ drawAcc = function (r) {
 /* 요청 처리 화면 보기·복사: 비밀번호는 PC에서만 */
 var accDev = function () { return IS_PC ? 'pc' : ''; };
 /* PC 오른쪽 원수사 아이콘 줄 */
-function railOn() { return isWide() && S.data && !PCV_ && ['TFA', '지점장', '파트너', '서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0; }
+function railOn() { return isWide() && S.data && ['TFA', '지점장', '파트너', '서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0; }
 function railOrder() { try { return JSON.parse(localStorage.getItem('rail_' + S.data.me.name) || '[]'); } catch (e) { return []; } }
 function railInit(force) {
   var on = railOn(), el = document.getElementById('rail');
