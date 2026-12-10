@@ -6441,6 +6441,106 @@ accParse = function (text) {
   });
   return out.filter(function (x) { return x.co; }).map(function (x) { return { co: x.co, id: x.id, pw: x.pw, pin: x.pin, birth: x.birth, note: '', on: !!(x.id || x.pw) }; });
 };
+/* ---------- v122 보험사별 시책 기간(날짜 직접 수정) · 시책 이미지 올리기 공지 ---------- */
+function ipMonthOf(d) { var ym = d.slice(0, 7); return [ym + '-01', ipYmd(new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0))]; }
+function ipCoR() { var P = S.ip; if (!P.coR) { try { P.coR = JSON.parse(localStorage.getItem('ipco_' + KEY + '_' + P.from.slice(0, 7)) || '{}'); } catch (e) { P.coR = {}; } } return P.coR; }
+function ipCoSave() { try { localStorage.setItem('ipco_' + KEY + '_' + S.ip.from.slice(0, 7), JSON.stringify(S.ip.coR || {})); } catch (e) { } }
+function ipRangeOf(co) { var r = ipCoR()[co]; return r && r.from ? r : { from: S.ip.from, to: S.ip.to, def: 1 }; }
+/* 한 달 치를 한 번에 받아 두고, 보험사마다 자기 기간으로 잘라서 계산 */
+ipLoad = function (force) {
+  var P = S.ip = S.ip || {}; if (!P.from) { var r = ipRanges()[0]; P.from = r[2]; P.to = r[3]; P.key = 'm'; }
+  var mm = ipMonthOf(P.from);
+  if (P.all && P.allM === mm[0] && !force) { P.rows = P.all; return; }
+  if (P.loading) return; P.loading = 1;
+  call('apiInsPerf', KEY, mm[0], mm[1]).then(function (r) { P.all = r.rows; P.allM = mm[0]; P.rows = r.rows; P.boss = r.boss; P.loading = 0; P.coR = null; ipRepaint(); }).catch(function (m) { P.loading = 0; P.err = String(m.message || m); ipRepaint(); });
+};
+ipRowsF = function () {
+  var P = S.ip || {};
+  return (P.rows || []).filter(function (x) { if (P.who && x.who !== P.who) return false; var r = ipRangeOf(x.co); return x.date >= r.from && x.date <= r.to; });
+};
+var ipCardHtml122 = ipCardHtml;
+ipCardHtml = function () {
+  var h = ipCardHtml122(); if (!h) return h;
+  var P = S.ip, n = Object.keys(ipCoR()).length;
+  var dates = '<div style="display:flex;gap:6px;align-items:center;margin-top:6px;font-size:12.5px"><input type="date" id="ipcF" value="' + P.from + '" style="flex:1;min-height:34px;border:1.5px solid var(--line);border-radius:8px;padding:0 6px"> ~ <input type="date" id="ipcT" value="' + P.to + '" style="flex:1;min-height:34px;border:1.5px solid var(--line);border-radius:8px;padding:0 6px"></div>' +
+    (n ? '<div class="mute" style="font-size:11.5px;margin-top:3px">📅 보험사별 시책 기간 ' + n + '곳은 따로 정해 둔 날짜로 계산해요</div>' : '');
+  var i = h.indexOf('</div>', h.indexOf('data-ipr'));
+  return h.slice(0, i + 6) + dates + h.slice(i + 6);
+};
+var ipBind122 = ipBind;
+ipBind = function () {
+  ipBind122();
+  var f = document.getElementById('ipcF'), t = document.getElementById('ipcT');
+  var go = function () { if (!f.value || !t.value || f.value > t.value) { toast('날짜를 확인해 주세요'); return; } var P = S.ip, oldM = P.from.slice(0, 7); P.from = f.value; P.to = t.value; P.key = ''; if (P.from.slice(0, 7) !== oldM) { P.all = null; P.coR = null; } ipLoad(); ipRepaint(); };
+  if (f) f.onchange = go; if (t) t.onchange = go;
+};
+var ipSheet122 = ipSheet;
+ipSheet = function () {
+  ipSheet122();
+  var sh = document.getElementById('ipSh'); if (!sh || !S.ip.rows) return;
+  var P = S.ip, cos = (P.rows || []).filter(function (x) { return !P.who || x.who === P.who; }).map(function (x) { return x.co; }).filter(function (c, i, l) { return l.indexOf(c) === i; });
+  if (!cos.length) return;
+  var box = document.createElement('div');
+  box.innerHTML = '<div class="lbl" style="margin-top:12px">📅 보험사별 시책 기간 <span class="mute" style="font-weight:500">· 보험사마다 날짜가 다르면 여기서 고치세요 (비우면 위 기간)</span></div>' +
+    cos.map(function (c) { var r = ipRangeOf(c); return '<div style="display:flex;gap:6px;align-items:center;padding:5px 0;border-bottom:1px dashed var(--line2);font-size:12.5px"><b style="min-width:76px">' + esc(c) + '</b><input type="date" data-ipcf="' + esc(c) + '" value="' + r.from + '" style="flex:1;min-width:0;min-height:32px;border:1.5px solid ' + (r.def ? 'var(--line)' : '#0F6B55') + ';border-radius:8px;padding:0 4px"> ~ <input type="date" data-ipct="' + esc(c) + '" value="' + r.to + '" style="flex:1;min-width:0;min-height:32px;border:1.5px solid ' + (r.def ? 'var(--line)' : '#0F6B55') + ';border-radius:8px;padding:0 4px">' + (r.def ? '' : '<button data-ipcx="' + esc(c) + '" style="border:0;background:none;color:var(--mute);font-size:15px;cursor:pointer" title="기본으로">↺</button>') + '</div>'; }).join('');
+  var note = sh.querySelector('.note'); sh.insertBefore(box, note);
+  var save = function (c) { var f = sh.querySelector('[data-ipcf="' + c + '"]').value, t = sh.querySelector('[data-ipct="' + c + '"]').value; if (!f || !t || f > t) { toast('날짜를 확인해 주세요'); return; } ipCoR()[c] = { from: f, to: t }; ipCoSave(); ipSheet(); ipRepaint(); toast(c + ' 시책 기간 ' + f.slice(5) + '~' + t.slice(5)); };
+  sh.querySelectorAll('[data-ipcf],[data-ipct]').forEach(function (x) { x.onchange = function () { save(x.dataset.ipcf || x.dataset.ipct); }; });
+  sh.querySelectorAll('[data-ipcx]').forEach(function (b) { b.onclick = function () { delete ipCoR()[b.dataset.ipcx]; ipCoSave(); ipSheet(); ipRepaint(); }; });
+};
+/* ---- 시책 이미지 올리기 ---- */
+function siLoad() { if (S.si || S.siL) return; S.siL = 1; call('apiSiList', KEY).then(function (r) { S.si = r; S.siL = 0; siPaint(); }).catch(function () { S.siL = 0; S.si = { list: [] }; }); }
+function siHtml() {
+  if (!ipOn()) return ''; siLoad(); var r = S.si;
+  var boss = S.data.me.role === '지점장';
+  if (boss) {
+    var names = (S.data.me.tfas || []).filter(function (n) { return n !== S.data.me.name; }), by = {};
+    ((r && r.list) || []).forEach(function (x) { by[x.who] = (by[x.who] || 0) + 1; });
+    return '<div class="card" id="siCard" style="margin-top:10px;border:2px solid #E0A800;background:#FFFBEA"><b style="font-size:14.5px">📢 공지 · 자주 판매하는 시책 이미지 올리기</b> <span class="mute" style="font-size:12.5px">이번 달 ' + Object.keys(by).length + ' / ' + names.length + '명</span>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">' + names.map(function (n) { var c = by[n]; return '<span style="font-size:12.5px;padding:4px 9px;border-radius:999px;' + (c ? 'background:#E7F4EE;color:#0F6B55;border:1px solid #B9D7CF' : 'background:#fff;color:#C0392B;border:1px solid #F0C4BE') + '">' + (c ? '✓ ' : '✗ ') + esc(n) + (c ? ' ' + c + '장' : '') + '</span>'; }).join('') + '</div>' +
+      ((r && r.list.length) ? '<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:800;font-size:13px">올라온 시책 자료 ' + r.list.length + '건 보기</summary>' + r.list.map(function (x) { return '<div style="font-size:12.5px;padding:5px 0;border-bottom:1px dashed #EEE3B8"><a href="' + esc(x.url) + '" target="_blank" rel="noopener" style="font-weight:800;color:#1F4E96">' + esc(x.co || '시책') + '</a> · ' + esc(x.who) + ' · ' + esc(x.at.slice(5, 16)) + (x.memo ? ' · ' + esc(x.memo) : '') + '</div>'; }).join('') + '</details>' : '') +
+      '<button class="btn" id="siUp" style="width:100%;margin-top:8px;min-height:38px">📑 지점장 시책 자료 올리기</button></div>';
+  }
+  var mine = (r && r.list) || [];
+  return '<div class="card" id="siCard" style="margin-top:10px;border:2px solid #E0A800;background:#FFFBEA"><b style="font-size:14.5px">📢 지점장님 공지 · 자주 판매하는 상품의 시책 이미지를 올려 주세요</b>' +
+    '<div style="font-size:13px;line-height:1.6;margin-top:5px;color:#40504B">주력으로 파는 보험사 시책표를 사진이나 캡처로 올리면, 보험사별 실적과 맞춰서 어느 구간인지 볼 수 있게 정리해 드려요.</div>' +
+    (mine.length ? '<div class="note" style="margin-top:6px">✓ 이번 달 ' + mine.length + '장 올림 · ' + esc(mine.map(function (x) { return x.co; }).filter(Boolean).slice(0, 4).join(', ')) + '</div>' : '') +
+    '<button class="btn pri" id="siUp" style="width:100%;margin-top:8px;min-height:42px">📑 시책 이미지 올리기</button></div>';
+}
+function siPaint() { var c = document.getElementById('siCard'); if (c) { var w = document.createElement('div'); w.innerHTML = siHtml(); c.replaceWith(w.firstChild); siBind(); } }
+function siBind() { var b = document.getElementById('siUp'); if (b) b.onclick = siSheet; }
+function siSheet() {
+  var cos = ACC_SITES_C.map(function (x) { return x[0]; }).filter(function (c) { return c !== '보케어'; });
+  openSheet('<h4>📑 시책 이미지 올리기</h4><div class="sub">보험사 시책표 사진·캡처(여러 장 가능) · PDF도 돼요</div>' +
+    '<div class="lbl">보험사</div><input class="fld" id="siCo" list="siCoL" placeholder="예: 메리츠화재"><datalist id="siCoL">' + cos.map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist>' +
+    '<div class="lbl">메모 (선택)</div><input class="fld" id="siMemo" placeholder="예: 12/1~12/10 건강보험 시책">' +
+    '<button class="btn pri" style="width:100%;margin-top:12px" id="siPick">📷 사진 고르기</button><input type="file" id="siF" accept="image/*,application/pdf" multiple style="display:none">' +
+    '<div id="siOut" class="note" style="display:none"></div><button class="btn" style="width:100%;margin-top:8px;border-style:dashed;color:var(--mute)" id="siX">닫기</button>');
+  document.getElementById('siX').onclick = closeSheet;
+  var inp = document.getElementById('siF');
+  document.getElementById('siPick').onclick = function () { if (!document.getElementById('siCo').value.trim()) { toast('보험사를 먼저 적어 주세요'); return; } inp.click(); };
+  inp.onchange = function () {
+    var fs = [].slice.call(inp.files || []); if (!fs.length) return;
+    var co = document.getElementById('siCo').value.trim(), memo = document.getElementById('siMemo').value.trim(), out = document.getElementById('siOut'), ok = 0, bad = 0;
+    out.style.display = 'block'; out.textContent = '올리는 중… 0 / ' + fs.length;
+    var next = function () {
+      var f = fs.shift();
+      if (!f) { out.textContent = '✓ ' + ok + '장 올렸어요' + (bad ? ' · 실패 ' + bad + '장' : ''); S.si = null; siLoad(); return; }
+      var rd = new FileReader();
+      rd.onload = function () { var b64 = String(rd.result).split(',')[1]; call('apiSiUp', KEY, f.name, f.type, b64, co, memo).then(function (r) { ok++; S.si = r; out.textContent = '올리는 중… ' + ok + ' / ' + (ok + bad + fs.length); next(); }).catch(function (m) { bad++; toast(String(m.message || m)); next(); }); };
+      rd.readAsDataURL(f);
+    };
+    next();
+  };
+}
+var ipPut122 = ipPut;
+ipPut = function () {
+  ipPut122();
+  var c = document.getElementById('ipCard'); if (!c || document.getElementById('siCard')) return;
+  var w = document.createElement('div'); w.innerHTML = siHtml(); var s = w.firstChild; if (!s) return;
+  s.style.width = 'calc(100% - 40px)'; s.style.boxSizing = 'border-box';
+  c.parentNode.insertBefore(s, c); siBind();
+};
 </script>
 </body>
 </html>
