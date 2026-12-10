@@ -778,15 +778,15 @@ function cmHtml() {
   var wk = ['일', '월', '화', '수', '목', '금', '토'][dt.getDay()];
   var html = '<div class="top"><div><small>' + (dt.getMonth() + 1) + '월 ' + dt.getDate() + '일 ' + wk + '요일 · 이번 달 ' + cm.month + '건</small><h1>' + esc(S.asSupName || me.name) + '님, 오늘 TA</h1></div><button class="pill" style="border:0" id="toRecent">오늘 기록 ' + cm.today + '건 ›</button></div>';
   var names = me.tfas.filter(function (n) { return (me.partners || []).indexOf(n) < 0; }).sort(function (a, b) {
-    var sa = cm.support.indexOf(a) >= 0 ? 0 : 1, sb = cm.support.indexOf(b) >= 0 ? 0 : 1;
-    return sa - sb || (cm.reject[b] || 0) - (cm.reject[a] || 0);
+    var sa = cm.support.indexOf(a) >= 0 ? 0 : 1, sb = cm.support.indexOf(b) >= 0 ? 0 : 1, ra = (cm.reqBy || {})[a] || 0, rb = (cm.reqBy || {})[b] || 0;
+    return rb - ra || sa - sb || (cm.reject[b] || 0) - (cm.reject[a] || 0);
   });
   html += (S.asRole ? mirrorBar() : viewSwitch()) + supCard();
   html += '<div class="sec"><h2>지원할 TFA</h2><span class="mute" style="font-size:12px">숫자: 오늘 내가 한 통화</span></div><div class="chips" style="flex-wrap:wrap">' + names.map(function (n) {
     var sup = cm.support.indexOf(n) >= 0, cnt = cm.byTfa[n] || 0;
     var fk = (cm.fillBy || {})[n] || 0;
-    return '<button data-cm="' + esc(n) + '"' + (n === d.who ? ' class="on"' : (sup ? ' class="star"' : '')) + '>' + (sup ? '★ ' : '') + esc(n) + (cnt ? ' ' + cnt : '') + (fk ? ' <small style="color:#B36B00">📞' + fk + '</small>' : '') + '</button>';
-  }).join('') + '</div>';
+    return '<button data-cm="' + esc(n) + '"' + (n === d.who ? ' class="on"' : (sup ? ' class="star"' : '')) + '>' + (sup ? '★ ' : '') + esc(n) + (cnt ? ' ' + cnt : '') + (fk ? ' <small style="color:#B36B00">📞' + fk + '</small>' : '') + ((cm.reqBy || {})[n] ? ' <small style="background:#E0A800;color:#fff;border-radius:99px;padding:0 6px;font-weight:900">🙋' + cm.reqBy[n] + '</small>' : '') + '</button>';
+  }).join('') + '</div>' + (Object.keys(cm.reqBy || {}).length ? '<div class="note" style="margin:6px 20px 0;background:#FFFBEA;border-radius:10px;padding:8px 12px;color:#7A5A00;font-weight:700">🙋 = TFA가 「대신 전화」로 맡긴 고객 수 · 그 TFA를 누르면 목록 맨 위에 있어요 · 결과를 넣으면 요청이 자동 완료돼요</div>' : '');
   if (!h) {
     return html + recentHtml(cm) + '<div class="empty" style="margin-top:14px">위에서 TFA를 고르면 그 TFA의 TA 대상이 나와요' + (cm.support.length ? '' : '<br>설정 탭 \'서포트 매니저 지원\' 칸에 표시한 TFA는 ★로 맨 앞에 떠요') + '</div>';
   }
