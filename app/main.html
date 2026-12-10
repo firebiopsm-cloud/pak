@@ -6296,6 +6296,19 @@ tkDetBind = function () {
   S.tkPwTried = S.tkPwTried || {};
   document.querySelectorAll('[data-tdpw]').forEach(function (b) { var k = b.dataset.tdpw; if (S.tkPwTried[k]) return; S.tkPwTried[k] = 1; b.click(); });
 };
+/* ---------- v118 톡톡 요청 칸: 완료·취소 대신 「요청 처리로 넘어가기」 한 버튼 ---------- */
+var tkDetHtml118 = tkDetHtml;
+tkDetHtml = function (id) {
+  var h = tkDetHtml118(id);
+  var i = h.indexOf('<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px"><button data-tdst=');
+  if (i < 0) return h;
+  return h.slice(0, i) + '<button data-tdgo="' + esc(id) + '" style="width:100%;margin-top:8px;border:0;background:#1F4E96;color:#fff;border-radius:10px;font-weight:900;font-size:14px;padding:9px 0;cursor:pointer">➡ 요청 처리로 넘어가기 (완료·보완·취소)</button>';
+};
+var tkDetBind118 = tkDetBind;
+tkDetBind = function () {
+  tkDetBind118();
+  document.querySelectorAll('[data-tdgo]').forEach(function (b) { b.onclick = function () { supDetail(b.dataset.tdgo); }; });
+};
 </script>
 </body>
 </html>
