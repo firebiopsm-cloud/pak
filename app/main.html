@@ -5057,6 +5057,178 @@ function tkFavEdit() {
   };
 }
 document.addEventListener('click', function (e) { var b = e.target && e.target.closest && e.target.closest('[data-tkfaved]'); if (b) { e.stopPropagation(); tkFavEdit(); } }, true);
+
+/* ---------- v96: 영업 탭 — 오늘 · TA · AP · 기계약자 · 🙋 업무 요청 (방은미 매니저님) ---------- */
+var BANG_T = [['대신 전화', '📞', '미터치·부재 고객에게 대신 전화 (TA)'], ['연락처 찾기', '📵', '원수사에서 휴대폰 번호 찾기'], ['번호상이 확인', '☎', '바뀐 번호 확인'], ['AP 결과 정리', '📝', '지난 AP 결과 확인·입력'], ['주민번호 확인', '🆔', '주민번호 뒷자리 찾기']];
+var TA_ST = [['1 미터치', '미터치'], ['2 재컨택', '재컨택'], ['3 부재 재통화', '부재'], ['4 거절 재접촉', '거절'], ['AP확보', 'AP']];
+function salesOn() { return S.tab === 'home' && !isPartner() && !cmMode() && !isSec(); }
+function salesSeg() {
+  var cur = S.sTab || 'today';
+  return '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin:10px 14px 4px;background:#E4EBE8;border-radius:12px;padding:4px;position:sticky;top:0;z-index:4">' +
+    [['today', '오늘'], ['ta', 'TA'], ['ap', 'AP'], ['ct', '기계약자'], ['req', '🙋 요청']].map(function (x) {
+      var on = cur === x[0];
+      return '<button data-stab="' + x[0] + '" style="border:0;border-radius:9px;padding:9px 0;font-weight:900;font-size:13px;background:' + (on ? (x[0] === 'req' ? '#FFF3C4' : '#fff') : 'transparent') + ';color:' + (on ? (x[0] === 'req' ? '#7A5A00' : 'var(--g)') : '#5F6F6B') + (on ? ';box-shadow:0 1px 3px #0002' : '') + '">' + x[1] + '</button>';
+    }).join('') + '</div>';
+}
+function salesNeedCusts() {
+  if (!S.myCusts && !S.myCustsLoading) { S.myCustsLoading = 1; call('apiMyCusts', KEY, S.as).then(function (l) { S.myCusts = l; S.myCustsLoading = 0; if (salesOn()) renderBehind(); }).catch(function () { S.myCustsLoading = 0; }); }
+  if (!S.srList && !S.srListLoading) { S.srListLoading = 1; call('apiSupList', KEY, S.as).then(function (l) { S.srList = l; S.srListLoading = 0; if (salesOn()) renderBehind(); }).catch(function () { S.srListLoading = 0; }); }
+  return S.myCusts;
+}
+function rrnChip(c) { return c.grp === '가망고객' || c.grp === '전자명함' ? '' : c.rrn ? '<span class="chip" style="background:#E7F4EE;color:var(--g);font-size:11px">🆔 ✓</span>' : '<span class="chip" style="background:#FDECEC;color:#C0392B;font-size:11px">🆔 뒷자리 없음</span>'; }
+function stLabel(st) { var x = TA_ST.filter(function (t) { return t[0] === st; })[0]; return x ? x[1] : st; }
+function mgrOpen(c) { var l = ((S.srList && S.srList.mine) || []).filter(function (r) { return r.custId === c.id && r.st !== '완료' && BANG_T.some(function (b) { return b[0] === r.type; }); }); return l[0]; }
+function custRow(c, i, extra) {
+  var mo = mgrOpen(c);
+  return '<div class="card" style="margin:0 0 8px;padding:10px 12px"><div class="row"><span><b style="font-size:15.5px">' + esc(c.name) + '</b> ' + grpTag(c.grp) + '</span><span>' + rrnChip(c) + '</span></div>' +
+    '<div class="mute" style="font-size:12.5px;margin-top:3px">' + esc([c.st ? stLabel(c.st) + (c.abs ? ' ' + c.abs + '회' : '') : '', c.last, c.co, c.phone4 ? '…' + c.phone4 : '📵 번호 없음', c.month ? c.month + ' 분배' : ''].filter(Boolean).join(' · ')) + '</div>' +
+    (mo ? '<div style="margin-top:6px"><span class="chip" style="background:#FFF6E0;color:#8A5A00;border:1px solid #E9C97A">🙋 매니저님 ' + esc(mo.type) + ' · ' + esc(mo.st) + '</span></div>' : '') +
+    '<div style="display:flex;gap:6px;margin-top:8px"><button class="btn pri" style="flex:1;min-height:38px;font-size:13px" data-sopen="' + esc(c.id) + '">📞 열기 · 결과</button>' + (extra || '') +
+    '<button class="btn" style="flex:1;min-height:38px;font-size:13px;border-color:#E0A800;color:#7A5A00;background:#FFFBEA" data-smgr="' + i + '">🙋 매니저님께</button></div></div>';
+}
+function salesTa() {
+  var l = salesNeedCusts();
+  if (!l) return '<div class="loading" style="padding:30px">고객 불러오는 중…</div>';
+  var g = S.taG || '이관 고객', st = S.taSt || '', q = (S.taQ || '').trim(), qd = digits(q), jamo = /^[ㄱ-ㅎ]+$/.test(q);
+  var base = l.filter(function (c) { return g === '기계약자' ? (c.grp === '기계약자' || c.grp === '본인 고객') : c.grp === g; });
+  var cnt = function (s) { return base.filter(function (c) { return c.st === s; }).length; };
+  var f = base.filter(function (c) { return (!st || c.st === st) && (!q || c.name.indexOf(q) === 0 || (jamo && ipkCho(c.name).indexOf(q) === 0) || (qd.length >= 4 && c.phone4 === qd.slice(-4)) || (!jamo && q.length >= 1 && String(c.co).indexOf(q) >= 0)); });
+  S.sList = f.slice(0, 40);
+  var chip = function (on, label, data) { return '<button ' + data + ' style="flex:none;border:1.5px solid ' + (on ? 'var(--g)' : '#C9D6D1') + ';background:' + (on ? 'var(--g)' : '#fff') + ';color:' + (on ? '#fff' : '#3A4A46') + ';border-radius:99px;padding:5px 11px;font-size:13px;font-weight:800">' + label + '</button>'; };
+  return '<div style="margin:6px 20px 0"><input id="taQ" type="search" value="' + esc(S.taQ || '') + '" placeholder="🔍 이름 첫 글자 · 초성 · 번호 뒤 4자리 · 보험사" autocomplete="off" style="width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;background:#fff"></div>' +
+    '<div style="display:flex;gap:6px;overflow-x:auto;margin:8px 20px 0">' + chip(g === '이관 고객', '이관 ' + l.filter(function (c) { return c.grp === '이관 고객'; }).length, 'data-tag="이관 고객"') + chip(g === '기계약자', '기계약자 ' + l.filter(function (c) { return c.grp === '기계약자' || c.grp === '본인 고객'; }).length, 'data-tag="기계약자"') + '<span style="color:#C9D6D1">│</span>' +
+    chip(!st, '전체', 'data-tst=""') + TA_ST.map(function (t) { var n = cnt(t[0]); return n ? chip(st === t[0], t[1] + ' ' + n, 'data-tst="' + t[0] + '"') : ''; }).join('') + '</div>' +
+    (f.length && (st || q) ? '<button class="btn" data-sbulk="대신 전화" style="width:calc(100% - 40px);margin:8px 20px 0;border:1.5px dashed #E0A800;color:#7A5A00;background:#FFFBEA">🙋 이 목록 ' + Math.min(f.length, 30) + '명 → 매니저님께 대신 전화 맡기기</button>' : '') +
+    '<div style="margin:10px 20px 0">' + (f.length ? S.sList.map(function (c, i) { return custRow(c, i); }).join('') + (f.length > 40 ? '<div class="note">앞 40명만 보여요 · 이름이나 결과로 좁혀 보세요</div>' : '') : '<div class="empty">맞는 고객이 없어요</div>') + '</div>';
+}
+function salesAp() {
+  var h = S.data.home || {}, l = (h.calls || []).filter(function (c) { return c.status === 'AP확보' || c.visit; });
+  l.sort(function (a, b) { return String(a.visit ? a.visit.date + a.visit.time : '9').localeCompare(String(b.visit ? b.visit.date + b.visit.time : '9')); });
+  S.apList = l;
+  if (!l.length) return '<div class="empty">결과를 넣을 AP 고객이 없어요</div>';
+  return '<div class="sec"><h2>AP 대상자 · 다음 결과 넣기</h2><span class="mute" style="font-size:12px">' + l.length + '명</span></div><div style="margin:0 20px">' + l.map(function (c, i) {
+    var past = c.visit && c.visit.date < S.data.today;
+    return '<div class="card" style="margin:0 0 8px;padding:10px 12px' + (past ? ';border:2px solid #E0A800' : '') + '"><div class="row"><b style="font-size:15.5px">' + esc(c.name) + '</b><span class="mute" style="font-size:12.5px">' + esc(c.visit ? c.visit.date.slice(5).replace('-', '/') + ' ' + c.visit.time + (c.visit.place ? ' · ' + c.visit.place.slice(0, 14) : '') : 'AP 확보') + '</span>' + (past ? '<b style="color:#B4540A">▶</b>' : '') + '</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px">' + [['PT완료', 'PT 완료'], ['재방문', '재방문'], ['청약', '청약'], ['AP취소', 'AP 취소']].map(function (r, k) { return '<button class="btn' + (k === 0 ? ' pri' : '') + '" style="min-height:38px;font-size:13px;padding:0" data-sapr="' + i + '|' + r[0] + '">' + r[1] + '</button>'; }).join('') + '</div>' +
+      '<div style="display:flex;gap:6px;margin-top:6px"><button class="btn" style="flex:1;min-height:34px;font-size:12.5px" data-sapo="' + i + '">열기</button><button class="btn" style="flex:1;min-height:34px;font-size:12.5px" data-sapc="' + i + '">📷 비대면 캡처 인증</button></div></div>';
+  }).join('') + '</div>';
+}
+function salesCt() {
+  var l = salesNeedCusts();
+  if (!l) return '<div class="loading" style="padding:30px">고객 불러오는 중…</div>';
+  var mine = (S.srList && S.srList.mine) || [];
+  var stOf = function (c, t) { var r = mine.filter(function (x) { return x.custId === c.id && x.type === t && !/^🚫/.test(x.result || ''); }); if (!r.length) return ''; return r.some(function (x) { return x.st === '완료'; }) ? 'done' : 'run'; };
+  var base = l.filter(function (c) { return c.grp === '기계약자' || c.grp === '본인 고객'; });
+  var cf = S.ctF || '';
+  var f = base.filter(function (c) { return !cf || (cf === 'ag' ? !stOf(c, '정보동의') : cf === 'ba' ? !stOf(c, '보장분석') : cf === 'id' ? !c.rrn : true); });
+  S.sList = f.slice(0, 40);
+  var mk = function (s, label) { return '<span style="color:' + (s === 'done' ? 'var(--g)' : s === 'run' ? '#1F4E96' : '#B4540A') + '">' + label + (s === 'done' ? ' ✓' : s === 'run' ? ' 진행' : ' ✗') + '</span>'; };
+  var chip = function (on, label, v) { return '<button data-ctf="' + v + '" style="flex:none;border:1.5px solid ' + (on ? 'var(--g)' : '#C9D6D1') + ';background:' + (on ? 'var(--g)' : '#fff') + ';color:' + (on ? '#fff' : '#3A4A46') + ';border-radius:99px;padding:5px 11px;font-size:13px;font-weight:800">' + label + '</button>'; };
+  return '<div style="display:flex;gap:6px;overflow-x:auto;margin:8px 20px 0">' + chip(!cf, '전체 ' + base.length, '') + chip(cf === 'ag', '동의 안 함 ' + base.filter(function (c) { return !stOf(c, '정보동의'); }).length, 'ag') + chip(cf === 'ba', '분석 안 함 ' + base.filter(function (c) { return !stOf(c, '보장분석'); }).length, 'ba') + chip(cf === 'id', '🆔 없음 ' + base.filter(function (c) { return !c.rrn; }).length, 'id') + '</div>' +
+    '<div style="margin:10px 20px 0">' + (S.sList.length ? S.sList.map(function (c, i) {
+      var ag = stOf(c, '정보동의'), ba = stOf(c, '보장분석');
+      var next = !ag ? '<button class="btn" style="flex:1;min-height:38px;font-size:13px;border-color:#1F4E96;color:#1F4E96" data-sreq="' + i + '|정보동의">✍ 정보동의 요청 ▶</button>' : (ag === 'done' && !ba ? '<button class="btn" style="flex:1;min-height:38px;font-size:13px" data-sreq="' + i + '|보장분석">📊 보장분석 요청 ▶</button>' : '');
+      return '<div class="card" style="margin:0 0 8px;padding:10px 12px"><div class="row"><span><b style="font-size:15.5px">' + esc(c.name) + '</b> <span class="mute" style="font-size:12px">' + esc([c.co, c.n ? '유지 ' + c.n + '건' : ''].filter(Boolean).join(' · ')) + '</span></span>' + rrnChip(c) + '</div>' +
+        '<div style="font-size:12.5px;font-weight:800;margin-top:5px">' + mk(ag, '✍ 동의') + ' → ' + mk(ba, '📊 분석') + '</div>' +
+        '<div style="display:flex;gap:6px;margin-top:8px"><button class="btn pri" style="flex:1;min-height:38px;font-size:13px" data-sopen="' + esc(c.id) + '">열기</button>' + next + '<button class="btn" style="min-height:38px;font-size:13px;border-color:#E0A800;color:#7A5A00;background:#FFFBEA" data-smgr="' + i + '">🙋</button></div></div>';
+    }).join('') : '<div class="empty">맞는 고객이 없어요</div>') + '</div>';
+}
+function salesReq() {
+  var l = salesNeedCusts(), h = S.data.home || {};
+  if (!l) return '<div class="loading" style="padding:30px">고객 불러오는 중…</div>';
+  var mi = l.filter(function (c) { return c.grp === '이관 고객' && c.st === '1 미터치' && c.phone4; });
+  var ab = l.filter(function (c) { return c.st === '3 부재 재통화'; });
+  var np = l.filter(function (c) { return (c.grp === '이관 고객' || c.grp === '기계약자' || c.grp === '본인 고객') && !c.phone4; });
+  var nr = l.filter(function (c) { return (c.grp === '이관 고객' || c.grp === '기계약자' || c.grp === '본인 고객') && !c.rrn; });
+  var ap = (h.calls || []).filter(function (c) { return (c.status === 'AP확보' || c.visit) && c.visit && c.visit.date < S.data.today; });
+  S.reqPools = { '대신 전화|미터치': mi, '대신 전화|부재': ab, '연락처 찾기|': np, '주민번호 확인|': nr, 'AP 결과 정리|': ap };
+  var card = function (key, icon, title, n, sub) {
+    return '<div class="card" style="margin:0 0 8px;padding:12px;display:flex;align-items:center;gap:10px' + (n ? '' : ';opacity:.5') + '"><span style="font-size:22px">' + icon + '</span><div style="flex:1;min-width:0"><b style="font-size:15px">' + title + ' <span style="color:#B4540A">' + n + '명</span></b><div class="mute" style="font-size:12px">' + sub + '</div></div>' + (n ? '<button class="btn" style="min-height:40px;font-size:13px;border-color:#E0A800;color:#7A5A00;background:#FFFBEA" data-spool="' + esc(key) + '">맡기기 ▶</button>' : '') + '</div>';
+  };
+  var mine = ((S.srList && S.srList.mine) || []).filter(function (r) { return BANG_T.some(function (b) { return b[0] === r.type; }); });
+  return '<div class="note" style="margin:8px 20px 0;background:#FFFBEA;border-radius:10px;padding:9px 12px;color:#7A5A00;font-weight:700">🙋 방은미 매니저님께 맡길 일 · 고르면 매니저님 목록에 바로 올라가요</div>' +
+    '<div style="margin:10px 20px 0">' + card('대신 전화|미터치', '📞', '미터치 이관 고객 대신 전화', mi.length, '번호 있는 미터치 고객') + card('대신 전화|부재', '🔁', '부재 고객 대신 전화', ab.length, '부재로 다시 걸어야 하는 고객') +
+    card('연락처 찾기|', '📵', '연락처 찾기', np.length, '번호가 없는 고객 · 원수사 조회') + card('주민번호 확인|', '🆔', '주민번호 뒷자리 찾기', nr.length, '고객등록·배서 전에 필요') + card('AP 결과 정리|', '📝', 'AP 결과 미입력 정리', ap.length, '지난 방문 결과 확인') + '</div>' +
+    '<div class="sec"><h2>맡긴 일 현황</h2><span class="mute" style="font-size:12px">' + mine.filter(function (r) { return r.st !== '완료'; }).length + '건 진행 중</span></div>' +
+    '<div style="margin:0 20px">' + (mine.length ? mine.slice(0, 20).map(supTrackCard).join('') : '<div class="empty">아직 맡긴 일이 없어요</div>') + '</div>';
+}
+function mgrSendMany(type, list, done) {
+  var i = 0, ok = 0, bad = [];
+  var next = function () {
+    if (i >= list.length) { toast('🙋 ' + ok + '명 ' + type + ' 맡겼어요' + (bad.length ? ' · 안 된 분 ' + bad.length + '명' : '')); call('apiSupList', KEY, S.as).then(function (l) { S.srList = l; if (done) done(); else renderBehind(); }); return; }
+    var c = list[i++]; toast('맡기는 중… ' + i + ' / ' + list.length);
+    var body = { to: 'bang', type: type, where: '', due: S.data.today, text: '영업 탭 🙋 업무 요청' + (S.mgrMemo ? ' · ' + S.mgrMemo : '') };
+    if (c.card) body.card = c.card; else body.custId = c.id;
+    call('apiSupReq', KEY, S.as, body, []).then(function () { ok++; next(); }).catch(function () { bad.push(c.name); next(); });
+  };
+  next();
+}
+function mgrSheet(c) {
+  var mo = mgrOpen(c);
+  openSheet('<span class="chip" style="background:#FFF6E0;color:#8A5A00">🙋 방은미 매니저님께</span><h4 style="margin-top:6px">' + esc(c.name) + ' 고객님 ' + rrnChip(c) + '</h4>' +
+    (mo ? '<div class="note">지금 「' + esc(mo.type) + '」 ' + esc(mo.st) + '이에요</div>' : '') +
+    '<div style="display:grid;gap:8px;margin-top:10px">' + BANG_T.map(function (b) { return '<button class="btn" data-mgt="' + esc(b[0]) + '" style="min-height:50px;text-align:left;padding:0 14px;border-color:#E0A800;background:#FFFBEA;color:#7A5A00"><b>' + b[1] + ' ' + esc(b[0]) + '</b> <span style="font-size:12px;font-weight:600;opacity:.8">' + esc(b[2]) + '</span></button>'; }).join('') + '</div>' +
+    '<button class="btn" id="mgClose" style="width:100%;margin-top:10px;border-style:dashed;color:var(--mute)">닫기</button>');
+  document.getElementById('mgClose').onclick = closeSheet;
+  document.querySelectorAll('[data-mgt]').forEach(function (b) { b.onclick = function () { closeSheet(); mgrSendMany(b.dataset.mgt, [c]); }; });
+}
+function mgrPoolSheet(key, list) {
+  var type = key.split('|')[0], sel = {}; list.slice(0, 30).forEach(function (c, i) { sel[i] = true; });
+  var draw = function () {
+    var n = Object.keys(sel).filter(function (k) { return sel[k]; }).length;
+    openSheet('<span class="chip" style="background:#FFF6E0;color:#8A5A00">🙋 방은미 매니저님께</span><h4 style="margin-top:6px">' + esc(type) + ' · ' + list.length + '명</h4><div class="sub">한 번에 30명까지 · 체크를 빼면 제외돼요</div>' +
+      '<div style="max-height:46vh;overflow:auto;margin-top:8px">' + list.slice(0, 60).map(function (c, i) { return '<label style="display:flex;gap:8px;align-items:center;padding:8px 2px;border-bottom:1px solid var(--line2)"><input type="checkbox" data-mpi="' + i + '"' + (sel[i] ? ' checked' : '') + '><b>' + esc(c.name) + '</b><span class="mute" style="font-size:12px">' + esc([c.co, c.month, c.visit ? c.visit.date : ''].filter(Boolean).join(' · ')) + '</span></label>'; }).join('') + '</div>' +
+      '<input class="fld" id="mpMemo" placeholder="메모 (선택) 예: 오전에 부탁드려요" style="margin-top:8px">' +
+      '<button class="btn pri" id="mpGo" style="width:100%;margin-top:8px;min-height:46px"' + (n ? '' : ' disabled') + '>🙋 ' + n + '명 맡기기</button><button class="btn" id="mpX" style="width:100%;margin-top:8px;border-style:dashed;color:var(--mute)">닫기</button>');
+    document.querySelectorAll('[data-mpi]').forEach(function (x) { x.onchange = function () { var i = Number(x.dataset.mpi); if (x.checked && Object.keys(sel).filter(function (k) { return sel[k]; }).length >= 30) { x.checked = false; toast('한 번에 30명까지예요'); return; } sel[i] = x.checked; draw(); }; });
+    document.getElementById('mpX').onclick = closeSheet;
+    document.getElementById('mpGo').onclick = function () { S.mgrMemo = document.getElementById('mpMemo').value.trim(); var l = list.filter(function (c, i) { return sel[i]; }); closeSheet(); mgrSendMany(type, l); };
+  };
+  draw();
+}
+var homeHtml95 = homeHtml;
+homeHtml = function () {
+  if (!salesOn()) return homeHtml95();
+  var cur = S.sTab || 'today';
+  if (cur === 'today') return salesSeg() + homeHtml95();
+  var head = '<div class="top"><div><small>' + esc(S.data.who || S.data.me.name) + '님 영업</small><h1>' + { ta: '📞 TA', ap: '📅 AP', ct: '💳 기계약자', req: '🙋 업무 요청' }[cur] + '</h1></div></div>';
+  return salesSeg() + (mirror() ? mirrorBar() : '') + head + (cur === 'ta' ? salesTa() : cur === 'ap' ? salesAp() : cur === 'ct' ? salesCt() : salesReq()) + '<div style="height:30px"></div>';
+};
+var bind95 = bind;
+bind = function () {
+  bind95.apply(this, arguments);
+  if (!salesOn()) return;
+  document.querySelectorAll('[data-stab]').forEach(function (b) { b.onclick = function () { S.sTab = b.dataset.stab; renderBehind(); window.scrollTo(0, 0); }; });
+  var q = document.getElementById('taQ'); if (q) q.oninput = function () { S.taQ = q.value; renderBehind(); };
+  document.querySelectorAll('[data-tag]').forEach(function (b) { b.onclick = function () { S.taG = b.dataset.tag; S.taSt = ''; renderBehind(); }; });
+  document.querySelectorAll('[data-tst]').forEach(function (b) { b.onclick = function () { S.taSt = b.dataset.tst; renderBehind(); }; });
+  document.querySelectorAll('[data-ctf]').forEach(function (b) { b.onclick = function () { S.ctF = b.dataset.ctf; renderBehind(); }; });
+  document.querySelectorAll('[data-sopen]').forEach(function (b) { b.onclick = function () { var id = b.dataset.sopen; if (findCall(id)) callSheet(id); else custSheet(id); }; });
+  document.querySelectorAll('[data-smgr]').forEach(function (b) { b.onclick = function () { mgrSheet(S.sList[Number(b.dataset.smgr)]); }; });
+  document.querySelectorAll('[data-sbulk]').forEach(function (b) { b.onclick = function () { mgrPoolSheet(b.dataset.sbulk + '|', S.taFull || S.sList); }; });
+  document.querySelectorAll('[data-spool]').forEach(function (b) { b.onclick = function () { mgrPoolSheet(b.dataset.spool, S.reqPools[b.dataset.spool] || []); }; });
+  document.querySelectorAll('[data-sreq]').forEach(function (b) { b.onclick = function () {
+    var p = b.dataset.sreq.split('|'), c = S.sList[Number(p[0])], t = p[1]; b.disabled = true;
+    call('apiSupReq', KEY, S.as, { to: 'yun', type: t, where: '전체 조회', due: S.data.today, agree: t === '보장분석', text: '영업 탭 기계약자', custId: c.id }, []).then(function (l) { S.srList = l; toast('✓ ' + c.name + ' ' + t + ' 요청 → 윤혜정 실장님'); renderBehind(); }).catch(function (m) { b.disabled = false; toast(m); });
+  }; });
+  document.querySelectorAll('[data-sapr]').forEach(function (b) { b.onclick = function () {
+    var p = b.dataset.sapr.split('|'), c = S.apList[Number(p[0])], r = p[1];
+    if (r === '재방문') { S.apBackFn = null; apSheet(c, '', '재방문'); return; }
+    document.querySelectorAll('[data-sapr^="' + p[0] + '|"]').forEach(function (x) { x.disabled = true; });
+    call('apiLogTA', KEY, S.as, c.id, r, '').then(function (home) { S.data.home = home; renderBehind(); toast(c.name + ' · ' + r + ' 기록했어요'); if (r === 'PT완료') setTimeout(function () { actAsk(c, 'PT'); }, 300); }).catch(function (m) { toast(m); renderBehind(); });
+  }; });
+  document.querySelectorAll('[data-sapo]').forEach(function (b) { b.onclick = function () { callSheet(S.apList[Number(b.dataset.sapo)].id); }; });
+  document.querySelectorAll('[data-sapc]').forEach(function (b) { b.onclick = function () { var c = S.apList[Number(b.dataset.sapc)]; actSheet({ cid: c.id, name: c.name, kind: 'AP' }); }; });
+  document.querySelectorAll('#app [data-srcancel]').forEach(function (b) { b.onclick = function () { srCancel(b.dataset.srcancel); }; });
+  document.querySelectorAll('#app [data-srack]').forEach(function (b) { b.onclick = function () { b.disabled = true; call('apiSupAck', KEY, b.dataset.srack).then(function () { return call('apiSupList', KEY, S.as); }).then(function (l) { S.srList = l; renderBehind(); }); }; });
+  document.querySelectorAll('#app [data-srrep]').forEach(function (b) { b.onclick = function () { supReplySheet(b.dataset.srrep); }; });
+};
+/* TA 목록 전체(최대 30)를 일괄 맡기기에 넘김 */
+var salesTa95 = salesTa;
+salesTa = function () { var h = salesTa95(); try { var l = S.myCusts || [], g = S.taG || '이관 고객', st = S.taSt || ''; S.taFull = l.filter(function (c) { return (g === '기계약자' ? (c.grp === '기계약자' || c.grp === '본인 고객') : c.grp === g) && (!st || c.st === st); }); } catch (e) { } return h; };
+/* 매니저님 요청 종류 이름표 */
+var srLabel95 = srLabel;
+srLabel = function (t) { var b = BANG_T.filter(function (x) { return x[0] === t; })[0]; return b ? b[1] + ' ' + t : srLabel95(t); };
 </script>
 </body>
 </html>
