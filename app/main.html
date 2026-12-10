@@ -4368,6 +4368,123 @@ function tkGuide() {
     if (b && S.tab === 'talk') { S.tkFocusNext = true; setTimeout(tkGuide, 60); }
   }, true);
 })();
+
+/* ---------- v88: 톡톡 일괄 요청 — 업무 여러 개 · 고객 여러 명 · 가족 같이 ---------- */
+function tkTypesLabel(t) { t = t || S.tkTypes || []; return t.map(function (x) { return x === '보장분석' ? '📊 보장분석' : '✍ 정보동의'; }).join(' + '); }
+function tkSyncIntent() { var t = S.tkTypes || []; S.tkIntent = t.indexOf('보장분석') >= 0 ? '보장분석' : t[0] || ''; if (t.length > 1) S.tkNAgree = false; }
+tkActBtns = function () {
+  var on = S.tkTypes || [];
+  return [['보장분석', '📊 보장분석', '#0F6B55'], ['정보동의', '✍ 정보동의', '#1F4E96'], ['신규', '➕ 신규', '#6B7A76']].map(function (x) {
+    var sel = x[0] === '신규' ? S.tkMode === 'new' : on.indexOf(x[0]) >= 0;
+    return '<button data-tkact="' + x[0] + '" style="border:1.5px solid ' + x[2] + ';background:' + (sel ? x[2] : '#fff') + ';color:' + (sel ? '#fff' : x[2]) + ';border-radius:12px;padding:9px 4px;font-weight:800;font-size:13.5px;white-space:nowrap">' + (sel && x[0] !== '신규' ? '✓ ' : '') + x[1] + '</button>';
+  }).join('');
+};
+tkActBind = function () {
+  document.querySelectorAll('[data-tkact]').forEach(function (b) {
+    b.onclick = function () {
+      var t = b.dataset.tkact, l = (S.tkTypes || []).slice();
+      if (t === '신규') { if (!l.length) l = ['보장분석']; S.tkTypes = l; tkSyncIntent(); S.tkMode = S.tkMode === 'new' ? '' : 'new'; render(); return; }
+      var i = l.indexOf(t); if (i >= 0) l.splice(i, 1); else l.push(t);
+      S.tkTypes = l; tkSyncIntent();
+      if (S.tkCust) { S.tkSel = [S.tkCust]; S.tkCust = null; S.tkMode = 'old'; tkFamLoad(S.tkSel[0]); }
+      if (!l.length) { S.tkMode = ''; S.tkSel = []; }
+      render();
+    };
+  });
+};
+var tkChoiceHtml0 = tkChoiceHtml;
+tkChoiceHtml = function () { return tkChoiceHtml0().replace(/(📊 보장분석|✍ 정보동의) · 어떤 고객인가요\?/, tkTypesLabel() + ' · 어떤 고객인가요?'); };
+var tkNewHtml0 = tkNewHtml;
+tkNewHtml = function () {
+  var h = tkNewHtml0(), t = S.tkTypes || [];
+  if (t.length > 1) h = h.replace(/🆕 신규 고객 · [^<]*</, '🆕 신규 고객 · ' + tkTypesLabel() + '<').replace(/<label[^>]*><input type="checkbox" id="tkNAg"[^>]*> 정보동의 이미 받았어요<\/label>/, '<div class="note" style="margin-top:6px">정보동의 먼저 요청하고, 끝나면 보장분석이 자동으로 이어져요</div>');
+  return h;
+};
+function tkKey(c) { return c.card || c.id || c.name; }
+function tkFamLoad(c) {
+  var k = tkKey(c); S.tkFam = S.tkFam || {}; if (S.tkFam[k]) return;
+  S.tkFam[k] = 'loading';
+  call('apiSupFamily', KEY, S.as, c.id || '', c.name).then(function (l) { S.tkFam[k] = l || []; if (S.tab === 'talk') tkPickRedraw(); }).catch(function () { S.tkFam[k] = []; });
+}
+function tkMultiHtml() {
+  var sel = S.tkSel || [], q = S.tkQ || '', fs = S.tkFamSel || {}, n = 0;
+  var rows = sel.map(function (c, i) {
+    var k = tkKey(c), fam = (S.tkFam || {})[k]; n++;
+    var fh = fam === 'loading' ? '<span class="mute" style="font-size:12px">👪 가족 찾는 중…</span>' : (fam && fam.length ? fam.map(function (f, j) { var on = (fs[k] || {})[j]; if (on) n++; return '<button data-tkfam="' + i + '|' + j + '" style="border:1.5px solid ' + (on ? 'var(--g)' : '#C9D6D1') + ';background:' + (on ? 'var(--g)' : '#fff') + ';color:' + (on ? '#fff' : '#3A4A46') + ';border-radius:99px;padding:4px 10px;font-size:12.5px;font-weight:700;margin:4px 4px 0 0">' + (on ? '✓ ' : '+ ') + esc(f.name) + ' <span style="opacity:.75">' + esc(f.rel || '가족') + '</span></button>'; }).join('') : '<span class="mute" style="font-size:12px">등록된 가족 없음</span>');
+    return '<div style="border-top:1px solid #D5E5DE;padding:7px 0"><div class="row"><span><b>' + esc(c.name) + '</b>' + grpTag(c.grp) + ' <span class="mute" style="font-size:12px">' + esc([c.birth, c.co].filter(Boolean).join(' · ')) + '</span></span><button data-tkdel="' + i + '" style="border:0;background:none;color:var(--mute);font-size:16px">✕</button></div><div>👪 ' + fh + '</div></div>';
+  }).join('');
+  var hits = '';
+  if (q && S.myCusts) {
+    var qd = digits(q), ks = sel.map(tkKey), l = S.myCusts.filter(function (x) { return ks.indexOf(tkKey(x)) < 0 && (x.name.indexOf(q) >= 0 || (qd.length >= 4 && x.phone4 === qd.slice(-4))); }).slice(0, 6);
+    S.tkHits = l;
+    hits = l.length ? '<div style="border:1px solid var(--line2);border-radius:12px;background:#fff;margin-top:6px;max-height:180px;overflow:auto">' + l.map(function (x, i) { return '<button data-tkadd="' + i + '" style="display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line2);background:#fff;padding:8px 12px">＋ <b>' + esc(x.name) + '</b>' + grpTag(x.grp) + ' <span class="mute" style="font-size:12px">' + esc([x.birth, x.phone4 ? '…' + x.phone4 : '', x.co].filter(Boolean).join(' · ')) + '</span></button>'; }).join('') + '</div>' : '<div class="mute" style="font-size:12px;margin-top:6px">찾는 고객이 없어요 · 신규면 ➕ 신규</div>';
+  }
+  var t = S.tkTypes || [], onlyBa = t.length === 1 && t[0] === '보장분석';
+  return '<div style="border:2px solid var(--g);border-radius:12px;padding:10px;margin-bottom:6px;background:#F0F8F5;max-height:56vh;overflow:auto">' +
+    '<div class="row"><b style="font-size:14px">📂 ' + tkTypesLabel() + ' · 고객 ' + sel.length + '명</b><button data-tkmode="x" style="border:0;background:none;font-size:18px;color:var(--mute)">✕</button></div>' +
+    rows + '<input id="tkQ" type="search" placeholder="' + (sel.length ? '＋ 고객 더 고르기 · 이름' : '고객 이름 · 여러 명 고를 수 있어요') + '" value="' + esc(q) + '" style="width:100%;min-height:40px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;margin-top:8px">' + hits +
+    (onlyBa ? '<label style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13.5px;font-weight:700"><input type="checkbox" id="tkMAg"' + (S.tkMAgree !== false ? ' checked' : '') + '> 정보동의 이미 받았어요</label>' : '') +
+    (t.length > 1 ? '<div class="note" style="margin-top:6px">정보동의 먼저 요청하고, 끝나면 보장분석이 자동으로 이어져요</div>' : '') +
+    '<button class="btn pri" id="tkMSend" style="width:100%;margin-top:8px;min-height:44px"' + (n ? '' : ' disabled') + '>📨 ' + n + '명 · ' + tkTypesLabel() + ' 요청</button></div>';
+}
+function tkMultiBind() {
+  var q = document.getElementById('tkQ');
+  if (q) {
+    if (!S.myCusts && !S.myCustsLoading) { S.myCustsLoading = 1; call('apiMyCusts', KEY, S.as).then(function (l) { S.myCusts = l; S.myCustsLoading = 0; if (S.tkQ) tkPickRedraw(); }).catch(function () { S.myCustsLoading = 0; }); }
+    q.oninput = function () { S.tkQ = q.value.trim(); tkPickRedraw(true); };
+  }
+  document.querySelectorAll('[data-tkadd]').forEach(function (b) { b.onclick = function () { var c = S.tkHits[Number(b.dataset.tkadd)]; (S.tkSel = S.tkSel || []).push(c); S.tkQ = ''; tkFamLoad(c); tkPickRedraw(); var q2 = document.getElementById('tkQ'); if (q2) q2.focus(); }; });
+  document.querySelectorAll('[data-tkdel]').forEach(function (b) { b.onclick = function () { S.tkSel.splice(Number(b.dataset.tkdel), 1); tkPickRedraw(); }; });
+  document.querySelectorAll('[data-tkfam]').forEach(function (b) { b.onclick = function () { var p = b.dataset.tkfam.split('|'), k = tkKey(S.tkSel[Number(p[0])]); S.tkFamSel = S.tkFamSel || {}; var m = S.tkFamSel[k] = S.tkFamSel[k] || {}; m[p[1]] = !m[p[1]]; tkPickRedraw(); }; });
+  var ag = document.getElementById('tkMAg'); if (ag) ag.onchange = function () { S.tkMAgree = ag.checked; };
+  var sd = document.getElementById('tkMSend'); if (sd) sd.onclick = tkMultiSend;
+}
+function tkMultiSend() {
+  var sd = document.getElementById('tkMSend'), t = S.tkTypes || [], sel = S.tkSel || [], fs = S.tkFamSel || {}, jobs = [];
+  sel.forEach(function (c) {
+    var k = tkKey(c); jobs.push(c.card ? { card: c.card, name: c.name } : { custId: c.id, name: c.name });
+    var fam = (S.tkFam || {})[k]; if (fam && fam.forEach) fam.forEach(function (f, j) { if (!(fs[k] || {})[j]) return; jobs.push(f.card ? { card: f.card, name: f.name } : { newCust: { name: f.name, memo: '가족 · ' + c.name + '님 ' + (f.rel || '') }, name: f.name }); });
+  });
+  if (!jobs.length) return;
+  var both = t.length > 1, onlyBa = t.length === 1 && t[0] === '보장분석';
+  var type = both ? '정보동의' : onlyBa && S.tkMAgree === false ? '정보동의' : t[0];
+  var tl = S.tkTo || (S.tk && S.tk.sups) || null, to = isPartner() ? 'bang' : (tl && tl.length === 1 ? (tl[0] === '윤혜정' ? 'yun' : 'bang') : 'any');
+  var ok = 0, bad = [], i = 0;
+  sd.disabled = true;
+  var next = function () {
+    if (i >= jobs.length) {
+      S.tkTypes = []; S.tkIntent = ''; S.tkMode = ''; S.tkSel = []; S.tkFamSel = {}; S.tkQ = '';
+      toast('✓ ' + ok + '명 ' + (type === '정보동의' && t.indexOf('보장분석') >= 0 ? '정보동의 → 보장분석' : type) + ' 요청 보냈어요' + (bad.length ? ' · 안 된 분: ' + bad.join(', ') : ''));
+      render(); loadTalk(); return;
+    }
+    var j = jobs[i++]; sd.textContent = '보내는 중… ' + i + ' / ' + jobs.length;
+    var body = { to: to, type: type, where: '전체 조회', due: S.data.today, agree: type === '보장분석', text: '톡톡 일괄 요청' + (type === '정보동의' && t.indexOf('보장분석') >= 0 ? ' · 정보동의 끝나면 보장분석까지' : '') };
+    if (j.custId) body.custId = j.custId; if (j.card) body.card = j.card; if (j.newCust) body.newCust = j.newCust;
+    call('apiSupReq', KEY, S.as, body, []).then(function (l) { S.srList = l; ok++; next(); }).catch(function (m) { bad.push(j.name + '(' + String(m.message || m).slice(0, 20) + ')'); next(); });
+  };
+  next();
+}
+var tkPickHtml0 = tkPickHtml, tkPickBind0 = tkPickBind;
+tkPickHtml = function () {
+  if ((S.tkTypes || []).length && !S.tkIntent) { S.tkTypes = []; S.tkSel = []; S.tkFamSel = {}; }
+  if (talkOwner() && (S.tkTypes || []).length && S.tkMode === 'old') return tkMultiHtml();
+  return tkPickHtml0();
+};
+tkPickBind = function () {
+  if (talkOwner() && (S.tkTypes || []).length && S.tkMode === 'old') { tkMultiBind(); tkActBind(); tkNewBind(); return; }
+  tkPickBind0();
+};
+/* 「이관·기계약자」를 고르면 여러 명 고르기 화면, ✕는 모두 비우기 */
+document.addEventListener('click', function (e) {
+  var b = e.target && e.target.closest && e.target.closest('[data-tkmode]');
+  if (!b) return;
+  if (b.dataset.tkmode === 'x') { S.tkTypes = []; S.tkSel = []; S.tkFamSel = {}; }
+}, true);
+/* 신규 칸 보내기: 업무 두 개면 정보동의 → 보장분석 자동 */
+document.addEventListener('click', function (e) {
+  var b = e.target && e.target.closest && e.target.closest('#tkNSend');
+  if (b && (S.tkTypes || []).length > 1) S.tkNAgree = false;
+}, true);
 </script>
 </body>
 </html>
