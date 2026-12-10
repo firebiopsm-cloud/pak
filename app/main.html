@@ -6741,6 +6741,23 @@ ipLoad = function (force) {
 };
 var ipRowsF130 = ipRowsF;
 ipRowsF = function () { if (S.ip) S.ip.who = ipWho(); return ipRowsF130(); };
+/* ---------- v131 「지점원 실제 화면으로 보기」에 박세민(영업인 화면) 추가 · 지점원과 똑같이 ---------- */
+var mirror131 = mirror;
+mirror = function () { var d = S.data; return mirror131() || !!(S.selfTfa && d && d.me.role === '지점장' && d.who === d.me.name); };
+var viewAsCard131 = viewAsCard;
+viewAsCard = function () {
+  var h = viewAsCard131(); if (!h) return h;
+  var me = S.data.me.name, b = '<button data-viewself="1" style="border-color:#0F6B55;color:#0F6B55;font-weight:800">' + esc(me) + ' · 영업인 화면</button>';
+  var mk = '<div class="chips" style="flex-wrap:wrap;margin-top:8px;padding:0">', i = h.indexOf(mk);
+  return i < 0 ? h : h.slice(0, i + mk.length) + b + h.slice(i + mk.length);
+};
+document.addEventListener('click', function (e) {
+  var b = e.target && e.target.closest && e.target.closest('[data-viewself]');
+  if (b) { e.preventDefault(); e.stopPropagation(); S.selfTfa = 1; S.asRole = ''; S.asSupName = ''; S.cmView = false; S.as = S.data.me.name; S.tab = 'main'; S.srList = null; S.myCusts = null; S.showAll = false; S.ip = null; document.getElementById('app').innerHTML = '<div class="loading">' + esc(S.data.me.name) + '님 영업인 화면 불러오는 중…</div>'; load(); return; }
+  var m = e.target && e.target.closest && e.target.closest('#mirBack'); if (m) { S.selfTfa = 0; S.ip = null; }
+}, true);
+var siHtml131 = siHtml;
+siHtml = function () { if (!mirror()) return siHtml131(); var me = S.data.me, r = me.role; me.role = 'TFA'; try { return siHtml131(); } finally { me.role = r; } };
 </script>
 </body>
 </html>
