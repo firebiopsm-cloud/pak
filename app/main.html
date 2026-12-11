@@ -7187,6 +7187,47 @@ staffHtml = function () {
 };
 var bind139 = bind;
 bind = function () { bind139.apply(this, arguments); try { insPastePut(); } catch (e) { } };
+/* ---------- v140 사무실 인터넷(IP)으로 PC 접속하면 출근 기록 · 지점장: 사무실 주소 등록 ---------- */
+function myIp(cb) {
+  if (S.myIp) { cb(S.myIp); return; }
+  try {
+    fetch('https://api.ipify.org?format=json', { cache: 'no-store' }).then(function (r) { return r.json(); })
+      .then(function (j) { S.myIp = String(j.ip || ''); cb(S.myIp); }).catch(function () { cb(''); });
+  } catch (e) { cb(''); }
+}
+(function () {
+  var t = setInterval(function () {
+    if (!window.S || !S.data) return; clearInterval(t);
+    if (!IS_PC || mirror() || S.asRole) return;
+    myIp(function (ip) { if (!ip) return; call('apiPing', KEY, 'pc', ip).then(function (r) { if (r && r.office) S.officeHere = 1; }).catch(function () { }); });
+  }, 2000);
+})();
+function officeIpSheet() {
+  openSheet('<h4>🏢 사무실 PC 출근</h4><div class="loading" style="padding:20px">불러오는 중…</div>');
+  myIp(function (ip) {
+    call('apiOfficeIp', KEY, '', false).then(function (r) {
+      var l = r.list || [], here = ip && l.indexOf(ip) >= 0;
+      openSheet('<h4>🏢 사무실 PC 출근</h4><div class="sub">사무실 인터넷으로 PC에서 앱을 열면, 그날 출근 기록이 없을 때 「사무실 PC」로 출근이 기록돼요. 휴대폰 위치 출근 인증은 그대로 써요.</div>' +
+        '<div class="card" style="margin:12px 0 0;font-size:13.5px;line-height:1.7"><b>지금 이 PC 인터넷 주소</b><br>' + (ip ? esc(ip) + (here ? ' <span class="chip c-teal">사무실로 등록됨</span>' : ' <span class="chip">등록 안 됨</span>') : '<span style="color:#C0392B">주소를 못 받았어요</span>') + '</div>' +
+        '<div class="lbl">등록된 사무실 주소 ' + l.length + '개</div>' +
+        (l.length ? l.map(function (x) { return '<div class="row" style="padding:6px 0;border-top:1px solid var(--line2)"><span class="mono">' + esc(x) + '</span><button class="btn" data-oipdel="' + esc(x) + '" style="min-height:32px;font-size:12px;color:#C0392B">빼기</button></div>'; }).join('') : '<div class="note">아직 없어요. 사무실 PC에서 아래 버튼을 눌러 주세요.</div>') +
+        (ip && !here ? '<button class="btn pri" id="oipAdd" style="width:100%;margin-top:12px">이 주소를 사무실로 등록</button>' : '') +
+        '<div class="note" style="margin-top:10px;font-size:12px">사무실 인터넷 주소가 바뀌면(공유기 교체 등) 다시 등록해 주세요. 같은 건물 다른 회사도 같은 주소일 수 있어서, 사무실 안에 있다는 정도로만 봐요.</div>' +
+        '<button class="btn" id="oipX" style="width:100%;margin-top:10px;border-style:dashed;color:var(--mute)">닫기</button>');
+      document.getElementById('oipX').onclick = closeSheet;
+      var a = document.getElementById('oipAdd'); if (a) a.onclick = function () { a.disabled = true; call('apiOfficeIp', KEY, ip, false).then(function () { toast('사무실 주소로 등록했어요'); call('apiPing', KEY, 'pc', ip).catch(function () { }); officeIpSheet(); }).catch(function (m) { a.disabled = false; toast(m); }); };
+      document.querySelectorAll('[data-oipdel]').forEach(function (b) { b.onclick = function () { call('apiOfficeIp', KEY, b.dataset.oipdel, true).then(function () { toast('뺐어요'); officeIpSheet(); }).catch(toast); }; });
+    }).catch(function (m) { toast(m); closeSheet(); });
+  });
+}
+/* 지점장 홈 「지점원 앱 최근 사용」 칸 아래에 등록 버튼 */
+var useCardHtml140 = useCardHtml;
+useCardHtml = function () {
+  var h = useCardHtml140(); if (!h) return h;
+  return h.replace(/<\/div>$/, '<button class="btn" id="oipBtn" style="width:100%;margin-top:8px;min-height:38px;font-size:13px;border-color:#1F4E96;color:#1F4E96">🏢 사무실 PC 출근 설정 (사무실 인터넷 주소 등록)</button></div>');
+};
+var bind140 = bind;
+bind = function () { bind140.apply(this, arguments); var b = document.getElementById('oipBtn'); if (b) b.onclick = officeIpSheet; };
 </script>
 </body>
 </html>
