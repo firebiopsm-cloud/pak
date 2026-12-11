@@ -5425,7 +5425,8 @@ function rq2Sheet(c) {
   call('apiSupCos', KEY, S.as, c.id).then(function (l) { if (S.rq2 !== R) return; R.cos = (l || []).filter(function (x) { return x.live; }).map(function (x) { return x.co; }); draw(); }).catch(function () { if (S.rq2 === R) { R.cos = []; draw(); } });
   var draw = function () {
     var ba = !!R.t['보장분석'], ag = !!R.t['정보동의'], yun = R.to === 'yun';
-    var noRrn = yun && ba && !c.rrn && digits(R.rrn).length !== 13;
+    var hasCt = Number(c.n) > 0 && c.grp !== '가망고객' && c.grp !== '전자명함';   // 이관 계약이 있으면 뒷자리 없이도 그 보험사는 동의·분석 가능
+    var noRrn = yun && ba && !c.rrn && digits(R.rrn).length !== 13 && !hasCt;
     var tb = function (on, label, data, dis) { return '<button ' + data + (dis ? ' disabled' : '') + ' style="flex:1;min-height:46px;border-radius:12px;border:2px solid ' + (on ? '#1F4E96' : '#C9D6D1') + ';background:' + (on ? '#1F4E96' : '#fff') + ';color:' + (on ? '#fff' : '#3A4A46') + ';font-weight:900;font-size:14.5px' + (dis ? ';opacity:.4' : '') + '">' + label + '</button>'; };
     var busy = [has('보장분석') ? '보장분석' : '', has('정보동의') ? '정보동의' : ''].filter(Boolean);
     var html = '<span class="chip" style="background:#EAF1FB;color:#1F4E96">📨 업무 요청</span><h4 style="margin-top:6px">' + esc(c.name) + ' 고객님 ' + rrnChip(c) + '</h4>' +
@@ -5435,6 +5436,7 @@ function rq2Sheet(c) {
       (!cmSupOk() ? '<div class="note" style="margin-top:4px">방은미 매니저님은 지원 대상만 요청할 수 있어요</div>' : '') +
       '<div class="lbl">② 무엇을 (둘 다 고를 수 있어요)</div><div style="display:flex;gap:8px">' + tb(ba, '📊 보장분석', 'data-rqt="보장분석"', has('보장분석')) + tb(ag, '✍ 정보동의', 'data-rqt="정보동의"', has('정보동의')) + '</div>' +
       (ba ? '<label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13.5px;font-weight:700"><input type="checkbox" id="rqAgree"' + (R.agree ? ' checked' : '') + '> 고객 동의를 받았어요 <span class="mute" style="font-weight:500">(안 받았으면 정보동의부터)</span></label>' : '') +
+      (yun && ba && !c.rrn && hasCt && digits(R.rrn).length !== 13 ? '<div class="note" style="margin-top:8px;background:#EAF1FB;color:#1F4E96;line-height:1.5">🆔 주민번호 뒷자리 없이 보내도 돼요 · <b>이관된 보험사(아래 ③)</b>는 실장님이 원수사에서 바로 동의·분석해요<br><span style="font-size:12px">다른 보험사까지 전체 보장분석이 필요하면 13자리를 넣어 주세요</span><input class="fld" id="rqRrn" inputmode="numeric" placeholder="주민번호 13자리 (선택)" value="' + esc(R.rrn) + '" style="margin-top:6px;background:#fff"></div>' : '') +
       (noRrn ? '<div style="margin-top:10px;border:2px solid #E25555;background:#FDECEC;border-radius:12px;padding:11px 12px;color:#9B1C1C;font-size:13.5px;line-height:1.6"><b>🆔 주민번호 뒷자리가 없는 고객은 보장분석이 안 돼요</b><br>아래 중 하나를 해 주세요<br>· 고객에게 확인해서 13자리를 넣기<br>· ' + (cmSupOk() ? '방은미 매니저님께 「주민번호 확인」 맡기기 → 채워지면 다시 요청' : '정보동의만 먼저 요청하기') +
         '<input class="fld" id="rqRrn" inputmode="numeric" placeholder="주민번호 13자리 (- 없이)" value="' + esc(R.rrn) + '" style="margin-top:8px;background:#fff">' +
         (cmSupOk() ? '<button class="btn" id="rqRrnMgr" style="width:100%;margin-top:6px;border-color:#E0A800;color:#7A5A00;background:#FFFBEA">🙋 방은미 매니저님께 주민번호 확인 맡기기</button>' : '') + '</div>' : '') +
@@ -6025,7 +6027,7 @@ function tkDetHtml(id) {
   var h = '<b>👤 고객 정보</b>' + row('이름', esc(c.name), cp(c.name)) +
     (q.rrn ? row('주민번호', '<span data-tdrrn="' + esc(id) + '">' + esc(D.rrn || '불러오는 중…') + '</span>', D.rrn ? cp(D.rrn.replace('-', '')) : '') : row('생년월일', esc(c.birth || '-'), cp(c.birth))) +
     row('연락처', esc(c.phone || '-'), cp(c.phone)) + row('주소', esc(c.addr || '-'), cp(c.addr)) +
-    row('보험사', esc(q.where || '전체 조회'));
+    row('보험사', esc(q.where || (D.cos && D.cos.length ? D.cos.join(', ') + ' (이관 계약 보험사)' : '전체 조회')));
   h += '<hr style="border:0;border-top:1px solid #D5E0F2;margin:6px 0"><b>🔑 ' + esc(by) + ' 원수사 로그인</b>' + (accs.length ? accs.map(function (a, i) {
     var pw = (D.pw || {})[a.co];
     return '<div style="border-top:1px dashed #D5E0F2;padding:4px 0"><div style="display:flex;align-items:center;gap:6px"><b style="font-size:13px">' + esc(a.co) + (a.name === '기본' ? ' <span class="mute" style="font-size:11px">지점 공용</span>' : '') + '</b>' + (a.site ? ' <a href="' + esc(a.site) + '" target="_blank" rel="noopener" style="font-size:11.5px;color:#0F6B55;font-weight:800">🌐 사이트</a>' : '') + '</div>' +
