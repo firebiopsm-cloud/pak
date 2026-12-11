@@ -1120,7 +1120,7 @@ function apSheet(c, memo0, kind, pre) {
       }).join('') + '</div>' : '') +
       '<div class="sub">담당 ' + esc(who) + ' ' + ttl(who) + ' 캘린더에 등록돼요 · 보유 계약도 일정에 같이 들어가요</div>' +
       (c.prod ? '<div class="card" style="margin:10px 0 0;background:var(--bg);font-size:13px"><b>보유 계약</b> · ' + esc(c.co) + '<br>' + esc(c.prod) + (c.prem ? ' · 월 ' + won(c.prem) : '') + '</div>' : '') +
-      '<div class="lbl">날짜</div><div class="picks">' + apDays().map(function (x) { return '<button data-qd="' + x[0] + '"' + (a.date === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="lbl">날짜</div><div class="picks">' + apDays().map(function (x) { return '<button data-qd="' + x[0] + '"' + (a.date === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + apCalChip(a.date) + '</div>' +
       '<div class="lbl">시간</div><div class="picks">' + ['10:00', '11:00', '14:00', '16:00', '19:00'].map(function (x) { return '<button data-qt="' + x + '"' + (a.time === x ? ' class="on"' : '') + '>' + x + '</button>'; }).join('') + '</div>' +
       '<details style="margin-top:8px"' + (S.apMore ? ' open' : '') + ' id="apMoreBox"><summary class="mute" style="font-size:13px">다른 날짜·장소·요청사항·메모</summary>' +
       '<div class="g2" style="margin-top:8px"><input class="fld" id="apDate" type="date" value="' + esc(a.date) + '"><input class="fld" id="apTime" type="time" step="600" value="' + esc(a.time) + '"></div>' +
@@ -1137,6 +1137,7 @@ function apSheet(c, memo0, kind, pre) {
     });
     document.querySelectorAll('[data-kind]').forEach(function (b) { b.onclick = function () { keep(); a.kind = b.dataset.kind; draw(); }; });
     document.querySelectorAll('[data-qd]').forEach(function (b) { b.onclick = function () { keep(); a.date = b.dataset.qd; draw(); }; });
+    var cal = document.getElementById('apCal'); if (cal) cal.onchange = function () { if (!cal.value) return; keep(); a.date = cal.value; draw(); };
     document.querySelectorAll('[data-qt]').forEach(function (b) { b.onclick = function () { keep(); a.time = b.dataset.qt; draw(); }; });
     var mb = document.getElementById('apMoreBox'); if (mb) mb.ontoggle = function () { S.apMore = mb.open; };
     document.getElementById('apBack').onclick = function () { if (S.apBackFn) S.apBackFn(); else callSheet(c.id); };
@@ -7401,6 +7402,15 @@ function apDays() {
   }
   return out;
 }
+/* 달력에서 날짜 고르기 칩: 투명 date 입력을 칩 위에 덮어 누르면 바로 달력이 열림 */
+function apCalChip(cur) {
+  var inQuick = apDays().some(function (x) { return x[0] === cur; });
+  var lab = '📅 달력에서 고르기';
+  if (cur && !inQuick) { var d = new Date(cur + 'T00:00:00'); lab = '📅 ' + (d.getMonth() + 1) + '/' + d.getDate() + ' (' + ['일', '월', '화', '수', '목', '금', '토'][d.getDay()] + ')'; }
+  return '<label style="position:relative;display:inline-flex"><span class="calchip' + (cur && !inQuick ? ' on' : '') + '">' + lab + '</span>' +
+    '<input id="apCal" type="date" min="' + S.data.today + '" value="' + esc(cur || '') + '" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px"></label>';
+}
+(function () { var st = document.createElement('style'); st.textContent = '.calchip{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1.5px dashed var(--g);border-radius:999px;background:#fff;font-size:14px;font-weight:700;color:var(--g)}.calchip.on{background:var(--g);color:#fff;border-style:solid}'; document.head.appendChild(st); })();
 </script>
 </body>
 </html>
