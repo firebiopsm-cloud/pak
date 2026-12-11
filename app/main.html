@@ -7335,6 +7335,30 @@ railDraw = function () {
   if (ri.querySelector('.dot') && !a.querySelector('.dot')) { var d = document.createElement('b'); d.className = 'dot'; a.appendChild(d); }
   a.title = '세일즈플러스 (사무실 PC에서만 열려요) · 아이디·비밀번호 보기';
 };
+/* ---------- v143 원수사 「사이트 열기」를 진짜 링크로 (팝업 차단에 안 걸리게) · 엣지면 크롬 안내 ---------- */
+var IS_EDGE = /Edg\//.test(navigator.userAgent);
+var railOpen143 = railOpen;
+railOpen = function (x) {
+  if (x && !x.site) { var d = ACC_SITES_C.filter(function (s) { return s[0] === x.co; })[0]; if (d) x.site = d[1]; }
+  railOpen143(x);
+  var b = document.getElementById('rmSite'); if (!b || !x.site) return;
+  var a = document.createElement('a');
+  a.id = 'rmSite'; a.href = x.site; a.target = 'insSite'; a.rel = 'noopener';
+  a.style.cssText = b.style.cssText + ';display:block;text-align:center;text-decoration:none';
+  a.innerHTML = b.innerHTML;
+  b.parentNode.replaceChild(a, b);
+  if (IS_EDGE) { var n = document.createElement('div'); n.style.cssText = 'font-size:12px;color:#C0392B;font-weight:700;margin:-2px 0 6px'; n.textContent = '⚠️ 지금 엣지(Edge)예요 · 사이트가 안 열리면 크롬으로 앱을 열어 주세요'; a.parentNode.insertBefore(n, a.nextSibling); }
+};
+/* PC 엣지로 열면 맨 위에 한 번 안내 */
+(function () {
+  var t = setInterval(function () {
+    if (!window.S || !S.data) return; clearInterval(t);
+    if (!IS_PC || !IS_EDGE) return;
+    try { if (localStorage.getItem('edgeNote_' + KEY)) return; } catch (e) { }
+    toast('엣지(Edge) 대신 크롬으로 열어 주세요 · 원수사 사이트 열기·복사가 더 잘 돼요');
+    try { localStorage.setItem('edgeNote_' + KEY, '1'); } catch (e) { }
+  }, 1500);
+})();
 </script>
 </body>
 </html>
