@@ -1822,7 +1822,7 @@ function personSheet(p) {
 }
 
 /* 거절 콜 인증: 녹음 올리기 → AI 피드백 → 본인 확인 = 인증 */
-var RJ_ST = { '녹음 없음': ['c-gray', '녹음 올리기'], '분석 중': ['c-blue', '분석 중'], '분석 대기': ['c-blue', '분석 대기'], '피드백 도착': ['c-or', '피드백 확인'], '인증 완료': ['c-teal', '인증 완료 ✓'], '녹음 확인 필요': ['c-red', '다시 올리기'] };
+var RJ_ST = { '녹음 없음': ['c-gray', '캡처·녹음으로 인증하기'], '분석 중': ['c-blue', '분석 중'], '분석 대기': ['c-blue', '분석 대기'], '피드백 도착': ['c-or', '피드백 확인'], '인증 완료': ['c-teal', '인증 완료 ✓'], '녹음 확인 필요': ['c-red', '다시 올리기'], '캡처 확인 필요': ['c-red', '다시 올리기'] };
 function rejCertSheet(focus) {
   openSheet('<h4>거절 콜 인증</h4><div class="loading" style="padding:30px">불러오는 중…</div>');
   call('apiRejCalls', KEY, S.as).then(function (r) { drawRejCert(r, focus); }).catch(function (m) { toast(m); closeSheet(); });
@@ -1832,12 +1832,12 @@ function drawRejCert(r, focus) {
   if (r.boss) { openSheet('<h4>거절 콜 인증</h4><div class="note">지점장님은 녹음 없이 거절 콜이 바로 집계돼요.</div><button class="btn" style="width:100%;margin-top:12px" id="rcClose">닫기</button>'); document.getElementById('rcClose').onclick = closeSheet; return; }
   var ok = r.list.filter(function (x) { return x.status === '인증 완료'; }).length, self = S.data.me.name === S.data.who;
   var html = '<h4>거절 콜 인증 <span style="color:var(--g)">' + ok + ' / 5</span></h4>' +
-    '<div class="sub">통화 녹음을 올리면 AI가 분석해 피드백을 드려요 · <b>피드백을 읽고 \'확인했어요\'를 눌러야</b> 거절 콜 1회로 인증돼요 · 인증 5회면 서포트 매니저 지원 대상</div>' +
+    '<div class="sub">거절 고객을 눌러 <b>통화기록 캡처</b>(바로 인증) 또는 <b>통화 녹음</b>(AI 피드백 읽고 \'확인했어요\' → 인증)을 올려요 · 인증 5회면 서포트 매니저 지원 대상</div>' +
     (r.hasKey ? '' : '<div class="note" style="background:var(--warnbg);color:var(--warn)">AI 분석 연결 준비 중이에요 · 녹음은 지금 올려 두면 연결되는 대로 자동 분석돼요</div>');
-  if (!r.list.length) html += '<div class="empty">이번 달 기록한 거절 콜이 아직 없어요</div><div class="note" style="font-size:13px;line-height:1.6"><b>올리는 순서</b><br>① 고객에게 전화 → <b>결과 입력</b>에서 <b>\'거절\'</b> 누르기<br>② 이 화면에 그 고객이 생기면 눌러서 <b>녹음 파일 올리기</b><br><span class="mute">휴대폰·PC 어디서든 올릴 수 있어요</span></div>';
+  if (!r.list.length) html += '<div class="empty">이번 달 기록한 거절 콜이 아직 없어요</div><div class="note" style="font-size:13px;line-height:1.6"><b>올리는 순서</b><br>① 고객에게 전화 → <b>결과 입력</b>에서 <b>\'거절\'</b> 누르기<br>② 이 화면에 그 고객이 생기면 눌러서 <b>통화기록 캡처</b> 또는 <b>녹음</b> 올리기<br><span class="mute">휴대폰·PC 어디서든 올릴 수 있어요</span></div>';
   html += '<div class="list" style="margin-top:8px">' + r.list.map(function (x, i) {
     var st = RJ_ST[x.status] || ['c-gray', x.status];
-    var act = x.status === '피드백 도착' || x.status === '인증 완료' ? 'data-rjfb="' + i + '"' : (x.status === '녹음 없음' || x.status === '녹음 확인 필요') ? 'data-rjup="' + i + '"' : '';
+    var act = x.status === '피드백 도착' || x.status === '인증 완료' ? 'data-rjfb="' + i + '"' : (x.status === '녹음 없음' || x.status === '녹음 확인 필요' || x.status === '캡처 확인 필요') ? 'data-rjup="' + i + '"' : '';
     return '<button class="item" ' + act + (x.custId === focus ? ' style="outline:2px solid var(--g)"' : '') + '><span class="t"><span class="l1"><span class="chip ' + st[0] + '">' + esc(x.status) + '</span><span class="nm">' + esc(x.name) + '</span>' + (x.score ? '<span class="chip c-blue">' + x.score + '점</span>' : '') + '</span>' +
       '<span class="l2">' + esc(x.date) + ' 거절 · ' + (act ? '<b style="color:var(--g)">' + st[1] + ' ›</b>' : st[1] + ' (잠시 후 다시 열어 주세요)') + '</span></span>' + (act ? CHEV : '') + '</button>';
   }).join('') + '</div>' +
@@ -1850,7 +1850,7 @@ function drawRejCert(r, focus) {
   document.querySelectorAll('[data-rjup]').forEach(function (b) {
     b.onclick = function () {
       if (!self) { toast('녹음은 ' + S.data.who + ' 님 본인 앱에서 올려 주세요'); return; }
-      cur = r.list[Number(b.dataset.rjup)]; fi.value = ''; fi.click();
+      cur = r.list[Number(b.dataset.rjup)]; rjPick(cur, r, fi, function (c) { cur = c; });
     };
   });
   fi.onchange = function () {
@@ -7420,6 +7420,43 @@ function rjHowTo() {
   var lines = ios ? [i, g] : and ? [g, i] : [p, g, i];
   return '<div class="note" style="font-size:12px;line-height:1.6">' + lines.join('<br>') + '</div>';
 }
+/* 거절 콜: 고객 누르면 '통화기록 캡처(바로 인증)' / '녹음(AI 피드백)' 고르기 */
+function rjPick(cur, r, fi, setCur) {
+  var sh = document.querySelector('#layer .sheet'); if (!sh) return;
+  var old = document.getElementById('rjPickBox'); if (old) old.remove();
+  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  var box = document.createElement('div'); box.id = 'rjPickBox';
+  box.style.cssText = 'position:sticky;bottom:0;margin-top:12px;background:#fff;border:2px solid var(--g);border-radius:16px;padding:14px;box-shadow:0 -6px 20px rgba(0,0,0,.12)';
+  box.innerHTML = '<div style="font-weight:800;font-size:15px">' + esc(cur.name) + ' 고객님 · ' + esc(cur.date.slice(5).replace('-', '/')) + ' 거절 콜 인증</div>' +
+    '<button class="btn pri" id="rjShotBtn" style="width:100%;margin-top:10px;min-height:52px;flex-direction:column;line-height:1.3"><b>📸 통화기록 캡처 올리기</b><span style="font-size:12px;font-weight:600;opacity:.9">올리면 바로 인증 · 번호·날짜·통화시간 자동 확인</span></button>' +
+    '<div class="note" style="font-size:12px;margin-top:6px;line-height:1.5">' + (ios ? '전화 앱 › 최근 통화 › 고객 옆 ⓘ 누른 화면을 캡처하면 통화 시간까지 보여서 가장 정확해요' : '전화 앱 › 최근 기록 › 고객 눌러 통화 상세(날짜·통화 시간 보이는 화면)를 캡처해 주세요') + ' · 30초 이상 연결된 통화만 인정</div>' +
+    '<button class="btn" id="rjAudBtn" style="width:100%;margin-top:8px;min-height:48px;flex-direction:column;line-height:1.3"><b>🎙 통화 녹음 올리기</b><span style="font-size:12px;font-weight:600" class="mute">AI가 듣고 잘한 점·고칠 점 코칭 → 확인하면 인증</span></button>' +
+    '<button class="btn" id="rjPickX" style="width:100%;margin-top:8px;min-height:40px">취소</button>' +
+    '<input type="file" id="rjShotIn" accept="image/*" style="display:none">';
+  sh.appendChild(box); box.scrollIntoView({ block: 'end', behavior: 'smooth' });
+  document.getElementById('rjPickX').onclick = function () { box.remove(); };
+  document.getElementById('rjAudBtn').onclick = function () { setCur(cur); box.remove(); fi.value = ''; fi.click(); };
+  var si = document.getElementById('rjShotIn');
+  document.getElementById('rjShotBtn').onclick = function () { si.value = ''; si.click(); };
+  si.onchange = function () {
+    var f = si.files[0]; if (!f) return;
+    openSheet('<h4>' + esc(cur.name) + ' 고객님 통화기록 확인 중</h4><div class="loading" style="padding:30px">📸 캡처에서 번호·날짜·통화 시간을 확인하고 있어요<br>10초 정도 걸려요</div>');
+    fileB64(f, function (b64) {
+      var mt = f.size > 600000 ? 'image/jpeg' : (f.type || 'image/jpeg');
+      call('apiRejShot', KEY, S.as, cur.custId, cur.date, f.name || 'shot.jpg', mt, b64).then(function (r2) {
+        drawRejCert(r2, cur.custId);
+        if (r2.shot && r2.shot.ok) toast('✓ ' + cur.name + ' 고객님 거절 콜 인증 완료'); else toast((r2.shot && r2.shot.why) || '캡처를 확인해 주세요');
+      }).catch(function (m) { toast(m); drawRejCert(r, cur.custId); });
+    });
+  };
+}
+/* TA 결과·AP 저장 후 TA 목록(내 고객) 다시 불러오기: 미터치로 남아 보이던 문제 */
+var call145 = call;
+call = function (fn) {
+  var p = call145.apply(this, arguments);
+  if (/^api(ApBook|LogTA|LogContact|Visit|CustLog)$/.test(fn)) p.then(function () { S.myCusts = null; }, function () { });
+  return p;
+};
 </script>
 </body>
 </html>
