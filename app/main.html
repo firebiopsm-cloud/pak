@@ -7359,6 +7359,38 @@ railOpen = function (x) {
     try { localStorage.setItem('edgeNote_' + KEY, '1'); } catch (e) { }
   }, 1500);
 })();
+/* ---------- v144 지점장·실장: 「📑 코드표 구글시트에서 한 번에 가져오기」 (탭 이름 = 지점원) ---------- */
+function accImportSheet() {
+  openSheet('<h4>📑 코드표 시트에서 가져오기</h4><div class="sub">지점원 이름으로 된 탭마다 A+사번(세일즈플러스)과 보험사 제휴사코드·비번을 읽어 로그인 정보에 넣어요. 이미 있는 값은 새 값으로 바뀌고, 비어 있는 칸은 그대로 둬요. 주민번호는 앞 6자리(생년월일)만 써요.</div>' +
+    '<input class="fld" id="aisU" placeholder="https://docs.google.com/spreadsheets/d/…" style="margin-top:12px">' +
+    '<button class="btn pri" id="aisGo" style="width:100%;margin-top:10px">가져오기</button><button class="btn" id="aisX" style="width:100%;margin-top:8px">닫기</button>');
+  document.getElementById('aisX').onclick = closeSheet;
+  document.getElementById('aisGo').onclick = function () {
+    var u = document.getElementById('aisU').value.trim(), b = this; if (!u) { toast('시트 링크를 붙여 넣어 주세요'); return; }
+    b.disabled = true; b.textContent = '가져오는 중… (1~2분 걸려요)';
+    call('apiAccImportSheet', KEY, u).then(function (r) {
+      S.accL = r.list || S.accL; try { railDraw(); } catch (e) { }
+      openSheet('<h4>✅ 가져왔어요</h4><div class="sub">새로 ' + r.add + '곳 · 바뀜 ' + r.upd + '곳</div><div class="list" style="margin-top:10px">' +
+        (r.report || []).map(function (x) { return '<div class="item"><span class="t"><span class="l1"><span class="nm">' + esc(x.who) + '</span></span><span class="l2">' + x.n + '곳</span></span></div>'; }).join('') +
+        '</div><button class="btn" id="aisX2" style="width:100%;margin-top:10px">닫기</button>');
+      document.getElementById('aisX2').onclick = closeSheet;
+    }).catch(function (m) { b.disabled = false; b.textContent = '다시 가져오기'; toast(m); });
+  };
+}
+var openSheet144 = openSheet;
+openSheet = function (h) {
+  var r = openSheet144.apply(this, arguments);
+  try {
+    if (typeof h === 'string' && h.indexOf('id="abT"') >= 0 && railViewer() && !document.getElementById('aisOpen')) {
+      var t = document.getElementById('abT'), b = document.createElement('button');
+      b.id = 'aisOpen'; b.className = 'btn'; b.style.cssText = 'width:100%;margin:10px 0 0;border-color:#6B3FA0;color:#6B3FA0;font-weight:800';
+      b.textContent = '📑 코드표 구글시트에서 한 번에 가져오기 (지점원 전체)';
+      b.onclick = accImportSheet;
+      t.parentNode.insertBefore(b, t);
+    }
+  } catch (e) { }
+  return r;
+};
 </script>
 </body>
 </html>
