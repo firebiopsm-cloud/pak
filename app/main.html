@@ -1351,7 +1351,7 @@ function custDraw(c) {
     (c.addr ? navBtns(c.addr, c.name + ' 고객') : '') +
     '<div class="g2" style="margin-top:12px">' + (c.phone ? '<a class="btn pri" href="tel:' + digits(c.phone) + '" target="_top">전화</a><a class="btn soft" href="' + smsUrl(c.phone, '') + '" target="_top">문자</a>' : '<div class="btn" style="grid-column:1/3;color:var(--mute)">연락처 없음</div>') + '</div>' +
     '<div class="g2" style="margin-top:8px"><button class="btn" id="cuAp">AP 일정</button><button class="btn" id="cuVisit">방문 기록</button><button class="btn" id="cuCt">🚗 다이렉트</button><button class="btn" id="cuMemo">메모</button></div>' +
-    '<div class="g2" style="margin-top:8px"><button class="btn" id="cuEdit">✎ 정보 고치기</button><button class="btn" id="cuSup">🧾 서포트 요청</button></div>';
+    '<div class="g2" style="margin-top:8px"><button class="btn" id="cuEdit">✎ 정보 고치기</button><button class="btn" id="cuSup">🧾 서포트 요청</button></div>' + (c.kind === '계약고객' ? cardRowHtml(c) : '');
   if (c.kind === '가망고객') {
     html += '<div class="lbl">진행 단계</div><div class="picks">' + STAGES.map(function (s) { return '<button data-stage="' + s + '"' + (s === c.stage ? ' class="on"' : '') + '>' + s + '</button>'; }).join('') + '</div>';
     if (c.next || c.due) html += '<div class="note">다음 할 일: ' + esc([c.next, c.due].filter(Boolean).join(' · ')) + '</div>';
@@ -1388,6 +1388,7 @@ function custDraw(c) {
   document.getElementById('cuCt').onclick = function () { dirInfo(c.id, function () { custDraw(c); }); };
   document.getElementById('cuEdit').onclick = function () { custEditSheet(c.id, function () { custSheet(c.id); }); };
   document.getElementById('cuSup').onclick = function () { supReqSheet({ id: c.id, name: c.name, birth: c.birth }); };
+  var cs0 = document.getElementById('cuCard'); if (cs0) cs0.onclick = function () { cardSend(c, cs0); };
   document.getElementById('cuVisit').onclick = function () { visitSheet({ id: c.id, name: c.name, addr: c.addr }, function () { custDraw(c); }); };
   document.getElementById('cuAp').onclick = function () {
     var l0 = live[0] || {};
@@ -2861,13 +2862,13 @@ function supTabHtml() {
     if (!cs) html += '<div class="loading" style="padding:20px">DB 불러오는 중…</div>';
     else {
       var cat = function (c) { return c.grp === '이관 고객' ? '이관' : (c.grp === '기계약자' || c.grp === '본인 고객') ? '기계약' : (c.grp === '가망고객' && c.src === '소개') ? '소개' : '신규'; };
-      var gf = S.mcG || '', inG = function (c, k) { return !k || cat(c) === k; };
-      html += '<div class="chips" style="margin-top:6px;flex-wrap:wrap">' + [['', '전체'], ['이관', '이관고객'], ['기계약', '기계약자'], ['소개', '소개고객'], ['신규', '신규고객']].map(function (x) { var n = cs.filter(function (c) { return inG(c, x[0]); }).length; if (x[0] && !n) return ''; return '<button data-mcg="' + x[0] + '"' + (gf === x[0] ? ' class="on"' : '') + '>' + x[1] + ' ' + n + '</button>'; }).join('') + '</div>';
+      var gf = S.mcG || '', inG = function (c, k) { return !k || (k === '명함' ? !!c.cs && !c.cs.ok && (cat(c) === '기계약' || cat(c) === '이관') : cat(c) === k); };
+      html += '<div class="chips" style="margin-top:6px;flex-wrap:wrap">' + [['', '전체'], ['이관', '이관고객'], ['기계약', '기계약자'], ['소개', '소개고객'], ['신규', '신규고객'], ['명함', '📇 명함 미인증']].map(function (x) { var n = cs.filter(function (c) { return inG(c, x[0]); }).length; if (x[0] && !n) return ''; return '<button data-mcg="' + x[0] + '"' + (gf === x[0] ? ' class="on"' : '') + '>' + x[1] + ' ' + n + '</button>'; }).join('') + '</div>';
       var fl = cs.filter(function (c) { return inG(c, gf) && (!q0 || c.name.indexOf(q0) >= 0 || (qd0.length >= 4 && c.phone4 === qd0.slice(-4))); });
       var lim = S.mcAll ? fl : fl.slice(0, 20);
       html += fl.length ? '<div class="list">' + lim.map(function (c) {
         var hs = (L.mine || []).filter(function (x) { return c.id && x.custId === c.id; }), ct = cat(c);
-        return '<div class="item" style="display:flex;gap:10px;align-items:center;cursor:default"><div style="flex:1;min-width:0"><div><b>' + esc(c.name) + '</b> <span class="chip ' + { '이관': 'c-or', '기계약': 'c-blue', '소개': 'c-pur', '신규': 'c-teal' }[ct] + '">' + { '이관': '이관고객', '기계약': '기계약자', '소개': '소개고객', '신규': c.grp === '전자명함' ? '신규 · 전자명함' : '신규고객' }[ct] + (ct === '이관' && c.month ? ' · ' + esc(c.month) + ' 분배' : '') + '</span></div>' +
+        return '<div class="item" style="display:flex;gap:10px;align-items:center;cursor:default"><div style="flex:1;min-width:0"><div><b>' + esc(c.name) + '</b> <span class="chip ' + { '이관': 'c-or', '기계약': 'c-blue', '소개': 'c-pur', '신규': 'c-teal' }[ct] + '">' + { '이관': '이관고객', '기계약': '기계약자', '소개': '소개고객', '신규': c.grp === '전자명함' ? '신규 · 전자명함' : '신규고객' }[ct] + (ct === '이관' && c.month ? ' · ' + esc(c.month) + ' 분배' : '') + '</span>' + cardChip(c) + '</div>' +
           '<div class="mute" style="font-size:12px;margin-top:2px">' + esc([c.birth, c.phone4 ? '…' + c.phone4 : '', c.co, c.n ? '유지 ' + c.n + '건' : ''].filter(Boolean).join(' · ')) + '</div>' +
           (hs.length ? '<button class="linkish" style="border:0;background:none;padding:0;margin-top:4px;font-size:12px;color:var(--g);text-decoration:underline" data-mchist="' + esc(c.id) + '|' + esc(c.name) + '">📜 등록 히스토리 ' + hs.length + '건 · 최근 ' + esc(srLabel(hs[0].type)) + ' ' + esc(hs[0].st) + '</button>' : (c.id ? '<button class="linkish" style="border:0;background:none;padding:0;margin-top:4px;font-size:12px;color:var(--mute)" data-mchist="' + esc(c.id) + '|' + esc(c.name) + '">📜 등록 히스토리</button>' : '')) + '</div>' +
           '<div style="display:grid;gap:6px;flex-shrink:0;width:118px"><button class="btn pri" style="min-height:34px;font-size:12.5px;padding:0 8px" data-mcreq="' + esc(c.card || c.id) + '|보장분석">보장분석 요청</button><button class="btn" style="min-height:34px;font-size:12.5px;padding:0 8px" data-mcreq="' + esc(c.card || c.id) + '|고객등록">고객등록 요청</button></div></div>';
@@ -3349,6 +3350,7 @@ function bind() {
   document.querySelectorAll('[data-car]').forEach(function (b) {
     b.onclick = function () {
       var c = S.data.home.cars.filter(function (x) { return x.id === b.dataset.car; })[0];
+      if (c && c.card) { cardCarSheet(c); return; }
       var cu = findCall(c.id);
       if (cu) callSheet(c.id); else toast('만기 ' + c.end + ' · 고객 화면은 다음 단계에서 열려요');
     };
@@ -7394,6 +7396,39 @@ openSheet = function (h) {
   } catch (e) { }
   return r;
 };
+/* v147b: 기계약자에게 내 전자명함 보내기 · 인증 확인 (보내기는 지점원이 직접, 자동 발송 없음) */
+function cardStOf(c) { var m = (S.myCusts || []).filter(function (x) { return x.id === c.id; })[0]; return m && m.cs || null; }
+function cardChip(c) {
+  if (!c.cs || !(c.grp === '기계약자' || c.grp === '본인 고객' || c.grp === '이관 고객')) return '';
+  if (c.cs.ok) return ' <span class="chip" style="background:#E7F4EE;color:var(--g);font-size:11px">📇 인증 ✓</span>';
+  if (c.cs.sent) return ' <span class="chip" style="background:#FFF4DE;color:#9A6B00;font-size:11px">📇 보냄 ' + esc(c.cs.sent.slice(5).replace('-', '/')) + '</span>';
+  return ' <span class="chip" style="background:#F1F1EE;color:var(--mute);font-size:11px">📇 미발송</span>';
+}
+function cardRowHtml(c) {
+  var st = cardStOf(c), t = !st ? '' : st.ok ? '✓ 명함으로 계약자 인증을 마쳤어요 (' + esc(String(st.ok).slice(5).replace('-', '/')) + ')' : st.sent ? '명함 보냄 ' + esc(st.sent.slice(5).replace('-', '/')) + ' · 아직 인증 전이에요' : '아직 명함을 보내지 않았어요';
+  return '<div class="card" style="margin-top:10px;padding:10px 12px;display:flex;gap:10px;align-items:center"><div style="flex:1;min-width:0"><b style="font-size:13.5px">📇 내 전자명함</b>' +
+    (t ? '<div class="mute" style="font-size:12px;margin-top:2px">' + t + '</div>' : '') + '</div>' +
+    '<button class="btn ' + (st && st.ok ? '' : 'pri') + '" style="min-height:38px;font-size:13px;padding:0 12px;flex-shrink:0" id="cuCard">' + (st && st.ok ? '다시 보내기' : '명함 보내기') + '</button></div>';
+}
+function cardSend(c, b) {
+  b.disabled = true; var t0 = b.textContent; b.textContent = '준비 중…';
+  call('apiCardSend', KEY, S.as, c.id).then(function (r) {
+    b.disabled = false; b.textContent = t0;
+    if (!r.live) {
+      var boss = S.data.me.role === '지점장' && !mirror();
+      openSheet('<h4>📇 명함 보내기</h4><div class="sub">전자명함은 심의필 번호를 받은 뒤에 공개돼요. 공개되면 이 버튼으로 바로 보낼 수 있어요.</div>' +
+        (boss ? '<div class="note" style="margin-top:12px">심의필 번호를 넣고 명함을 배포한 <b>뒤에</b> 켜 주세요. 켜면 지점원 모두의 「명함 보내기」가 열려요.</div><button class="btn pri" style="width:100%;margin-top:12px" id="cardLiveOn">명함 보내기 열기</button>' : '') +
+        '<button class="btn" style="width:100%;margin-top:8px" onclick="closeSheet()">닫기</button>');
+      var on = document.getElementById('cardLiveOn');
+      if (on) on.onclick = function () { on.disabled = true; call('apiCardLive', KEY, true).then(function () { closeSheet(); toast('명함 보내기를 열었어요'); }).catch(function (m) { on.disabled = false; toast(m); }); };
+      return;
+    }
+    if (mirror()) { toast(S.data.who + '님 화면 미리보기라 보내기는 본인 휴대폰에서 해요'); return; }
+    S.myCusts = null;
+    location.href = smsUrl(r.phone, r.text);
+    toast('문자 앱에서 [보내기]를 눌러 주세요');
+  }).catch(function (m) { b.disabled = false; b.textContent = t0; toast(m); });
+}
 /* p145: AP 날짜 빠른 선택 — 일요일 포함, 내일부터 7일 */
 function apDays() {
   var out = [], d = new Date(S.data.today + 'T00:00:00'), wk = ['일', '월', '화', '수', '목', '금', '토'];
@@ -7459,6 +7494,16 @@ call = function (fn) {
   if (/^api(ApBook|LogTA|LogContact|Visit|CustLog)$/.test(fn)) p.then(function () { S.myCusts = null; }, function () { });
   return p;
 };
+/* 전자명함으로 등록된 차량 갱신 (D-40): 담당자가 직접 연락 */
+function cardCarSheet(c) {
+  var ph = digits(c.phone || ''), t = (c.who2 && c.who2 !== c.name ? c.who2 + ' 고객님 ' + (c.rel || '가족') + ' ' : '') + c.name + ' 고객님 자동차보험 만기가 ' + c.end.slice(5).replace('-', '/') + '이에요. 다이렉트 여러 곳 비교해서 안내드릴게요.';
+  openSheet('<span class="chip c-or">🚗 자동차 갱신 D-' + c.d + '</span><h4 style="margin-top:6px">' + esc(c.name) + ' 고객님</h4>' +
+    '<div class="sub">' + esc([c.who2 && c.who2 !== c.name ? c.who2 + '님 ' + (c.rel || '가족') : '계약자 본인', c.co, '만기 ' + c.end].filter(Boolean).join(' · ')) + ' · 전자명함으로 등록</div>' +
+    (ph.length >= 10 ? '<div class="g2" style="margin-top:12px"><a class="btn pri" href="tel:' + ph + '" style="display:flex;align-items:center;justify-content:center">📞 전화</a><a class="btn" target="_top" href="' + smsUrl(ph, t) + '" style="display:flex;align-items:center;justify-content:center">💬 문자 (미리 채움)</a></div>' : '<div class="note">등록 연락처가 없어요</div>') +
+    '<div class="note" style="margin-top:8px">문자는 자동으로 나가지 않아요 · 휴대폰 문자 앱에서 확인 후 보내 주세요</div>' +
+    '<button class="btn" id="ccX" style="width:100%;margin-top:10px">닫기</button>');
+  document.getElementById('ccX').onclick = closeSheet;
+}
 </script>
 </body>
 </html>
