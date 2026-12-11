@@ -7228,6 +7228,100 @@ useCardHtml = function () {
 };
 var bind140 = bind;
 bind = function () { bind140.apply(this, arguments); var b = document.getElementById('oipBtn'); if (b) b.onclick = officeIpSheet; };
+/* ---------- v141 로그인 메모 읽기 보강: 세일즈플러스 코드·비번 · 주민번호/생년월일 줄 → 생년월일 기본값(앞 6자리만) · 「롯데손해 : 코드」 한 줄 형식 · (구 ○○) 메모 빼기 ---------- */
+ACC_FREE.unshift([/세일즈\s*플러스|sales\s*plus/i, '세일즈플러스'], [/KDB/i, 'KDB생명']);
+if (!ACC_SITES_C.some(function (x) { return x[0] === '세일즈플러스'; })) ACC_SITES_C.unshift(['세일즈플러스', 'http://192.168.252.102:8881/ui/index.jsp', '#0F6B55']);
+accFree = function (text) {
+  var out = [], cur = null, gBirth = '', pre = true;
+  var skip = /지점장|매니저|총무|팩스|fax|전화|연락처|주소|이메일|메일|담당|생성자|편집 가능|저장$|오전|오후/i;
+  var LBL = /^(아이디|id|코드번호|코드|사번|사원번호|로그인|비번|비밀번호|pw|password|패스워드|암호|간편|간편번호|간편비번|핀|핀번호|pin|인증번호|간편인증|생년월일|생일|생년)/i;
+  var kind = function (t) { t = String(t || '').replace(/(은|는|이|가|:|：)+$/, ''); return ACC_K.id.test(t) ? 'id' : ACC_K.pw.test(t) ? 'pw' : ACC_K.pin.test(t) ? 'pin' : ACC_K.birth.test(t) ? 'birth' : ''; };
+  var put = function (k, v) { if (!cur || !v) return; v = String(v).trim(); if (k === 'birth') v = v.replace(/[^0-9]/g, '').slice(-6); if (k === 'pw') { if (cur.pw && cur.pw !== v) cur.conflict = 1; cur.pw = v; } else if (!cur[k]) cur[k] = v; };
+  var newCur = function (co) { var o = out.filter(function (x) { return x.co === co; })[0]; if (o) { cur = o; return; } cur = { co: co, id: '', pw: '', pin: '', birth: '' }; out.push(cur); };
+  String(text || '').split(/\r?\n/).forEach(function (raw) {
+    var l = raw.replace(/^[\s○●◎★☆■□▶▷•·\-*>]+/, '').replace(/^\d{1,2}\s*[).]\s*/, '').replace(/★/g, '').trim(); if (!l) return;
+    // 주민번호·생년월일 줄 → 생년월일 기본값 (앞 6자리만 쓰고 나머지는 버림)
+    var rr = l.match(/^(\d{6})\s*-?\s*[1-8]\d{6}$/); if (rr) { gBirth = gBirth || rr[1]; return; }
+    var bb = l.match(/^(생년월일|생일)\s*[:：]?\s*(\d{2,4}[.\-\/ ]?\d{2}[.\-\/ ]?\d{2})$/); if (bb) { gBirth = bb[2].replace(/[^0-9]/g, '').slice(-6); return; }
+    if (/^(손해|생명)\s*보험사?(\s|$)|^(손보|생보)(\s|$)/.test(l) && !/[:：]\s*\S/.test(l)) { cur = null; pre = false; return; }
+    l = l.replace(/\([^)]*[가-힣][^)]*\)/g, ' ').trim(); if (!l) return;
+    var hasLabel = /(코드|아이디|비번|비밀번호|pw|id)/i.test(l);
+    var f = accFreeCo(l);
+    if (f && cur && (!cur.id || !cur.pw) && !/\s/.test(l) && !/[가-힣]/.test(l)) f = null;
+    if (f) {
+      pre = false; newCur(f.co);
+      l = l.replace(f.m, ' ').replace(/\([^)]*[가-힣][^)]*\)/g, ' ').trim();
+      l = l.replace(/^\s*(손해보험|해보험|손해|화재|해상|손보|생명보험|생명|라이프|연금보험|보험)/, ' ').trim();
+      if (/^[^\d:：]{0,8}[:：]/.test(l)) l = l.replace(/^[^\d:：]{0,8}[:：]\s*/, '');
+      l = l.trim(); if (!l) return;
+    } else if (pre && hasLabel && !cur) {
+      newCur('세일즈플러스');   // 보험사 목록 앞의 「코드 · 비번」은 세일즈플러스
+    }
+    if (!cur) return;
+    l = l.replace(/\([^)]*[가-힣][^)]*\)/g, ' ').trim(); if (!l) return;
+    if (skip.test(l) && !hasLabel) return;
+    // 「아이디: x」 「코드80033953」 「비밀번호는 abc」
+    var tk = l.split(/\s*\/\s*|\s+/).filter(Boolean), vals = [];
+    for (var i = 0; i < tk.length; i++) {
+      var t = tk[i].replace(/[:：=]$/, ''), nx = tk[i + 1], k = kind(t);
+      if (k && nx != null && !kind(nx) && !/^(코드|아이디|비번|비밀번호)/.test(nx)) { if (nx === ':' || nx === '：') { nx = tk[i + 2]; i++; } put(k, nx); i++; continue; }
+      if (k) continue;
+      var g = tk[i].match(/^(코드번호|코드|아이디|비밀번호|비번|pw|id)[:：=]?(.+)$/i);
+      if (g && !/[가-힣]/.test(g[2])) { put(kind(g[1]), g[2]); continue; }
+      var kv = tk[i].match(/^([가-힣A-Za-z]+)[:：=](.+)$/);
+      if (kv && kind(kv[1])) { put(kind(kv[1]), kv[2]); continue; }
+      if (/[가-힣]/.test(tk[i]) && !/[A-Za-z0-9]/.test(tk[i])) continue;   // 한글만 있는 말은 값이 아님
+      vals.push(tk[i]);
+    }
+    vals.forEach(function (v) {
+      if (!cur.id) { cur.id = v; return; }
+      if (!cur.pw) { cur.pw = v; return; }
+      if (/^\d{4}$/.test(v) && !cur.pin) { cur.pin = v; return; }
+    });
+  });
+  return out.map(function (x) { return { co: x.co, id: x.id, pw: x.pw, pin: x.pin, birth: x.birth || gBirth, note: '', conflict: !!x.conflict, on: !!(x.id || x.pw) }; });
+};
+accParse = function (text) {
+  var a = [], b = [];
+  try { a = accParse135(text) || []; } catch (e) { }
+  try { b = accFree(text) || []; } catch (e) { }
+  var known = ACC_SITES_C.map(function (x) { return x[0]; }).concat(['푸루덴셜', '처브라이프', 'BNP파리바', '푸본현대생명']);
+  var good = function (l) { return l.filter(function (x) { return x.id && known.indexOf(x.co) >= 0; }).length; };
+  return good(b) >= good(a) ? b : a;
+};
+/* 이상 확인: 비밀번호 없음은 '코드만 저장'(알림만), 비밀번호가 두 번 나오면 확인 */
+accIssues = function (l) {
+  var known = ACC_SITES_C.map(function (x) { return x[0]; }).concat(['푸루덴셜', '처브라이프', 'BNP파리바', '푸본현대생명']);
+  var out = [];
+  l.forEach(function (x, i) {
+    var w = [];
+    if (!x.id) w.push('아이디(코드)가 없어요');
+    if (x.pw && x.pw.length < 4) w.push('비밀번호가 너무 짧아요');
+    if (x.id && x.pw && x.id === x.pw) w.push('아이디와 비밀번호가 같아요');
+    if (x.pw && /[가-힣]/.test(x.pw)) w.push('비밀번호에 한글이 섞였어요');
+    if (x.id && /[가-힣]/.test(x.id)) w.push('아이디에 한글이 섞였어요');
+    if (known.indexOf(x.co) < 0) w.push('처음 보는 보험사 이름이에요');
+    if (x.conflict) w.push('비밀번호가 두 개 나왔어요 (아래쪽 것을 넣었어요)');
+    if (w.length) out.push({ i: i, co: x.co, w: w });
+  });
+  return out;
+};
+/* 확인 화면: 코드만 있는 곳 · 생년월일 기본값 안내 */
+var openSheet141 = openSheet;
+openSheet = function (h) {
+  var r = openSheet141.apply(this, arguments);
+  try {
+    if (typeof h === 'string' && h.indexOf('id="abSave"') >= 0 && S.accB && S.accB.list) {
+      var l = S.accB.list, noPw = l.filter(function (x) { return x.id && !x.pw; }).map(function (x) { return x.co; }), bd = (l.filter(function (x) { return x.birth; })[0] || {}).birth;
+      var sh = document.querySelector('#layer .sheet'), sub = sh && sh.querySelector('.sub');
+      var n = document.createElement('div'); n.className = 'note'; n.style.cssText = 'margin-top:8px;font-size:12.5px;line-height:1.6';
+      n.innerHTML = (bd ? '🎂 생년월일 <b>' + esc(bd) + '</b>을 모든 보험사에 기본으로 넣어요 (주민번호는 앞 6자리만 쓰고 저장하지 않아요)<br>' : '') +
+        (noPw.length ? '🔑 비밀번호 없이 코드만 저장: ' + esc(noPw.join(', ')) + ' · 이미 저장된 비밀번호는 그대로 둬요' : '');
+      if (n.innerHTML && sub) sub.parentNode.insertBefore(n, sub.nextSibling);
+    }
+  } catch (e) { }
+  return r;
+};
 </script>
 </body>
 </html>
