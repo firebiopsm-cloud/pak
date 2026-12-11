@@ -7322,6 +7322,19 @@ openSheet = function (h) {
   } catch (e) { }
   return r;
 };
+/* ---------- v142 PC 오른쪽 「사내 · 세일즈플러스」를 누르면 다른 원수사처럼 아이디·비밀번호 창이 같이 뜨게 ---------- */
+var railDraw142 = railDraw;
+railDraw = function () {
+  railDraw142.apply(this, arguments);
+  var el = document.getElementById('rail'); if (!el || !S.railL) return;
+  var ri = Array.prototype.filter.call(el.querySelectorAll('.ri[data-ri]'), function (d) { var x = S.railL[Number(d.dataset.ri)]; return x && x.co === '세일즈플러스'; })[0];
+  var a = el.querySelector('[data-inl] a[title^="세일즈플러스"]');
+  if (!ri || !a) return;
+  ri.style.display = 'none';
+  a.onclick = function (e) { e.preventDefault(); ri.click(); };
+  if (ri.querySelector('.dot') && !a.querySelector('.dot')) { var d = document.createElement('b'); d.className = 'dot'; a.appendChild(d); }
+  a.title = '세일즈플러스 (사무실 PC에서만 열려요) · 아이디·비밀번호 보기';
+};
 </script>
 </body>
 </html>
