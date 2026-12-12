@@ -1030,7 +1030,7 @@ function bossHtml() {
   var t = { calls: 0, ap: 0, pt: 0, sub: 0, fill: 0, visit: 0 };
   b.rows.forEach(function (r) { for (var k in t) t[k] += r[p][k]; });
   var idle = b.rows.filter(function (r) { return !r[p].calls && !r[p].fill; });
-  var html = head + checkinBanner(true) + kpiCard() + attWeekCard() + bfBossCard() + viewAsCard() + supBossCard() + partnerCard() + transferCard() + eventCard() + fbBossCard() + instCard(true) + usageHtml() + chips +
+  var html = head + checkinBanner(true) + kpiCard() + attBtns() + bfBossCard() + viewAsCard() + supBossCard() + partnerCard() + transferCard() + eventCard() + fbBossCard() + instCard(true) + chips +
     '<div class="kpis"><div class="kpi main"><span>AP</span><b>' + t.ap + '</b></div><div class="kpi"><span>PT</span><b>' + t.pt + '</b></div><div class="kpi"><span>청약</span><b>' + t.sub + '</b></div></div>' +
     '<div class="card" style="font-size:13px"><div class="row"><span class="mute">' + pname + ' 통화 ' + t.calls + '건 · 방문 ' + (t.visit || 0) + '건 · 연락처 ' + t.fill + '건</span>' +
     (idle.length ? '<span class="warn">기록 없음 ' + idle.length + '명</span>' : '<span style="color:var(--g);font-weight:800">전원 활동</span>') + '</div></div>';
@@ -3639,7 +3639,7 @@ function mainHtml() {
   var who = d.who || me.name;
   var head = '<div class="top"><div><small>' + (dt.getMonth() + 1) + '월 ' + dt.getDate() + '일 ' + wk + '요일</small><h1>' + esc(who) + ' ' + (ttl(who) === 'TFA' ? '매니저' : ttl(who)) + '님</h1></div></div>';
   var html = head + (mirror() ? '' : viewSwitch()) + mirrorBar() + goalBanner() + (isPartner() ? '' : kpiCard()) + apNowCard() + checkinBanner() + coachHtml(h);
-  if (boss) html += attWeekCard() + bossMainCard();
+  if (boss) html += attBtns() + bossMainCard();
   if (h.calls) {
     var vis = (h.brief && h.brief.visits) || [], parts = ['📞 오늘 ' + (h.doneToday || 0) + '/12통'];
     if (vis.length) parts.push('📅 방문 ' + vis.length + ' (' + vis[0].time + ')');
@@ -7408,6 +7408,43 @@ openSheet = function (h) {
   } catch (e) { }
   return r;
 };
+/* v150: 지점장 홈 버튼 두 개 — 출근(자율형·성장형 지점원만) · 최근 앱 사용 */
+function attStaff() { var a = S.data && S.data.att; return a && a.list ? a.list.filter(function (x) { return x.type === '자율형' || x.type === '성장형'; }) : []; }
+function attBtns() {
+  if (!S.data || S.data.me.role !== '지점장' || mirror()) return '';
+  var l = attStaff(), u = S.data.usage || [];
+  var inNow = l.filter(function (x) { return x.today; }).length, used = u.filter(function (x) { return x.open; }).length;
+  setTimeout(function () { var a = document.getElementById('attB'), b = document.getElementById('useB'); if (a) a.onclick = attSheet; if (b) b.onclick = useSheet; }, 0);
+  return '<div class="g2" style="width:calc(100% - 40px);margin:10px 20px 0"><button class="btn" id="attB" style="min-height:58px;flex-direction:column;line-height:1.25"><b>🏢 출근</b><span class="mute" style="font-size:12px">오늘 ' + inNow + ' / ' + l.length + '명</span></button>' +
+    '<button class="btn" id="useB" style="min-height:58px;flex-direction:column;line-height:1.25"><b>📱 최근 앱 사용</b><span class="mute" style="font-size:12px">오늘 ' + used + ' / ' + u.length + '명</span></button></div>';
+}
+function attSheet() {
+  var a = S.data.att, l = attStaff(); if (!a) return;
+  var days = [], w = new Date(a.week + 'T00:00:00');
+  for (var i = 0; i < 5; i++) { var x = new Date(w.getTime() + i * 86400000); days.push(x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2)); }
+  var today = S.data.today, md = function (x) { return Number(x.slice(5, 7)) + '/' + Number(x.slice(8, 10)); };
+  var th = '<tr style="color:var(--mute);font-size:12px"><th style="text-align:left;padding:6px">지점원</th>' + ['월', '화', '수', '목', '금'].map(function (d, i) { return '<th style="padding:6px 2px' + (days[i] === today ? ';color:var(--g)' : '') + '">' + d + '</th>'; }).join('') + '<th>계</th></tr>';
+  var rows = ['자율형', '성장형'].map(function (t) {
+    var g = l.filter(function (x) { return x.type === t; }); if (!g.length) return '';
+    return '<tr><td colspan="7" style="padding:10px 6px 2px;font-size:12px;font-weight:800">' + t + '</td></tr>' + g.map(function (x) {
+      return '<tr style="border-top:1px solid var(--line2)"><td style="padding:8px 6px;font-weight:700;font-size:14px;white-space:nowrap">' + esc(x.name) + '</td>' + days.map(function (d) {
+        var v = (x.byDay || {})[d], fut = d > today;
+        return '<td style="text-align:center;font-size:15px;font-weight:800;color:' + (v ? 'var(--g)' : fut ? '#CCC' : 'var(--warn)') + '">' + (v ? '✓' : fut ? '·' : '✗') + '</td>';
+      }).join('') + '<td style="text-align:center;font-weight:800">' + (x.days || 0) + '</td></tr>';
+    }).join('');
+  }).join('');
+  openSheet('<h4>🏢 이번 주 출근 · ' + md(a.week) + ' ~ ' + md(a.fri) + '</h4><div class="sub">자율형·성장형 지점원만 보여요. 사무실 근처에서 앱을 쓰면 자동으로 인증돼요.</div>' +
+    '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;margin-top:8px">' + th + rows + '</table></div><button class="btn" style="width:100%;margin-top:14px" onclick="closeSheet()">닫기</button>');
+}
+function useSheet() {
+  var u = (S.data.usage || []).slice().sort(function (a, b) { return (b.open ? 1 : 0) - (a.open ? 1 : 0) || String(b.last || '').localeCompare(String(a.last || '')); });
+  var md = function (x) { return x ? Number(x.slice(5, 7)) + '/' + Number(x.slice(8, 10)) : '-'; };
+  openSheet('<h4>📱 최근 앱 사용</h4><div class="sub">오늘 ' + u.filter(function (x) { return x.open; }).length + ' / ' + u.length + '명 접속</div>' +
+    u.map(function (x) {
+      return '<div class="row" style="padding:10px 2px;border-top:1px solid var(--line2)"><b style="font-size:14px">' + esc(x.name) + '</b><span style="font-size:13px;font-weight:700;color:' + (x.open ? 'var(--g)' : 'var(--mute)') + '">' + (x.open ? '오늘 ' + esc(x.open) : '마지막 ' + md(x.last)) + '</span></div>' +
+        '<div class="mute" style="font-size:12px;margin:-4px 2px 4px">통화 ' + x.calls + ' · AP ' + x.ap + ' · 이번 주 통화 ' + x.wk + '</div>';
+    }).join('') + '<button class="btn" style="width:100%;margin-top:14px" onclick="closeSheet()">닫기</button>');
+}
 /* v149: 지점장용 이번 주 출근 현황 (근무 유형별 · 월~금 칸) */
 function attWeekCard() {
   var a = S.data && S.data.att;
@@ -7488,7 +7525,7 @@ function paySheet(c) {
 function won(n) { n = Number(n) || 0; return n >= 10000 ? (Math.round(n / 1000) / 10).toLocaleString() + '만' : n.toLocaleString(); }
 function kpiTiles(k) {
   var rate = k.base ? Math.round(k.doc / k.base * 100) : 0;
-  var t = [['📇', '명함 발송', k.sent, '누적 ' + k.sentAll], ['✅', '인증 고객', k.ok, '누적 ' + k.okAll], ['📄', '제안서 ✓', rate + '%', k.doc + ' / ' + k.base + '명'],
+  var t = [['📇', '명함 발송', k.sent, '누적 ' + k.sentAll], ['✅', '인증 고객', k.ok, '누적 ' + k.okAll], ['📄', '제안서 보유', k.doc + '명', '기계약 ' + k.base + '명 중 ' + rate + '%'],
     ['🤝', '소개 · 신계약', k.ref + ' · ' + k.newc, '이번 달'], ['💰', '보상 지급', won(k.payAmt) + '원', k.pay + '건 · 제안서로 찾은 보상 ' + won(k.payP) + '원']];
   return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">' + t.map(function (x, i) {
     return '<div style="background:' + (i === 4 ? '#FFF6DF' : 'var(--bg2,#F6F6F3)') + ';border-radius:12px;padding:10px 12px' + (i === 4 ? ';grid-column:1/3' : '') + '"><div style="font-size:12px;color:var(--mute)">' + x[0] + ' ' + x[1] + '</div><div style="font-size:20px;font-weight:900;margin-top:2px">' + x[2] + '</div><div style="font-size:11.5px;color:var(--mute)">' + x[3] + '</div></div>';
@@ -7513,7 +7550,17 @@ function kpiSheet(k) {
   openSheet('<h4>📊 ' + esc(k.month.replace('-', '년 ')) + '월 핵심 숫자</h4>' + kpiTiles(k.total) +
     '<div style="overflow-x:auto;margin-top:14px"><table style="width:100%;border-collapse:collapse;font-size:12.5px;white-space:nowrap"><tr style="color:var(--mute)"><th style="text-align:left;padding:6px">지점원</th><th>발송</th><th>인증</th><th>제안서</th><th>보상</th><th>소개·신계약</th></tr>' +
     rows.map(function (r) { return '<tr style="border-top:1px solid var(--line2)"><td style="padding:7px 6px;font-weight:700">' + esc(r.name) + '</td><td style="text-align:center">' + r.sent + '</td><td style="text-align:center">' + r.ok + '</td><td style="text-align:center">' + (r.base ? Math.round(r.doc / r.base * 100) + '%' : '-') + '</td><td style="text-align:center">' + won(r.payAmt) + '</td><td style="text-align:center">' + r.ref + '·' + r.newc + '</td></tr>'; }).join('') +
-    '</table></div><button class="btn" style="width:100%;margin-top:14px" onclick="closeSheet()">닫기</button>');
+    '</table></div><button class="btn" style="width:100%;margin-top:14px" id="fdScan">📁 내 기계약자 폴더에서 제안서 찾기</button><div class="mute" style="font-size:11.5px;margin-top:4px">드라이브 「01. 계약고객」 폴더의 가입제안서·보장분석을 고객별로 세어 ✓에 반영해요 (1~3분)</div><button class="btn" style="width:100%;margin-top:10px" onclick="closeSheet()">닫기</button>');
+  document.getElementById('fdScan').onclick = function () {
+    var b = this; b.disabled = true; b.textContent = '폴더 분석 중… (최대 3분)';
+    call('apiFolderScan', KEY).then(function (r) {
+      S.kpi = null; S.myCusts = null; closeSheet();
+      openSheet('<h4>📁 기계약자 폴더 분석 완료</h4><div class="sub">고객 폴더 ' + r.folders + '개 중 ' + r.matched + '명을 고객과 연결했어요.</div>' +
+        '<div class="g2" style="margin-top:12px"><div class="card" style="text-align:center"><div class="mute" style="font-size:12px">제안서 있음</div><div style="font-size:24px;font-weight:900">' + r.withP + '명</div></div><div class="card" style="text-align:center"><div class="mute" style="font-size:12px">보장분석 있음</div><div style="font-size:24px;font-weight:900">' + r.withA + '명</div></div></div>' +
+        (r.unmatched ? '<div class="note" style="margin-top:10px">' + r.unmatched + '개 폴더는 이름이 같은 고객이 여러 명이거나 못 찾았어요. 지점장 DB 「폴더 자료」 탭에서 확인할 수 있어요.</div>' : '') +
+        '<button class="btn pri" style="width:100%;margin-top:14px" onclick="closeSheet();render()">확인</button>');
+    }).catch(function (m) { b.disabled = false; b.textContent = '📁 내 기계약자 폴더에서 제안서 찾기'; toast(m); });
+  };
 }
 /* v147b: 기계약자에게 내 전자명함 보내기 · 인증 확인 (보내기는 지점원이 직접, 자동 발송 없음) */
 function cardStOf(c) { var m = (S.myCusts || []).filter(function (x) { return x.id === c.id; })[0]; return m && m.cs || null; }
