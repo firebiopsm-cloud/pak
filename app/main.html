@@ -1030,7 +1030,7 @@ function bossHtml() {
   var t = { calls: 0, ap: 0, pt: 0, sub: 0, fill: 0, visit: 0 };
   b.rows.forEach(function (r) { for (var k in t) t[k] += r[p][k]; });
   var idle = b.rows.filter(function (r) { return !r[p].calls && !r[p].fill; });
-  var html = head + checkinBanner(true) + bfBossCard() + viewAsCard() + supBossCard() + partnerCard() + transferCard() + eventCard() + fbBossCard() + instCard(true) + usageHtml() + chips +
+  var html = head + checkinBanner(true) + kpiCard() + bfBossCard() + viewAsCard() + supBossCard() + partnerCard() + transferCard() + eventCard() + fbBossCard() + instCard(true) + usageHtml() + chips +
     '<div class="kpis"><div class="kpi main"><span>AP</span><b>' + t.ap + '</b></div><div class="kpi"><span>PT</span><b>' + t.pt + '</b></div><div class="kpi"><span>청약</span><b>' + t.sub + '</b></div></div>' +
     '<div class="card" style="font-size:13px"><div class="row"><span class="mute">' + pname + ' 통화 ' + t.calls + '건 · 방문 ' + (t.visit || 0) + '건 · 연락처 ' + t.fill + '건</span>' +
     (idle.length ? '<span class="warn">기록 없음 ' + idle.length + '명</span>' : '<span style="color:var(--g);font-weight:800">전원 활동</span>') + '</div></div>';
@@ -1351,7 +1351,7 @@ function custDraw(c) {
     (c.addr ? navBtns(c.addr, c.name + ' 고객') : '') +
     '<div class="g2" style="margin-top:12px">' + (c.phone ? '<a class="btn pri" href="tel:' + digits(c.phone) + '" target="_top">전화</a><a class="btn soft" href="' + smsUrl(c.phone, '') + '" target="_top">문자</a>' : '<div class="btn" style="grid-column:1/3;color:var(--mute)">연락처 없음</div>') + '</div>' +
     '<div class="g2" style="margin-top:8px"><button class="btn" id="cuAp">AP 일정</button><button class="btn" id="cuVisit">방문 기록</button><button class="btn" id="cuCt">🚗 다이렉트</button><button class="btn" id="cuMemo">메모</button></div>' +
-    '<div class="g2" style="margin-top:8px"><button class="btn" id="cuEdit">✎ 정보 고치기</button><button class="btn" id="cuSup">🧾 서포트 요청</button></div>' + (c.kind === '계약고객' ? cardRowHtml(c) : '');
+    '<div class="g2" style="margin-top:8px"><button class="btn" id="cuEdit">✎ 정보 고치기</button><button class="btn" id="cuSup">🧾 서포트 요청</button></div>' + (c.kind === '계약고객' ? cardRowHtml(c) + docRowHtml(c) : '');
   if (c.kind === '가망고객') {
     html += '<div class="lbl">진행 단계</div><div class="picks">' + STAGES.map(function (s) { return '<button data-stage="' + s + '"' + (s === c.stage ? ' class="on"' : '') + '>' + s + '</button>'; }).join('') + '</div>';
     if (c.next || c.due) html += '<div class="note">다음 할 일: ' + esc([c.next, c.due].filter(Boolean).join(' · ')) + '</div>';
@@ -1389,6 +1389,7 @@ function custDraw(c) {
   document.getElementById('cuEdit').onclick = function () { custEditSheet(c.id, function () { custSheet(c.id); }); };
   document.getElementById('cuSup').onclick = function () { supReqSheet({ id: c.id, name: c.name, birth: c.birth }); };
   var cs0 = document.getElementById('cuCard'); if (cs0) cs0.onclick = function () { cardSend(c, cs0); };
+  docBind(c);
   document.getElementById('cuVisit').onclick = function () { visitSheet({ id: c.id, name: c.name, addr: c.addr }, function () { custDraw(c); }); };
   document.getElementById('cuAp').onclick = function () {
     var l0 = live[0] || {};
@@ -2862,8 +2863,8 @@ function supTabHtml() {
     if (!cs) html += '<div class="loading" style="padding:20px">DB 불러오는 중…</div>';
     else {
       var cat = function (c) { return c.grp === '이관 고객' ? '이관' : (c.grp === '기계약자' || c.grp === '본인 고객') ? '기계약' : (c.grp === '가망고객' && c.src === '소개') ? '소개' : '신규'; };
-      var gf = S.mcG || '', inG = function (c, k) { return !k || (k === '명함' ? !!c.cs && !c.cs.ok && (cat(c) === '기계약' || cat(c) === '이관') : cat(c) === k); };
-      html += '<div class="chips" style="margin-top:6px;flex-wrap:wrap">' + [['', '전체'], ['이관', '이관고객'], ['기계약', '기계약자'], ['소개', '소개고객'], ['신규', '신규고객'], ['명함', '📇 명함 미인증']].map(function (x) { var n = cs.filter(function (c) { return inG(c, x[0]); }).length; if (x[0] && !n) return ''; return '<button data-mcg="' + x[0] + '"' + (gf === x[0] ? ' class="on"' : '') + '>' + x[1] + ' ' + n + '</button>'; }).join('') + '</div>';
+      var gf = S.mcG || '', inG = function (c, k) { return !k || (k === '명함' ? !!c.cs && !c.cs.ok && (cat(c) === '기계약' || cat(c) === '이관') : k === '제안서' ? !!c.dc && !c.dc.p && Number(c.n) > 0 : cat(c) === k); };
+      html += '<div class="chips" style="margin-top:6px;flex-wrap:wrap">' + [['', '전체'], ['이관', '이관고객'], ['기계약', '기계약자'], ['소개', '소개고객'], ['신규', '신규고객'], ['명함', '📇 명함 미인증'], ['제안서', '📄 제안서 없음']].map(function (x) { var n = cs.filter(function (c) { return inG(c, x[0]); }).length; if (x[0] && !n) return ''; return '<button data-mcg="' + x[0] + '"' + (gf === x[0] ? ' class="on"' : '') + '>' + x[1] + ' ' + n + '</button>'; }).join('') + '</div>';
       var fl = cs.filter(function (c) { return inG(c, gf) && (!q0 || c.name.indexOf(q0) >= 0 || (qd0.length >= 4 && c.phone4 === qd0.slice(-4))); });
       var lim = S.mcAll ? fl : fl.slice(0, 20);
       html += fl.length ? '<div class="list">' + lim.map(function (c) {
@@ -3626,7 +3627,7 @@ function mainHtml() {
   var dt = new Date(d.today + 'T00:00:00'), wk = ['일', '월', '화', '수', '목', '금', '토'][dt.getDay()];
   var who = d.who || me.name;
   var head = '<div class="top"><div><small>' + (dt.getMonth() + 1) + '월 ' + dt.getDate() + '일 ' + wk + '요일</small><h1>' + esc(who) + ' ' + (ttl(who) === 'TFA' ? '매니저' : ttl(who)) + '님</h1></div></div>';
-  var html = head + (mirror() ? '' : viewSwitch()) + mirrorBar() + goalBanner() + apNowCard() + checkinBanner() + coachHtml(h);
+  var html = head + (mirror() ? '' : viewSwitch()) + mirrorBar() + goalBanner() + (isPartner() ? '' : kpiCard()) + apNowCard() + checkinBanner() + coachHtml(h);
   if (boss) html += bossMainCard();
   if (h.calls) {
     var vis = (h.brief && h.brief.visits) || [], parts = ['📞 오늘 ' + (h.doneToday || 0) + '/12통'];
@@ -7396,6 +7397,90 @@ openSheet = function (h) {
   } catch (e) { }
   return r;
 };
+/* v148: 고객 자료(가입제안서·보장분석) · 보상 결과 · 핵심 숫자 */
+function dcOf(c) { var m = (S.myCusts || []).filter(function (x) { return x.id === c.id; })[0]; return m && m.dc || null; }
+function md(x) { return String(x || '').slice(5, 10).replace('-', '/'); }
+function docRowHtml(c) {
+  var d = dcOf(c) || {};
+  var line = function (ic, t, v) { return '<div style="display:flex;justify-content:space-between;font-size:13px;margin-top:4px"><span>' + ic + ' ' + t + '</span><b style="color:' + (v ? 'var(--g)' : 'var(--warn)') + '">' + (v ? '✓ ' + md(v) : '✗ 없음') + '</b></div>'; };
+  return '<div class="card" style="margin-top:10px;padding:10px 12px"><b style="font-size:13.5px">고객 자료 · 보상</b>' + line('📄', '가입제안서', d.p) + line('📊', '보장분석', d.a) +
+    (d.p ? '' : '<div class="mute" style="font-size:12px;margin-top:6px">보험사 설계 매니저에게 가입제안서를 받아 올려 주세요. 올리면 ✓로 바뀌어요.</div>') +
+    '<div class="g2" style="margin-top:10px"><button class="btn" id="cuDoc">📎 자료 올리기</button><button class="btn" id="cuPay">💰 보상 결과</button></div></div>';
+}
+function docBind(c) {
+  var a = document.getElementById('cuDoc'), b = document.getElementById('cuPay');
+  if (a) a.onclick = function () { docSheet(c); };
+  if (b) b.onclick = function () { paySheet(c); };
+}
+function docSheet(c) {
+  openSheet('<h4>📎 ' + esc(c.name) + ' 고객님 자료 올리기</h4><div class="sub">보험사 설계 매니저에게 받은 파일을 올려요. 고객별 폴더에 모여요.</div>' +
+    '<div class="lbl">종류</div><div class="g2"><button class="btn pri" data-k="가입제안서">📄 가입제안서</button><button class="btn" data-k="보장분석">📊 보장분석</button></div>' +
+    '<div class="lbl">보험사 (선택)</div><input class="fld" id="dcCo" placeholder="예: 메리츠">' +
+    '<div class="lbl">파일 (PDF·사진, 여러 개 가능)</div><input type="file" id="dcF" class="fld" multiple accept="application/pdf,image/*">' +
+    '<button class="btn pri" style="width:100%;margin-top:14px" id="dcGo">올리기</button><button class="btn" style="width:100%;margin-top:8px" onclick="closeSheet()">닫기</button>');
+  var kind = '가입제안서';
+  [].forEach.call(document.querySelectorAll('[data-k]'), function (x) { x.onclick = function () { kind = x.getAttribute('data-k'); [].forEach.call(document.querySelectorAll('[data-k]'), function (y) { y.className = 'btn' + (y === x ? ' pri' : ''); }); }; });
+  document.getElementById('dcGo').onclick = function () {
+    var fs = [].slice.call(document.getElementById('dcF').files, 0, 5), btn = this;
+    if (!fs.length) { toast('파일을 골라 주세요'); return; }
+    btn.disabled = true; btn.textContent = '올리는 중…';
+    var out = [], i = 0;
+    var next = function () {
+      if (i >= fs.length) {
+        call('apiDocAdd', KEY, S.as, c.id, kind, document.getElementById('dcCo').value.trim(), out).then(function (r) {
+          (S.myCusts || []).forEach(function (x) { if (x.id === c.id) x.dc = r.dc; });
+          S.kpi = null; closeSheet(); toast(kind + ' 올렸어요 ✓');
+        }).catch(function (m) { btn.disabled = false; btn.textContent = '올리기'; toast(m); });
+        return;
+      }
+      var f = fs[i++]; fileB64(f, function (b) { out.push({ name: f.name, mime: f.type, b64: b }); next(); });
+    };
+    next();
+  };
+}
+function paySheet(c) {
+  openSheet('<h4>💰 ' + esc(c.name) + ' 고객님 보상 결과</h4><div class="sub">보험금이 지급되면 기록해 주세요. 지점 성과 숫자에 바로 들어가요.</div>' +
+    '<div class="lbl">보험사</div><input class="fld" id="pyCo" placeholder="예: 삼성화재">' +
+    '<div class="lbl">지급액 (원)</div><input class="fld" id="pyAmt" inputmode="numeric" placeholder="예: 1200000">' +
+    '<label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px"><input type="checkbox" id="pyP" style="width:20px;height:20px"> 가입제안서로 찾은 보상이에요</label>' +
+    '<div class="lbl">메모 (선택)</div><input class="fld" id="pyM" placeholder="예: 수술 특약 추가 청구">' +
+    '<button class="btn pri" style="width:100%;margin-top:14px" id="pyGo">기록하기</button><button class="btn" style="width:100%;margin-top:8px" onclick="closeSheet()">닫기</button>');
+  document.getElementById('pyGo').onclick = function () {
+    var btn = this; btn.disabled = true;
+    call('apiPayAdd', KEY, S.as, c.id, document.getElementById('pyCo').value.trim(), document.getElementById('pyAmt').value, document.getElementById('pyP').checked, document.getElementById('pyM').value)
+      .then(function () { S.kpi = null; closeSheet(); toast('보상 결과를 기록했어요'); }).catch(function (m) { btn.disabled = false; toast(m); });
+  };
+}
+function won(n) { n = Number(n) || 0; return n >= 10000 ? (Math.round(n / 1000) / 10).toLocaleString() + '만' : n.toLocaleString(); }
+function kpiTiles(k) {
+  var rate = k.base ? Math.round(k.doc / k.base * 100) : 0;
+  var t = [['📇', '명함 발송', k.sent, '누적 ' + k.sentAll], ['✅', '인증 고객', k.ok, '누적 ' + k.okAll], ['📄', '제안서 ✓', rate + '%', k.doc + ' / ' + k.base + '명'],
+    ['🤝', '소개 · 신계약', k.ref + ' · ' + k.newc, '이번 달'], ['💰', '보상 지급', won(k.payAmt) + '원', k.pay + '건 · 제안서로 찾은 보상 ' + won(k.payP) + '원']];
+  return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">' + t.map(function (x, i) {
+    return '<div style="background:' + (i === 4 ? '#FFF6DF' : 'var(--bg2,#F6F6F3)') + ';border-radius:12px;padding:10px 12px' + (i === 4 ? ';grid-column:1/3' : '') + '"><div style="font-size:12px;color:var(--mute)">' + x[0] + ' ' + x[1] + '</div><div style="font-size:20px;font-weight:900;margin-top:2px">' + x[2] + '</div><div style="font-size:11.5px;color:var(--mute)">' + x[3] + '</div></div>';
+  }).join('') + '</div>';
+}
+function kpiCard() {
+  setTimeout(loadKpi, 0);
+  return '<div class="card" id="kpiBox" style="width:calc(100% - 40px);cursor:pointer"><div class="row" style="font-size:13px"><b>📊 이번 달 핵심 숫자</b><span class="mute">' + (S.data.me.role === '지점장' && !mirror() ? '지점 전체 ›' : '내 숫자') + '</span></div>' +
+    (S.kpi ? kpiTiles(S.kpi.total) : '<div class="mute" style="font-size:12.5px;margin-top:6px">불러오는 중…</div>') + '</div>';
+}
+function loadKpi() {
+  var box = document.getElementById('kpiBox'); if (!box) return;
+  box.onclick = function () { if (S.kpi && S.kpi.boss && !mirror()) kpiSheet(S.kpi); };
+  if (S.kpi && S.kpiAs === S.as) return;
+  call('apiKpi', KEY, S.as).then(function (r) {
+    S.kpi = r; S.kpiAs = S.as; var b = document.getElementById('kpiBox');
+    if (b) { b.outerHTML = kpiCard(); }
+  }).catch(function () { });
+}
+function kpiSheet(k) {
+  var rows = k.rows.slice().sort(function (a, b) { return b.payAmt - a.payAmt || b.ok - a.ok; });
+  openSheet('<h4>📊 ' + esc(k.month.replace('-', '년 ')) + '월 핵심 숫자</h4>' + kpiTiles(k.total) +
+    '<div style="overflow-x:auto;margin-top:14px"><table style="width:100%;border-collapse:collapse;font-size:12.5px;white-space:nowrap"><tr style="color:var(--mute)"><th style="text-align:left;padding:6px">지점원</th><th>발송</th><th>인증</th><th>제안서</th><th>보상</th><th>소개·신계약</th></tr>' +
+    rows.map(function (r) { return '<tr style="border-top:1px solid var(--line2)"><td style="padding:7px 6px;font-weight:700">' + esc(r.name) + '</td><td style="text-align:center">' + r.sent + '</td><td style="text-align:center">' + r.ok + '</td><td style="text-align:center">' + (r.base ? Math.round(r.doc / r.base * 100) + '%' : '-') + '</td><td style="text-align:center">' + won(r.payAmt) + '</td><td style="text-align:center">' + r.ref + '·' + r.newc + '</td></tr>'; }).join('') +
+    '</table></div><button class="btn" style="width:100%;margin-top:14px" onclick="closeSheet()">닫기</button>');
+}
 /* v147b: 기계약자에게 내 전자명함 보내기 · 인증 확인 (보내기는 지점원이 직접, 자동 발송 없음) */
 function cardStOf(c) { var m = (S.myCusts || []).filter(function (x) { return x.id === c.id; })[0]; return m && m.cs || null; }
 function cardChip(c) {
