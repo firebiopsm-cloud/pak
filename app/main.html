@@ -1030,7 +1030,7 @@ function bossHtml() {
   var t = { calls: 0, ap: 0, pt: 0, sub: 0, fill: 0, visit: 0 };
   b.rows.forEach(function (r) { for (var k in t) t[k] += r[p][k]; });
   var idle = b.rows.filter(function (r) { return !r[p].calls && !r[p].fill; });
-  var html = head + checkinBanner(true) + kpiCard() + bfBossCard() + viewAsCard() + supBossCard() + partnerCard() + transferCard() + eventCard() + fbBossCard() + instCard(true) + usageHtml() + chips +
+  var html = head + checkinBanner(true) + kpiCard() + attWeekCard() + bfBossCard() + viewAsCard() + supBossCard() + partnerCard() + transferCard() + eventCard() + fbBossCard() + instCard(true) + usageHtml() + chips +
     '<div class="kpis"><div class="kpi main"><span>AP</span><b>' + t.ap + '</b></div><div class="kpi"><span>PT</span><b>' + t.pt + '</b></div><div class="kpi"><span>청약</span><b>' + t.sub + '</b></div></div>' +
     '<div class="card" style="font-size:13px"><div class="row"><span class="mute">' + pname + ' 통화 ' + t.calls + '건 · 방문 ' + (t.visit || 0) + '건 · 연락처 ' + t.fill + '건</span>' +
     (idle.length ? '<span class="warn">기록 없음 ' + idle.length + '명</span>' : '<span style="color:var(--g);font-weight:800">전원 활동</span>') + '</div></div>';
@@ -2746,18 +2746,29 @@ function arriveCheck(onLoad) {
   if (!d || d.back || d.me.role === '콜 매니저' || !navigator.geolocation) return;
   if (onLoad && Q_.get('back') === '1') { backSheet('🏢 사무실 도착 · 아래 버튼으로 출근 인증을 해 주세요'); return; }
   if (new Date().getHours() < 6 || arriveAsked()) return;
+  if (mirror() || S.autoBusy) return;
+  var wd0 = new Date().getDay(); if (wd0 === 0 || wd0 === 6) return;
   var go = function () {
+    S.autoBusy = true;
     navigator.geolocation.getCurrentPosition(function (pos) {
-      if (distM(pos.coords.latitude, pos.coords.longitude, OFFICE_LL.lat, OFFICE_LL.lng) > OFFICE_LL.r || S.data.back) return;
-      arriveAsked(true);
-      if (navigator.vibrate) try { navigator.vibrate(200); } catch (e) { }
-      backSheet('🏢 사무실에 도착했어요 · 출근 인증을 눌러 주세요');
-    }, function () { }, { maximumAge: 120000, timeout: 10000 });
+      var c = pos.coords, acc = Math.min(c.accuracy || 0, 150);
+      if (distM(c.latitude, c.longitude, OFFICE_LL.lat, OFFICE_LL.lng) > OFFICE_LL.r + acc || S.data.back) { S.autoBusy = false; return; }
+      // v149: 사무실 근처에서 앱(휴대폰·PC)을 쓰면 버튼 없이 자동 출근 인증
+      call('apiBack', KEY, { mode: 'gps', lat: c.latitude, lng: c.longitude, acc: c.accuracy, auto: 1, pc: window.innerWidth >= 1100 ? 1 : 0 }).then(function (r) {
+        S.autoBusy = false; arriveAsked(true);
+        if (!r || !r.ok) return;
+        S.data.back = r.back; if (r.att) S.data.att = r.att; S.boss = null;
+        if (!r.dup) { if (navigator.vibrate) try { navigator.vibrate(120); } catch (e) { } toast('🏢 사무실 도착 · 출근 인증 ' + r.back.time + ' 자동 완료'); }
+        if (!document.querySelector('#layer .sheet')) render();
+      }).catch(function () { S.autoBusy = false; });
+    }, function () { S.autoBusy = false; }, { maximumAge: 60000, timeout: 10000, enableHighAccuracy: false });
   };
   try { navigator.permissions.query({ name: 'geolocation' }).then(function (p) { if (p.state === 'granted') go(); }).catch(function () { }); } catch (e) { }
 }
 document.addEventListener('visibilitychange', function () { if (!document.hidden) arriveCheck(false); });
 setInterval(function () { if (!document.hidden) arriveCheck(false); }, 5 * 60000);
+/* 화면을 만지거나 키보드를 쓸 때도 (2분에 한 번) 사무실 근처인지 확인 */
+(function () { var last = 0; var f = function () { var n = Date.now(); if (n - last < 120000) return; last = n; arriveCheck(false); }; ['pointerdown', 'keydown'].forEach(function (ev) { document.addEventListener(ev, f, { passive: true }); }); })();
 /* 홈: 아직 위치 권한을 안 준 사람에게 '도착 알림 켜기' 한 번 안내 */
 function arriveOptIn() {
   var d = S.data;
@@ -3628,7 +3639,7 @@ function mainHtml() {
   var who = d.who || me.name;
   var head = '<div class="top"><div><small>' + (dt.getMonth() + 1) + '월 ' + dt.getDate() + '일 ' + wk + '요일</small><h1>' + esc(who) + ' ' + (ttl(who) === 'TFA' ? '매니저' : ttl(who)) + '님</h1></div></div>';
   var html = head + (mirror() ? '' : viewSwitch()) + mirrorBar() + goalBanner() + (isPartner() ? '' : kpiCard()) + apNowCard() + checkinBanner() + coachHtml(h);
-  if (boss) html += bossMainCard();
+  if (boss) html += attWeekCard() + bossMainCard();
   if (h.calls) {
     var vis = (h.brief && h.brief.visits) || [], parts = ['📞 오늘 ' + (h.doneToday || 0) + '/12통'];
     if (vis.length) parts.push('📅 방문 ' + vis.length + ' (' + vis[0].time + ')');
@@ -7397,6 +7408,29 @@ openSheet = function (h) {
   } catch (e) { }
   return r;
 };
+/* v149: 지점장용 이번 주 출근 현황 (근무 유형별 · 월~금 칸) */
+function attWeekCard() {
+  var a = S.data && S.data.att;
+  if (!a || !a.list || !a.list.length || S.data.me.role !== '지점장' || mirror()) return '';
+  var days = [], w = new Date(a.week + 'T00:00:00');
+  for (var i = 0; i < 5; i++) { var x = new Date(w.getTime() + i * 86400000); days.push(x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2)); }
+  var today = S.data.today, order = ['자율형', '성장형', '독립형', ''];
+  var groups = order.map(function (t) { return { t: t, l: a.list.filter(function (x) { return (x.type || '') === t; }) }; }).filter(function (g) { return g.l.length; });
+  var th = '<tr style="color:var(--mute);font-size:11.5px"><th style="text-align:left;padding:4px 6px">이름</th>' + ['월', '화', '수', '목', '금'].map(function (d, i) { return '<th style="padding:4px 2px' + (days[i] === today ? ';color:var(--g)' : '') + '">' + d + '</th>'; }).join('') + '<th>계</th></tr>';
+  var rows = groups.map(function (g) {
+    return '<tr><td colspan="7" style="padding:8px 6px 2px;font-size:12px;font-weight:800;color:' + (g.t === '독립형' ? 'var(--mute)' : 'var(--ink,#222)') + '">' + esc(g.t || '지점장·유형 없음') + ' · ' + g.l.filter(function (x) { return x.done; }).length + '/' + g.l.length + '</td></tr>' +
+      g.l.map(function (x) {
+        return '<tr style="border-top:1px solid var(--line2)"><td style="padding:6px;font-weight:700;font-size:13px;white-space:nowrap">' + esc(x.name) + '</td>' + days.map(function (d) {
+          var v = (x.byDay || {})[d], fut = d > today;
+          return '<td style="text-align:center;font-size:11px;padding:4px 1px;' + (v ? 'color:var(--g);font-weight:800' : fut ? 'color:#CCC' : x.req ? 'color:var(--warn)' : 'color:#BBB') + '">' + (v ? (v === '✓' ? '✓' : esc(v)) : fut ? '·' : '✗') + '</td>';
+        }).join('') + '<td style="text-align:center;font-weight:800;font-size:12.5px">' + (x.days || (x.man ? '확인' : 0)) + '</td></tr>';
+      }).join('');
+  }).join('');
+  var md = function (x) { return Number(x.slice(5, 7)) + '/' + Number(x.slice(8, 10)); };
+  return '<div class="card" style="width:calc(100% - 40px);margin-top:10px"><div class="row" style="font-size:13px"><b>🏢 이번 주 출근 현황</b><span class="mute">' + md(a.week) + ' ~ ' + md(a.fri) + '</span></div>' +
+    '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;margin-top:6px">' + th + rows + '</table></div>' +
+    '<div class="mute" style="font-size:11.5px;margin-top:6px">칸의 시각 = 출근 인증 시각 · 사무실 근처에서 앱을 쓰면 자동으로 인증돼요</div></div>';
+}
 /* v148: 고객 자료(가입제안서·보장분석) · 보상 결과 · 핵심 숫자 */
 function dcOf(c) { var m = (S.myCusts || []).filter(function (x) { return x.id === c.id; })[0]; return m && m.dc || null; }
 function md(x) { return String(x || '').slice(5, 10).replace('-', '/'); }
