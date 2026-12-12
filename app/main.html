@@ -2747,7 +2747,6 @@ function arriveCheck(onLoad) {
   if (onLoad && Q_.get('back') === '1') { backSheet('🏢 사무실 도착 · 아래 버튼으로 출근 인증을 해 주세요'); return; }
   if (new Date().getHours() < 6 || arriveAsked()) return;
   if (mirror() || S.autoBusy) return;
-  var wd0 = new Date().getDay(); if (wd0 === 0 || wd0 === 6) return;
   var go = function () {
     S.autoBusy = true;
     navigator.geolocation.getCurrentPosition(function (pos) {
@@ -7421,19 +7420,19 @@ function attBtns() {
 function attSheet() {
   var a = S.data.att, l = attStaff(); if (!a) return;
   var days = [], w = new Date(a.week + 'T00:00:00');
-  for (var i = 0; i < 5; i++) { var x = new Date(w.getTime() + i * 86400000); days.push(x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2)); }
+  for (var i = 0; i < 7; i++) { var x = new Date(w.getTime() + i * 86400000); days.push(x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2)); }
   var today = S.data.today, md = function (x) { return Number(x.slice(5, 7)) + '/' + Number(x.slice(8, 10)); };
-  var th = '<tr style="color:var(--mute);font-size:12px"><th style="text-align:left;padding:6px">지점원</th>' + ['월', '화', '수', '목', '금'].map(function (d, i) { return '<th style="padding:6px 2px' + (days[i] === today ? ';color:var(--g)' : '') + '">' + d + '</th>'; }).join('') + '<th>계</th></tr>';
+  var th = '<tr style="color:var(--mute);font-size:12px"><th style="text-align:left;padding:6px">지점원</th>' + ['월', '화', '수', '목', '금', '토', '일'].map(function (d, i) { return '<th style="padding:6px 2px' + (days[i] === today ? ';color:var(--g)' : i > 4 ? ';color:#B3B3B3' : '') + '">' + d + '</th>'; }).join('') + '<th>계</th></tr>';
   var rows = ['자율형', '성장형'].map(function (t) {
     var g = l.filter(function (x) { return x.type === t; }); if (!g.length) return '';
-    return '<tr><td colspan="7" style="padding:10px 6px 2px;font-size:12px;font-weight:800">' + t + '</td></tr>' + g.map(function (x) {
+    return '<tr><td colspan="9" style="padding:10px 6px 2px;font-size:12px;font-weight:800">' + t + '</td></tr>' + g.map(function (x) {
       return '<tr style="border-top:1px solid var(--line2)"><td style="padding:8px 6px;font-weight:700;font-size:14px;white-space:nowrap">' + esc(x.name) + '</td>' + days.map(function (d) {
-        var v = (x.byDay || {})[d], fut = d > today;
-        return '<td style="text-align:center;font-size:15px;font-weight:800;color:' + (v ? 'var(--g)' : fut ? '#CCC' : 'var(--warn)') + '">' + (v ? '✓' : fut ? '·' : '✗') + '</td>';
+        var v = (x.byDay || {})[d], fut = d > today, we = days.indexOf(d) > 4;
+        return '<td style="text-align:center;font-size:15px;font-weight:800;color:' + (v ? 'var(--g)' : fut || we ? '#CCC' : 'var(--warn)') + '">' + (v ? '✓' : fut ? '·' : we ? '-' : '✗') + '</td>';
       }).join('') + '<td style="text-align:center;font-weight:800">' + (x.days || 0) + '</td></tr>';
     }).join('');
   }).join('');
-  openSheet('<h4>🏢 이번 주 출근 · ' + md(a.week) + ' ~ ' + md(a.fri) + '</h4><div class="sub">자율형·성장형 지점원만 보여요. 사무실 근처에서 앱을 쓰면 자동으로 인증돼요.</div>' +
+  openSheet('<h4>🏢 이번 주 출근 · ' + md(a.week) + ' ~ ' + md(days[6]) + '</h4><div class="sub">자율형·성장형 지점원만 보여요. 사무실 근처에서 앱을 쓰면 주말에도 자동으로 인증돼요.</div>' +
     '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;margin-top:8px">' + th + rows + '</table></div><button class="btn" style="width:100%;margin-top:14px" onclick="closeSheet()">닫기</button>');
 }
 function useSheet() {
@@ -7670,6 +7669,161 @@ function cardCarSheet(c) {
     '<button class="btn" id="ccX" style="width:100%;margin-top:10px">닫기</button>');
   document.getElementById('ccX').onclick = closeSheet;
 }
+/* ---------- v151 화면 중복 정리: 홈=오늘 볼 것 · 현황=기간 숫자·관리 도구 · 지점원=사람별 ---------- */
+mainHtml = mainHtml139;
+coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '지점장' && !mirror()) ? '' : coachHtml0(h); };
+(function () {
+  var hide = function (f) { return function () { return S._bt ? '' : f.apply(this, arguments); }; };
+  checkinBanner = hide(checkinBanner); kpiCard = hide(kpiCard); attBtns = hide(attBtns); eventCard = hide(eventCard); viewAsCard = hide(viewAsCard);
+  var bossHtml151 = bossHtml;
+  bossHtml = function () {
+    S._bt = 1; var h; try { h = bossHtml151(); } finally { S._bt = 0; }
+    var a = h.indexOf('<div class="sec"><h2>오늘 출근 인증</h2>'), z = h.indexOf('<div class="sec"><h2>서포트 매니저 지원 조건', a);
+    return a >= 0 && z > a ? h.slice(0, a) + h.slice(z) : h;
+  };
+  var staffHtml151 = staffHtml;
+  staffHtml = function () {
+    var h = staffHtml151();
+    var a = h.indexOf('<div class="card"><b style="font-size:15px">🏢 오늘 출근'), z = h.indexOf('<div class="card"><b style="font-size:15px">📝', a);
+    if (a >= 0 && z > a) h = h.slice(0, a) + h.slice(z);
+    var i = h.indexOf('<div class="list">');
+    return i < 0 ? h : h.slice(0, i) + viewAsCard() + h.slice(i);
+  };
+})();
+/* ---- v151 펼치기 · 터치 줄이기 ---- */
+(function () {
+  try { S.fold = JSON.parse(localStorage.getItem('fold_' + KEY) || '{}'); } catch (e) { S.fold = {}; }
+  var st = document.createElement('style');
+  st.textContent = '.fbtn{flex:none;margin-left:auto;font-size:12px;font-weight:800;color:#0F6B55;border:1px solid #B9D7CF;border-radius:999px;padding:3px 10px;background:#fff;white-space:nowrap;cursor:pointer}.fhd{display:flex;align-items:center;gap:8px}.tools4{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:calc(100% - 40px);margin:10px 20px 0}';
+  document.head.appendChild(st);
+  window.fOpen = function (k) { return !!S.fold[k]; };
+  window.fBtn = function (k) { return '<span class="fbtn" data-fold="' + k + '">' + (fOpen(k) ? '접기 ▴' : '펼치기 ▾') + '</span>'; };
+  window.fBody = function (k, html) { return '<div data-fbody="' + k + '"' + (fOpen(k) ? '' : ' style="display:none"') + '>' + html + '</div>'; };
+  window.fSum = function (k, html) { return '<div data-fsum="' + k + '" class="mute" style="font-size:13px;margin-top:5px' + (fOpen(k) ? ';display:none' : '') + '">' + html + '</div>'; };
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-fold]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var k = b.dataset.fold, on = !S.fold[k]; S.fold[k] = on;
+    try { localStorage.setItem('fold_' + KEY, JSON.stringify(S.fold)); } catch (x) { }
+    document.querySelectorAll('[data-fbody="' + k + '"]').forEach(function (x) { x.style.display = on ? '' : 'none'; });
+    document.querySelectorAll('[data-fsum="' + k + '"]').forEach(function (x) { x.style.display = on ? 'none' : ''; });
+    document.querySelectorAll('[data-fold="' + k + '"]').forEach(function (x) { x.textContent = on ? '접기 ▴' : '펼치기 ▾'; });
+  }, true);
+  var cardFold = function (card, k, sum, keep) {
+    if (!card || card.dataset.fd) return; card.dataset.fd = 1; keep = keep || 1;
+    var kids = [].slice.call(card.children), hd = document.createElement('div'); hd.className = 'fhd';
+    kids.slice(0, keep).forEach(function (x) { hd.appendChild(x); });
+    hd.insertAdjacentHTML('beforeend', fBtn(k));
+    var body = document.createElement('div'); body.dataset.fbody = k; if (!fOpen(k)) body.style.display = 'none';
+    kids.slice(keep).forEach(function (x) { body.appendChild(x); });
+    card.innerHTML = ''; card.appendChild(hd); if (sum) card.insertAdjacentHTML('beforeend', fSum(k, sum)); card.appendChild(body);
+  };
+  var secFold = function (sec, k) {
+    if (!sec || sec.dataset.fd) return; sec.dataset.fd = 1;
+    var body = document.createElement('div'); body.dataset.fbody = k; if (!fOpen(k)) body.style.display = 'none';
+    var n = sec.nextElementSibling;
+    while (n && !n.classList.contains('sec') && n.tagName !== 'BUTTON' && !/PC 화면 미리보기|서울중앙지점 앱 v/.test(n.textContent || '')) { var nx = n.nextElementSibling; body.appendChild(n); n = nx; }
+    sec.after(body); sec.style.cursor = 'pointer'; sec.insertAdjacentHTML('beforeend', fBtn(k));
+    sec.onclick = function (e) { if (!e.target.closest('[data-fold]')) sec.querySelector('[data-fold]').click(); };
+  };
+  window.applyFolds = function () {
+    if (!S.data || S.data.me.role !== '지점장' || mirror()) return;
+    if (S.tab === 'boss') {
+      [[/^\s*지점원별/, 'rows'], [/월 계획 취합/, 'plan'], [/주간 목표 대비/, 'wk'], [/AP 진행 중/, 'apo'], [/이번 달 앱 계약/, 'ct'], [/서포트 매니저 지원 조건/, 'rej'], [/연락처 채우기/, 'fill']].forEach(function (x) {
+        var s = [].slice.call(document.querySelectorAll('#app .sec')).filter(function (e) { return x[0].test(e.textContent); })[0]; secFold(s, 'b_' + x[1]);
+      });
+      var ids = ['ptUp', 'tfBoard', 'fbBoss', 'instC'].map(function (i) { return document.getElementById(i); }).filter(Boolean);
+      if (ids.length > 1 && !document.querySelector('.tools4')) {
+        var g = document.createElement('div'); g.className = 'tools4'; ids[0].before(g);
+        ids.forEach(function (x) {
+          var bt = (x.querySelector('b') || x).textContent, n1 = bt.match(/(\d+)건/), n2 = bt.match(/(\d+ \/ \d+)/);
+          var t = { ptUp: '🗂 DB 넣기', tfBoard: '🔁 이관 현황', fbBoss: '💡 아이디어' + (n1 ? ' · 대기 ' + n1[1] : ''), instC: '📲 앱 설치' + (n2 ? ' ' + n2[1] : '') }[x.id], ic = '';
+          var b = document.createElement('button'); b.className = 'btn'; b.style.cssText = 'min-height:46px;font-size:13px;justify-content:flex-start;text-align:left';
+          b.textContent = t; b.onclick = function () { x.click(); }; g.appendChild(b); x.style.display = 'none';
+        });
+      }
+    }
+    if (S.tab === 'staff') {
+      var c = [].slice.call(document.querySelectorAll('#app .card')).filter(function (e) { return /^\s*📝 오늘의 활동/.test(e.textContent); })[0];
+      var u = S.data.usage || []; cardFold(c, 's_act', '접속 ' + u.filter(function (x) { return x.open; }).length + ' / ' + u.length + '명 · PC ' + u.filter(function (x) { return x.pc; }).length + '명 · 통화 ' + u.reduce(function (t, x) { return t + (x.calls || 0); }, 0) + '건', 1);
+      var v = [].slice.call(document.querySelectorAll('#app .card')).filter(function (e) { return /지점원 실제 화면으로 보기/.test(e.textContent); })[0]; cardFold(v, 's_view', '', 1);
+    }
+  };
+  var bind151 = bind;
+  bind = function () { bind151.apply(this, arguments); try { applyFolds(); } catch (e) { } };
+  var ipPut151 = ipPut;
+  ipPut = function () { ipPut151.apply(this, arguments); try { applyFolds(); } catch (e) { } };
+  /* 성과·시책 분석: 환산 · 💰 시책 예상은 늘 보이게 (모든 지점원) · 지점장 홈에서는 나머지만 펼치기 */
+  var ipCardHtml151 = ipCardHtml;
+  ipCardHtml = function () {
+    var h = ipCardHtml151.apply(this, arguments); if (!h) return h;
+    var r = h.indexOf('<div class="row">'), i = h.indexOf('</div>', r), e = h.lastIndexOf('</div>'); if (r < 0) return h;
+    var won0 = function (n) { return won(n).replace('원', '') + '원'; }, est = '', P = S.ip;
+    if (P && P.rows) {
+      var rows = ipRowsF(), a = ipAgg(rows);
+      if (a.tot.n) {
+        var res = siCalc(rows), tot = 0; Object.keys(res).forEach(function (k) { tot += res[k].total; });
+        est = '<div style="display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;margin-top:8px"><span style="font-size:12.5px" class="mute">환산 <b style="font-size:18px;color:var(--ink)">' + won0(a.tot.conv) + '</b></span>' +
+          '<span style="font-size:12.5px;color:#0F6B55">💰 시책 예상 <b style="font-size:18px">' + won0(tot) + '</b></span></div><div class="mute" style="font-size:11.5px;margin-top:2px">익월 지급 기준 · 앱 계산 참고용 · 본인계약·환수 미반영</div>';
+      }
+    }
+    var fold = S.data && S.data.me.role === '지점장' && !mirror() && S.tab === 'main';
+    return h.slice(0, i) + (fold ? fBtn('m_ip') : '') + '</div>' + est + (fold ? fBody('m_ip', h.slice(i + 6, e)) : h.slice(i + 6, e)) + '</div>';
+  };
+  /* 핵심 숫자: 한 줄 요약 + 펼치기 */
+  var kpiCard151 = kpiCard;
+  kpiCard = function () {
+    var h = kpiCard151(); if (!h || !S.kpi || !S.data || S.data.me.role !== '지점장' || mirror()) return h;
+    var k = S.kpi.total, i = h.indexOf('</div>', h.indexOf('class="row"')), e = h.lastIndexOf('</div>');
+    var sum = '명함 ' + k.sent + ' · 인증 ' + k.ok + ' · 제안서 ' + k.doc + '명 · 소개 ' + k.ref + ' · 신계약 ' + k.newc + ' · 보상 ' + won(k.payAmt) + '원';
+    return h.slice(0, i) + fBtn('m_kpi') + '</div>' + fSum('m_kpi', sum) + fBody('m_kpi', h.slice(i + 6, e)) + '</div>';
+  };
+  /* 확인 필요: 이유별 요약 + 이름 누르면 바로 상세 · 서포트 대기는 서포트 탭으로 */
+  bossMainCard = function () {
+    var b = S.boss;
+    if (!b) { if (!S.bossLoading) { S.bossLoading = 1; loadBoss(); } return '<div class="card" style="margin-top:10px">지점 숫자 불러오는 중…</div>'; }
+    var t = { calls: 0, ap: 0, pt: 0, sub: 0 }; b.rows.forEach(function (r) { for (var k in t) t[k] += r.today[k]; });
+    var red = staffRows().filter(function (x) { return x.sig === 'r'; }), why = {};
+    red.forEach(function (x) { why[x.why] = (why[x.why] || 0) + 1; });
+    var wait = (S.data.sup && S.data.sup.wait) || 0;
+    return '<div class="card" style="margin-top:10px"><b style="font-size:15px">오늘 지점 · 통화 ' + t.calls + ' · AP ' + t.ap + ' · PT ' + t.pt + ' · 청약 ' + t.sub + '</b></div>' +
+      (red.length ? '<div class="card" style="width:calc(100% - 40px);margin-top:10px;border:1.5px solid #E0533B"><div class="fhd"><b style="font-size:15px">🔴 확인 필요 ' + red.length + '명</b>' + fBtn('m_red') + '</div>' +
+        fSum('m_red', esc(Object.keys(why).map(function (w) { return w + ' ' + why[w] + '명'; }).join(' · '))) +
+        fBody('m_red', '<div style="margin-top:6px">' + red.map(function (x) { return '<button class="item" data-staff="' + esc(x.name) + '" style="padding:8px 0"><span class="t"><span class="l1"><span class="nm">' + esc(x.name) + '</span></span><span class="l2">' + esc(x.why) + '</span></span>' + CHEV + '</button>'; }).join('') + '</div>') + '</div>' : '') +
+      (wait ? '<button class="card" data-tab-go="sup" style="width:calc(100% - 40px);text-align:left;cursor:pointer;margin-top:10px"><b style="font-size:15px">🧾 서포트 대기 ' + wait + '</b> <span class="mute" style="font-size:12.5px">바로 처리 ›</span></button>' : '');
+  };
+  /* 시책 이미지: 지점장은 한 줄 + 펼치기, 지점원은 이번 달 올리기 전까지 닫기 없음 */
+  siHtml = function () {
+    if (!ipOn()) return '';
+    var boss = S.data.me.role === '지점장' && !mirror(), h = siHtml123();
+    if (!h) return h;
+    if (boss) {
+      var m = h.match(/이번 달 (\d+) \/ (\d+)명/), i = h.indexOf('<div style="display:flex;flex-wrap:wrap'), e = h.lastIndexOf('</div>');
+      if (i < 0) return h;
+      var none = (S.data.me.tfas || []).filter(function (n) { return n !== S.data.me.name; }).filter(function (n) { return !((S.si && S.si.list) || []).some(function (x) { return x.who === n; }); });
+      return '<div class="card" id="siCard" style="margin-top:10px;border:2px solid #E0A800;background:#FFFBEA"><div class="fhd"><b style="font-size:14.5px">📢 시책 이미지 · 이번 달 ' + (m ? m[1] + ' / ' + m[2] : '') + '명 올림</b>' + fBtn('m_si') + '</div>' +
+        fSum('m_si', none.length ? '아직: ' + esc(none.slice(0, 5).join(', ')) + (none.length > 5 ? ' 외 ' + (none.length - 5) + '명' : '') : '모두 올렸어요') + fBody('m_si', h.slice(i, e)) + '</div>';
+    }
+    var mine = (S.si && S.si.list) || [];
+    return mine.length ? siHtml151w() : h;
+  };
+  var siHtml151w = siHtml123 && function () { var k = 'si' + S.data.today.slice(0, 7); if (ntClosed(k)) return ''; var h = siHtml123(); var i = h.indexOf('<b'); return i < 0 ? h : h.slice(0, i) + ntX(k) + h.slice(i); };
+  var siPaint151 = siPaint;
+  siPaint = function () { siPaint151.apply(this, arguments); };
+  /* 출근·앱 사용 시트: 이름 누르면 그 지점원 상세 */
+  var link = function () {
+    var names = S.data.me.tfas || [];
+    document.querySelectorAll('#layer td, #layer b').forEach(function (x) {
+      var n = (x.textContent || '').trim(); if (names.indexOf(n) < 0 || n === S.data.me.name) return;
+      x.style.cursor = 'pointer'; x.style.color = '#1F4E96'; x.style.textDecoration = 'underline'; x.onclick = function () { if (S.boss) staffSheet(n); };
+    });
+  };
+  var attSheet151 = attSheet, useSheet151 = useSheet;
+  attSheet = function () { attSheet151.apply(this, arguments); link(); };
+  useSheet = function () { useSheet151.apply(this, arguments); link(); };
+  var attBtns151 = attBtns;
+  attBtns = function () { var h = attBtns151.apply(this, arguments); setTimeout(function () { var a = document.getElementById('attB'), b = document.getElementById('useB'); if (a) a.onclick = attSheet; if (b) b.onclick = useSheet; }, 1); return h; };
+})();
 </script>
 </body>
 </html>
