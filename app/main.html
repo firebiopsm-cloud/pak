@@ -7923,6 +7923,115 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
     return h.replace(k, '<button class="chip" id="dialBtn" onclick="dialSheet()" style="border:1.5px solid #0F6B55;background:#E7F4EE;color:#0F6B55;font-weight:800;font-size:13px;padding:8px 12px">📞 다이얼</button>' + k);
   };
 })();
+/* ---------- v153 지점장 할일목록(구글 시트) · 주간 보기 · 밀린 것 ---------- */
+(function () {
+  var DOW = ['일', '월', '화', '수', '목', '금', '토'];
+  var dt = function (s) { return new Date(s + 'T00:00:00'); };
+  var p2 = function (n) { return (n < 10 ? '0' : '') + n; }, ymd = function (d) { return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
+  var add = function (s, n) { return ymd(new Date(dt(s).getTime() + n * 86400000)); };
+  var mon = function (s) { var w = dt(s).getDay(); return add(s, -((w + 6) % 7)); };
+  var md = function (s) { return Number(s.slice(5, 7)) + '/' + Number(s.slice(8, 10)); };
+  var gap = function (a, b) { return Math.round((dt(b) - dt(a)) / 86400000); };
+  var tkOn = function () { return S.data && S.data.me.role === '지점장' && !mirror(); };
+  window.loadTasks = function () {
+    S.tkBusy = 1;
+    call('apiMyTasks', KEY).then(function (d) { S.tasks = d; S.tkBusy = 0; S.tkWeek = S.tkWeek || mon(d.today); paintTasks(); })
+      .catch(function (e) { S.tkBusy = 0; S.tasks = { err: String(e && e.message || e) }; paintTasks(); });
+  };
+  var row = function (t, today) {
+    var od = !t.done && t.due && t.due < today;
+    return '<div style="display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid #EEF1F0">' +
+      '<button data-tkdone="' + t.row + '" aria-label="완료" style="width:28px;height:28px;flex:none;border-radius:50%;border:2px solid ' + (t.done ? '#0F6B55;background:#0F6B55;color:#fff' : od ? '#E0533B;background:#fff;color:#fff' : '#9FCFBF;background:#fff;color:#fff') + ';font-weight:900;font-size:14px;cursor:pointer">' + (t.done ? '✓' : '') + '</button>' +
+      '<div data-tkopen="' + t.row + '" style="flex:1;min-width:0;cursor:pointer"><div style="font-size:14px;font-weight:700;line-height:1.35;' + (t.done ? 'text-decoration:line-through;color:#9AA5A1' : '') + '">' + esc(t.title) + '</div>' +
+      '<div style="font-size:12px;margin-top:2px;color:' + (od ? '#B4361E;font-weight:800' : 'var(--mute)') + '">' + (t.due ? md(t.due) + ' (' + DOW[dt(t.due).getDay()] + ')' + (od ? ' · ' + gap(t.due, today) + '일 지남' : t.due === today ? ' · 오늘' : '') : '날짜 없음') + (t.memo ? ' · 📝' : '') + '</div></div>' +
+      (!t.done ? '<button class="chip" data-tkpush="' + t.row + '" style="flex:none;font-size:12px;padding:5px 10px;border:1px solid var(--line);background:#fff">미루기</button>' : '') + '</div>';
+  };
+  window.taskCard = function () {
+    if (!tkOn()) return '';
+    var d = S.tasks;
+    if (!d) { if (!S.tkBusy) setTimeout(loadTasks, 0); return '<div class="card" id="taskBox" style="margin-top:10px"><b style="font-size:15px">✅ 내 할 일</b><div class="mute" style="font-size:13px;margin-top:6px">할일목록 불러오는 중…</div></div>'; }
+    if (d.err) return '<div class="card" id="taskBox" style="margin-top:10px"><b style="font-size:15px">✅ 내 할 일</b><div class="note" style="margin-top:6px">' + esc(d.err) + '</div></div>';
+    var today = d.today, w0 = S.tkWeek || mon(today), w1 = add(w0, 6), L = d.list;
+    var over = L.filter(function (t) { return !t.done && t.due && t.due < today; }).sort(function (a, b) { return a.due.localeCompare(b.due); });
+    var week = L.filter(function (t) { return t.due && t.due >= w0 && t.due <= w1 && !(t.due < today && !t.done); });
+    var nod = L.filter(function (t) { return !t.done && !t.due; });
+    var todayN = L.filter(function (t) { return !t.done && t.due === today; }).length;
+    var left = week.filter(function (t) { return !t.done; }).length, doneW = week.filter(function (t) { return t.done; }).length;
+    var chip = function (txt, bg, fg) { return '<span style="font-size:12.5px;font-weight:800;padding:5px 10px;border-radius:999px;background:' + bg + ';color:' + fg + '">' + txt + '</span>'; };
+    var days = '';
+    for (var i = 0; i < 7; i++) {
+      var dd = add(w0, i), ts = week.filter(function (t) { return t.due === dd; });
+      if (!ts.length && dd !== today) continue;
+      days += '<div style="margin-top:10px;font-size:12.5px;font-weight:900;color:' + (dd === today ? '#0F6B55' : '#5E6B67') + '">' + md(dd) + ' (' + DOW[dt(dd).getDay()] + ')' + (dd === today ? ' · 오늘' : '') + '</div>' +
+        (ts.length ? ts.map(function (t) { return row(t, today); }).join('') : '<div class="mute" style="font-size:12.5px;padding:6px 0">할 일 없음</div>');
+    }
+    return '<div class="card" id="taskBox" style="margin-top:10px;' + (over.length ? 'border:1.5px solid #F0B6A8' : '') + '">' +
+      '<div class="fhd"><b style="font-size:15px">✅ 내 할 일</b><span style="margin-left:4px;display:inline-flex;align-items:center;gap:2px;font-size:12.5px;color:var(--mute)"><button class="chip" data-tkw="-7" style="padding:2px 8px;background:#fff;border:1px solid var(--line)">‹</button>' + md(w0) + '~' + md(w1) + '<button class="chip" data-tkw="7" style="padding:2px 8px;background:#fff;border:1px solid var(--line)">›</button></span>' + fBtn('m_task') + '</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center">' + (over.length ? chip('🔴 밀린 것 ' + over.length, '#FDECEA', '#B4361E') : chip('밀린 것 없음', '#E7F4EE', '#0F6B55')) + chip('오늘 ' + todayN, '#E7F4EE', '#0F6B55') +
+      chip('이번 주 남은 것 ' + left + (doneW ? ' · 끝낸 것 ' + doneW : ''), '#F1F3F2', '#44524D') + (nod.length ? chip('날짜 없음 ' + nod.length, '#F1F3F2', '#7A8682') : '') +
+      '<button class="chip" id="tkAdd" style="margin-left:auto;font-size:12.5px;font-weight:900;padding:5px 12px;border:1.5px solid #0F6B55;color:#0F6B55;background:#fff">+ 추가</button></div>' +
+      fSum('m_task', over.length ? '<div style="margin-top:4px">' + over.slice(0, 3).map(function (t) { return row(t, today); }).join('') + (over.length > 3 ? '<div class="mute" style="font-size:12px;padding-top:6px">밀린 것 ' + (over.length - 3) + '개 더 · 펼치기</div>' : '') + '</div>' : '') +
+      fBody('m_task', (over.length ? '<div style="margin-top:12px;font-size:13px;font-weight:900;color:#B4361E">🔴 그동안 못한 것 ' + over.length + '</div>' + over.map(function (t) { return row(t, today); }).join('') : '') +
+        '<div style="margin-top:14px;font-size:13px;font-weight:900">📅 ' + md(w0) + '~' + md(w1) + ' 주간</div>' + (days || '<div class="mute" style="font-size:12.5px;padding:6px 0">이번 주 할 일 없음</div>') +
+        (nod.length ? '<div style="margin-top:14px;font-size:13px;font-weight:900;color:#5E6B67">날짜 없음 ' + nod.length + '</div>' + nod.map(function (t) { return row(t, today); }).join('') : '')) + '</div>';
+  };
+  var find = function (r) { return (S.tasks.list || []).filter(function (t) { return t.row === Number(r); })[0]; };
+  var save = function (t, act, val) {
+    return call('apiTaskSet', KEY, act, t ? t.row : 0, t ? t.title : '', val).then(function (d) { if (d && d.list) { S.tasks = d; paintTasks(); } }).catch(function (e) { toast(e); loadTasks(); });
+  };
+  var pushSheet = function (t) {
+    var today = S.tasks.today, fri = add(mon(today), 4); if (fri <= today) fri = add(fri, 7);
+    var opts = [['오늘', today], ['내일', add(today, 1)], ['금요일', fri === add(today, 1) ? add(fri, 7) : fri], ['1주 뒤', add(today, 7)]];
+    openSheet('<h4>⏭ 미루기</h4><div class="sub">' + esc(t.title) + '</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">' +
+      opts.map(function (o) { return '<button class="btn" data-tkto="' + o[1] + '" style="min-height:52px">' + o[0] + '<br><span class="mute" style="font-size:12px">' + md(o[1]) + ' (' + DOW[dt(o[1]).getDay()] + ')</span></button>'; }).join('') +
+      '</div><div class="lbl">날짜 직접 고르기</div><input class="fld" type="date" id="tkDate" value="' + add(today, 1) + '"><button class="btn pri" id="tkDateOk" style="width:100%;margin-top:8px">이 날짜로</button>');
+    var go2 = function (v) { t.due = v; closeSheet(); paintTasks(); save(t, 'due', v); toast(md(v) + '로 미뤘어요'); };
+    document.querySelectorAll('[data-tkto]').forEach(function (b) { b.onclick = function () { go2(b.dataset.tkto); }; });
+    document.getElementById('tkDateOk').onclick = function () { var v = document.getElementById('tkDate').value; if (v) go2(v); };
+  };
+  var linkify = function (s) { return esc(s).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener" style="color:#1F4E96;word-break:break-all">$1</a>').replace(/\n/g, '<br>'); };
+  var openTask = function (t) {
+    openSheet('<h4>' + esc(t.title) + '</h4><div class="sub">' + (t.due ? md(t.due) + ' (' + DOW[dt(t.due).getDay()] + ')' : '날짜 없음') + ' · ' + (t.done ? '끝냄' : '할 일') + '</div>' +
+      (t.memo ? '<div class="note" style="margin-top:12px;font-size:13.5px;line-height:1.6">' + linkify(t.memo) + '</div>' : '') +
+      '<div class="g2" style="margin-top:14px"><button class="btn pri" id="tkO1">' + (t.done ? '다시 할 일로' : '✓ 끝냈어요') + '</button><button class="btn" id="tkO2">⏭ 미루기</button></div>' +
+      '<button class="btn" style="width:100%;margin-top:8px;border-style:dashed;color:var(--mute)" id="tkO3">닫기</button>');
+    document.getElementById('tkO1').onclick = function () { closeSheet(); toggle(t); };
+    document.getElementById('tkO2').onclick = function () { pushSheet(t); };
+    document.getElementById('tkO3').onclick = closeSheet;
+  };
+  var toggle = function (t) { t.done = !t.done; paintTasks(); save(t, 'done', t.done ? 1 : 0); if (t.done) toast('끝냈어요 · ' + t.title); };
+  var addSheet = function () {
+    var today = S.tasks.today, opts = [['오늘', today], ['내일', add(today, 1)], ['1주 뒤', add(today, 7)], ['날짜 없음', '']], pick = today;
+    openSheet('<h4>✅ 할 일 추가</h4><div class="sub">할일목록 시트에 바로 들어가요</div><input class="fld" id="tkT" style="margin-top:12px" placeholder="예: 김수은님 2차 분석">' +
+      '<div class="lbl">마감일</div><div style="display:flex;gap:6px;flex-wrap:wrap">' + opts.map(function (o, i) { return '<button class="chip" data-tkp="' + o[1] + '" style="padding:8px 12px;font-weight:800;border:1.5px solid ' + (i ? 'var(--line)' : '#0F6B55') + ';background:#fff">' + o[0] + '</button>'; }).join('') + '</div>' +
+      '<input class="fld" type="date" id="tkD" style="margin-top:8px" value="' + today + '"><textarea class="fld" id="tkM" style="margin-top:8px;min-height:64px" placeholder="메모 (선택)"></textarea>' +
+      '<button class="btn pri" id="tkSave" style="width:100%;margin-top:10px">추가</button>');
+    var dI = document.getElementById('tkD');
+    document.querySelectorAll('[data-tkp]').forEach(function (b) { b.onclick = function () { pick = b.dataset.tkp; dI.value = pick; document.querySelectorAll('[data-tkp]').forEach(function (x) { x.style.borderColor = x === b ? '#0F6B55' : 'var(--line)'; }); }; });
+    document.getElementById('tkSave').onclick = function () {
+      var t = document.getElementById('tkT').value.trim(); if (!t) { toast('할 일을 적어 주세요'); return; }
+      var v = { due: dI.value || '', memo: document.getElementById('tkM').value.trim() };
+      S.tasks.list.push({ row: -Date.now(), title: t, due: v.due, memo: v.memo, done: false }); closeSheet(); paintTasks(); save(null, 'add', JSON.stringify(Object.assign({ title: t }, v))); toast('추가했어요');
+    };
+  };
+  window.paintTasks = function () {
+    var b = document.getElementById('taskBox'); if (!b) return;
+    b.outerHTML = taskCard(); bindTasks();
+  };
+  window.bindTasks = function () {
+    var b = document.getElementById('taskBox'); if (!b || !S.tasks || !S.tasks.list) return;
+    b.querySelectorAll('[data-tkdone]').forEach(function (x) { x.onclick = function (e) { e.stopPropagation(); var t = find(x.dataset.tkdone); if (t) toggle(t); }; });
+    b.querySelectorAll('[data-tkopen]').forEach(function (x) { x.onclick = function () { var t = find(x.dataset.tkopen); if (t) openTask(t); }; });
+    b.querySelectorAll('[data-tkpush]').forEach(function (x) { x.onclick = function (e) { e.stopPropagation(); var t = find(x.dataset.tkpush); if (t) pushSheet(t); }; });
+    b.querySelectorAll('[data-tkw]').forEach(function (x) { x.onclick = function (e) { e.stopPropagation(); S.tkWeek = add(S.tkWeek || mon(S.tasks.today), Number(x.dataset.tkw)); paintTasks(); }; });
+    var a = document.getElementById('tkAdd'); if (a) a.onclick = function (e) { e.stopPropagation(); addSheet(); };
+  };
+  /* 지점장 홈: 확인 필요·서포트 대기 바로 아래 */
+  var bossMainCard153 = bossMainCard;
+  bossMainCard = function () { return bossMainCard153.apply(this, arguments) + taskCard(); };
+  var bind153 = bind;
+  bind = function () { bind153.apply(this, arguments); try { bindTasks(); } catch (e) { } };
+})();
 </script>
 </body>
 </html>
