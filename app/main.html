@@ -1904,9 +1904,9 @@ function boardHtml() {
 }
 /* 앱을 열 때: 어제까지 올라온 공지를 안 읽었으면 바로 알림 */
 /* ---------- 앱 업데이트 안내 팝업 (버전마다 한 번, 확인하면 공지 읽음 처리) ---------- */
-var APP_VER = '1.1', VER_ID = 'v1.1';
-var VER_ITEMS = [['출근 인증', '사무실 도착하면 앱 열고 출근 인증 · 이번 주 현황은 모두 함께 봐요'], ['오늘의 브리핑', '출근 인증 뒤 어제 한 일 · 오늘 할 일을 정리해 드려요'],
-  ['내 주변 고객', '지금 위치에서 5km 안 내 고객을 가까운 순으로'], ['원수사 담당자 수정', "담당자가 바뀌면 담당자 화면 맨 아래 '수정하기'"], ['앱 같이 만들기', '홈 맨 아래에 아이디어 · 불편한 점을 한 줄로']];
+var APP_VER = '1.2', VER_ID = 'v1.2';
+var VER_ITEMS = [['전화·문자 자동 기록', '고객 화면·다이얼에서 건 전화는 끝나고 한 번만 누르기 · 문자는 누르면 자동 기록'], ['📞 다이얼', '홈에서 이름이나 번호 몇 자리 → 바로 전화 · 없는 번호는 가망고객 등록'],
+  ['방금 통화했어요', '휴대폰으로 직접 건 통화도 고객 화면에서 한 번 누르면 기록'], ['출근 자동 인증', '사무실 근처에서 앱만 열면 출근 인증 (주말 포함)'], ['💰 시책 예상', '성과·시책 분석 카드에 내 시책 예상 금액이 항상 보여요']];
 function verTag() { return '<div class="mute" style="text-align:center;font-size:11px;margin:18px 0 6px">서울중앙지점 앱 v' + APP_VER + '</div>'; }
 function verNeed() {
   var d = S.data; if (!d || S.verShown) return false;
@@ -1918,7 +1918,7 @@ function verSheet() {
   var li = VER_ITEMS.map(function (x, i) {
     return '<div style="display:flex;gap:12px;padding:11px 0;border-top:1px solid var(--line2)"><span style="flex-shrink:0;width:24px;height:24px;border-radius:999px;background:var(--gl);color:var(--g);font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center">' + (i + 1) + '</span><span><b style="font-size:15px">' + esc(x[0]) + '</b><span class="mute" style="display:block;font-size:13px;margin-top:2px;line-height:1.45">' + esc(x[1]) + '</span></span></div>';
   }).join('');
-  openSheet('<div style="display:flex;align-items:center;justify-content:space-between"><span class="chip c-teal">새 버전 v' + APP_VER + '</span><span class="mute" style="font-size:12px">12/10 · 박세민</span></div>' +
+  openSheet('<div style="display:flex;align-items:center;justify-content:space-between"><span class="chip c-teal">새 버전 v' + APP_VER + '</span><span class="mute" style="font-size:12px">12/12 · 박세민</span></div>' +
     '<h4 style="margin-top:10px">앱이 새로워졌어요</h4><div class="sub">앱을 완전히 닫았다가 다시 열면 바로 쓸 수 있어요</div>' +
     '<div style="margin-top:12px">' + li + '</div>' +
     '<div class="note" style="margin-top:10px;background:var(--gl);color:var(--g);font-weight:700">통화 결과를 앱에 남길수록 코칭과 지원이 정확해져요</div>' +
@@ -7823,6 +7823,105 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
   useSheet = function () { useSheet151.apply(this, arguments); link(); };
   var attBtns151 = attBtns;
   attBtns = function () { var h = attBtns151.apply(this, arguments); setTimeout(function () { var a = document.getElementById('attB'), b = document.getElementById('useB'); if (a) a.onclick = attSheet; if (b) b.onclick = useSheet; }, 1); return h; };
+})();
+/* ---------- v152 모든 고객 전화·문자 기록 · 📞 다이얼 · 고객 화면 버튼 정리 ---------- */
+(function () {
+  S.touchL = S.touchL || {};
+  var md = function (s) { s = String(s || ''); return Number(s.slice(5, 7)) + '/' + Number(s.slice(8, 10)) + ' ' + s.slice(11, 16); };
+  window.touchLine = function (c) {
+    var l = (S.touchL[c.id] || []).concat(c.touch || []).slice(0, 3);
+    return '<div id="cuLast" style="margin-top:8px;font-size:12.5px;padding:7px 10px;border-radius:10px;background:' + (l.length ? '#E7F4EE;color:#0F6B55' : '#F5F5F2;color:var(--mute)') + '">' +
+      (l.length ? '🕘 최근 연락 · ' + l.map(function (x) { return esc(md(x.at) + ' ' + x.m + (x.r ? '(' + x.r + ')' : '')); }).join(' · ') : '아직 앱에 남은 연락 기록이 없어요') + '</div>';
+  };
+  window.touchSave = function (id, name, m, r, memo) {
+    var at = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 16).replace('T', ' ');
+    (S.touchL[id] = S.touchL[id] || []).unshift({ at: at, m: m, r: r || '' });
+    var el = document.getElementById('cuLast'); if (el && S.cuOpen === id) el.outerHTML = touchLine({ id: id });
+    return call('apiTouch', KEY, S.as, id, m, r || '', memo || '').catch(function (e) { toast(e); });
+  };
+  window.touchSheet = function (id, name, m) {
+    var R = [['연결됨', '연결', 'pri'], ['부재', '부재', ''], ['다시 연락', '재연락', '']];
+    openSheet('<h4>📞 ' + esc(name) + ' 고객님 통화 어땠어요?</h4><div class="sub">' + (m === '직접 통화' ? '휴대폰으로 직접 건 통화도 한 번 누르면 기록돼요' : '한 번만 누르면 저장돼요 · 오늘 통화 수에 들어가요') + '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px">' + R.map(function (x) { return '<button class="btn ' + x[2] + '" data-tr="' + x[1] + '" style="min-height:58px;font-size:15px">' + x[0] + '</button>'; }).join('') + '</div>' +
+      '<input class="fld" id="trMemo" style="margin-top:10px" placeholder="메모 (선택) · 예: 다음 주 화요일 저녁 다시">' +
+      '<button class="btn" id="trX" style="width:100%;margin-top:10px;border-style:dashed;color:var(--mute)">기록 안 하고 닫기</button>');
+    document.querySelectorAll('[data-tr]').forEach(function (b) {
+      b.onclick = function () { touchSave(id, name, m === '직접 통화' ? '통화' : '전화', b.dataset.tr, document.getElementById('trMemo').value.trim()); toast('기록했어요 · ' + name + ' ' + b.textContent); if (S.cuBack) { var c = S.cuBack; S.cuBack = null; custDraw(c); } else closeSheet(); };
+    });
+    document.getElementById('trX').onclick = function () { if (S.cuBack) { var c = S.cuBack; S.cuBack = null; custDraw(c); } else closeSheet(); };
+  };
+  /* 앱에서 건 전화: 돌아오면 결과 한 번 · 문자는 누르면 바로 기록 */
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('[data-cid]') : null; if (!a) return;
+    if (a.dataset.way === 'sms') { touchSave(a.dataset.cid, a.dataset.nm, '문자', ''); toast('문자 연락 기록됨'); return; }
+    S.pendTouch = { id: a.dataset.cid, nm: a.dataset.nm, t: Date.now() };
+  }, true);
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden || !S.pendTouch) return;
+    var p = S.pendTouch, dt = Date.now() - p.t; S.pendTouch = null;
+    if (dt < 2500 || dt > 40 * 60000) return;
+    setTimeout(function () { touchSheet(p.id, p.nm, '전화'); }, 300);
+  });
+  /* 고객 화면: 위에 4개(전화·문자·메모·명함) + 최근 연락 + 「방금 통화했어요」 · 나머지는 더보기 */
+  var custDraw152 = custDraw;
+  custDraw = function (c) {
+    custDraw152(c); S.cuOpen = c.id;
+    var L = document.getElementById('sheet') || document.getElementById('layer') || document;
+    var tel = L.querySelector('a[href^="tel:"]'); if (!tel) return;
+    var row1 = tel.parentNode, sms = row1.querySelector('a[href^="sms:"]');
+    tel.dataset.cid = c.id; tel.dataset.nm = c.name; tel.innerHTML = '📞 전화';
+    if (sms) { sms.dataset.cid = c.id; sms.dataset.nm = c.name; sms.dataset.way = 'sms'; sms.innerHTML = '💬 문자'; }
+    row1.insertAdjacentHTML('beforebegin', touchLine(c));
+    var ap = document.getElementById('cuAp'), memo = document.getElementById('cuMemo'), card = document.getElementById('cuCard'), edit = document.getElementById('cuEdit');
+    var rowA = ap && ap.parentNode, rowB = edit && edit.parentNode;
+    var row2 = document.createElement('div'); row2.className = 'g2'; row2.style.marginTop = '8px';
+    if (memo) { memo.textContent = '📝 메모'; row2.appendChild(memo); }
+    var cardBox = card && card.closest('.card');
+    if (card) { var cb = document.createElement('button'); cb.className = 'btn'; cb.textContent = '📇 명함 보내기'; cb.onclick = function () { card.click(); }; row2.appendChild(cb); }
+    else if (ap) { ap.textContent = '📅 AP 일정'; row2.appendChild(ap); }
+    row1.after(row2);
+    var just = document.createElement('button'); just.className = 'btn'; just.style.cssText = 'width:100%;margin-top:8px;min-height:40px;font-size:13px;border-style:dashed;color:#0F6B55;border-color:#9FCFBF';
+    just.textContent = '📞 휴대폰으로 방금 통화했어요 (기록만)'; just.onclick = function () { S.cuBack = c; touchSheet(c.id, c.name, '직접 통화'); };
+    row2.after(just);
+    var more = document.createElement('div'); more.style.marginTop = '10px';
+    more.innerHTML = '<div class="fhd" style="padding:8px 2px;border-top:1px solid var(--line2)"><b style="font-size:13.5px;color:var(--mute)">더보기 · AP·방문·다이렉트·정보 고치기·서포트·자료</b>' + fBtn('cu_more') + '</div>';
+    var body = document.createElement('div'); body.dataset.fbody = 'cu_more'; if (!fOpen('cu_more')) body.style.display = 'none';
+    [rowA, rowB, cardBox, document.getElementById('cuDoc') && document.getElementById('cuDoc').closest('.card')].forEach(function (x) { if (x && x.parentNode) body.appendChild(x); });
+    more.appendChild(body); just.after(more);
+  };
+  /* 📞 다이얼: 이름·번호 몇 자리 → 내 고객 바로 전화 (기록됨) · 없는 번호는 가망고객 등록 */
+  window.dialSheet = function () {
+    openSheet('<h4>📞 다이얼</h4><div class="sub">이름이나 번호 몇 자리를 치면 내 고객이 나와요 · 여기서 건 전화는 자동으로 기록돼요</div>' +
+      '<input class="fld" id="dlQ" style="margin-top:12px;font-size:18px" inputmode="text" placeholder="이름 또는 번호 (예: 1436)" autocomplete="off"><div id="dlOut" style="margin-top:8px"></div>');
+    var q = document.getElementById('dlQ'), out = document.getElementById('dlOut'), tm;
+    var draw = function (v, l) {
+      var d = v.replace(/[^0-9]/g, '');
+      out.innerHTML = (l || []).slice(0, 8).map(function (x) {
+        return '<div class="item" style="display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line2)"><span class="t" style="flex:1;min-width:0" data-dlo="' + esc(x.id) + '"><span class="l1"><span class="nm">' + esc(x.name) + '</span> <span class="chip c-teal" style="font-size:11px">' + esc(x.kind) + '</span></span><span class="l2">' + esc([x.birth, x.phone4 ? '···' + x.phone4 : ''].filter(Boolean).join(' · ')) + '</span></span>' +
+          '<button class="btn pri" data-dlc="' + esc(x.id) + '" data-dln="' + esc(x.name) + '" style="min-height:44px;padding:0 16px">📞</button></div>';
+      }).join('') + (d.length >= 10 && !(l || []).length ? '<div class="note" style="margin-top:8px">내 고객에 없는 번호예요</div><div class="g2" style="margin-top:8px"><a class="btn" href="tel:' + d + '" target="_top">그냥 전화</a><button class="btn pri" id="dlReg">가망고객으로 등록</button></div>' :
+        v && !(l || []).length ? '<div class="mute" style="font-size:13px;padding:10px 2px">찾는 고객이 없어요 · 번호 전체를 치면 바로 걸 수 있어요</div>' : '');
+      out.querySelectorAll('[data-dlo]').forEach(function (e) { e.onclick = function () { custSheet(e.dataset.dlo); }; });
+      out.querySelectorAll('[data-dlc]').forEach(function (b) {
+        b.onclick = function () {
+          b.disabled = true;
+          call('apiCustDetail', KEY, S.as, b.dataset.dlc).then(function (c) { b.disabled = false; if (!c.phone) { toast('연락처가 없어요'); return; } S.pendTouch = { id: c.id, nm: c.name, t: Date.now() }; go('tel:' + digits(c.phone)); }).catch(function (m) { b.disabled = false; toast(m); });
+        };
+      });
+      var r = document.getElementById('dlReg'); if (r) r.onclick = function () { S.np = { src: '', stage: '첫 연락', phone: d }; prosSheet(); };
+    };
+    q.oninput = function () {
+      var v = q.value.trim(); clearTimeout(tm); if (!v) { out.innerHTML = ''; return; }
+      tm = setTimeout(function () { call('apiSearchCust', KEY, S.as, v).then(function (l) { if (q.value.trim() === v) draw(v, l); }).catch(function () { draw(v, []); }); }, 250);
+    };
+    setTimeout(function () { q.focus(); }, 200);
+  };
+  var mainHtml152 = mainHtml;
+  mainHtml = function () {
+    var h = mainHtml152.apply(this, arguments), k = '<button class="chip" id="nearBtn"';
+    if (isPartner() || h.indexOf(k) < 0) return h;
+    return h.replace(k, '<button class="chip" id="dialBtn" onclick="dialSheet()" style="border:1.5px solid #0F6B55;background:#E7F4EE;color:#0F6B55;font-weight:800;font-size:13px;padding:8px 12px">📞 다이얼</button>' + k);
+  };
 })();
 </script>
 </body>
