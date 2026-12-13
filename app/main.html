@@ -8489,6 +8489,47 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
   setTimeout(auto, 6000);
 })();
 
+/* ---------- v162 톡톡 「📢 지점 전체」 단톡방: 모두 읽고 쓰기 · 지점원은 위 버튼으로 1:1 ↔ 전체 전환 ---------- */
+(function () {
+  var G = '@지점', LBL = '📢 지점 전체';
+  var isG = function () { return S.tkRoom === G; };
+  var room0 = talkRoom; talkRoom = function () { return isG() ? G : room0.apply(this, arguments); };
+  var own0 = talkOwner; talkOwner = function () { return isG() ? false : own0.apply(this, arguments); };
+  var plain = function () { return !talkStaff() && S.data.me.role !== '지점장'; };   // 지점원 · 파트너: 목록 대신 전환 버튼
+  var list0 = talkListHtml; talkListHtml = function (tk) {
+    if (tk && tk.room === G && !tk.list.length) return '<div style="text-align:center;padding:40px 0;color:#3E5266;font-size:14px">📢 지점 모두가 보는 방이에요<br><span style="font-size:12.5px;opacity:.8">공지 · 질문 · 축하를 자유롭게 · 고객 주민번호는 자동으로 가려져요</span></div>';
+    return list0.apply(this, arguments);
+  };
+  var html0 = talkHtml; talkHtml = function () {
+    var h = html0.apply(this, arguments);
+    h = h.replace(/([^"=])@지점/g, '$1' + LBL);
+    if (isG()) {   // 전체방: 서포트용 빠른 답 버튼 숨김
+      h = h.replace(/업무 요청 톡 ·[^<]*/, '지점 모두가 보는 방 · 주민번호는 자동으로 가려져요');
+      var k = h.indexOf('<div style="display:flex;gap:6px;margin-bottom:6px;overflow-x:auto">');
+      if (k >= 0) { var e = h.indexOf('</div>', k); h = h.slice(0, k) + h.slice(e + 6); }
+    }
+    if (plain() && talkRoom()) {
+      var un = S.tkGUn || 0;
+      var sw = '<div style="display:flex;gap:8px;margin:6px 20px 0">' +
+        '<button class="chip" data-tkgo="" style="flex:1;justify-content:center;font-weight:800;' + (isG() ? 'background:#fff;border:1.5px solid var(--line)' : 'background:var(--g);color:#fff;border:1.5px solid var(--g)') + '">💬 실장님과 1:1</button>' +
+        '<button class="chip" data-tkgo="' + G + '" style="flex:1;justify-content:center;font-weight:800;' + (isG() ? 'background:var(--g);color:#fff;border:1.5px solid var(--g)' : 'background:#fff;border:1.5px solid var(--line)') + '">' + LBL + (un && !isG() ? ' <span class="chip" style="background:#E0533B;color:#fff;padding:1px 7px;margin-left:4px">' + un + '</span>' : '') + '</button></div>';
+      var t = h.indexOf('<div id="tkList"'); if (t >= 0) h = h.slice(0, t) + sw + h.slice(t);
+    }
+    return h;
+  };
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-tkgo]'); if (!b) return;
+    S.tkRoom = b.dataset.tkgo; S.tk = null; if (S.tkRoom === G) S.tkGUn = 0; render();
+  });
+  /* 지점원 화면: 전체방 안 읽은 수 */
+  var cs = document.createElement('style'); cs.textContent = 'body.tkOn #pgHelp{display:none!important}'; document.head.appendChild(cs);
+  var rend0 = render; render = function () { var r = rend0.apply(this, arguments); document.body.classList.toggle('tkOn', S.tab === 'talk'); return r; };
+  var load0 = loadTalk; loadTalk = function () {
+    load0.apply(this, arguments);
+    if (plain() && !isG()) call('apiTalkRooms', KEY).then(function (l) { var g = (l || []).filter(function (x) { return x.room === G; })[0]; var n = g ? g.unread : 0; if (n !== (S.tkGUn || 0)) { S.tkGUn = n; if (S.tab === 'talk') renderBehind(); } }).catch(function () { });
+  };
+})();
+
 </script>
 </body>
 </html>
