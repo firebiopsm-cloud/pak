@@ -8032,6 +8032,78 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
   var bind153 = bind;
   bind = function () { bind153.apply(this, arguments); try { bindTasks(); } catch (e) { } };
 })();
+/* ---------- v154 지점장: 사람별 보장 자료 확보 현황 · 이름 누르면 확보/미확보 명단 ---------- */
+(function () {
+  var pct = function (a, b) { return b ? Math.round(a * 100 / b) : 0; };
+  var md = function (s) { return /^\d{4}-\d{2}-\d{2}/.test(s || '') ? Number(s.slice(5, 7)) + '/' + Number(s.slice(8, 10)) : (s ? '✓' : ''); };
+  window.ledgerSheet = function (rebuild) {
+    openSheet('<h4>📂 보장 자료 확보 현황</h4><div class="sub">' + (rebuild ? '다시 계산하는 중… (1분 정도)' : '불러오는 중…') + '</div>');
+    call('apiLedgerSum', KEY, rebuild ? 1 : 0).then(function (d) {
+      S.ldSum = d; var tb = 0, th = 0; d.people.forEach(function (p) { tb += p.base; th += p.have; });
+      openSheet('<h4>📂 보장 자료 확보 현황</h4><div class="sub">제안서·보장분석·담보 데이터 중 하나라도 있으면 확보 · ' + esc(d.at || '') + ' 기준</div>' +
+        '<div class="card" style="margin:12px 0 0;width:auto;background:#E7F4EE;border:0"><b style="font-size:15px;color:#0F6B55">지점 전체 ' + th.toLocaleString() + ' / ' + tb.toLocaleString() + '명 · ' + pct(th, tb) + '%</b></div>' +
+        '<div style="margin-top:6px">' + d.people.map(function (p) {
+          var r = pct(p.have, p.base), me = p.name === S.data.me.name;
+          return '<button class="item" data-ldw="' + esc(p.name) + '" style="padding:11px 2px;display:flex;align-items:center;gap:10px;width:100%">' +
+            '<span style="flex:1;min-width:0;text-align:left"><span style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:15px">' + esc(p.name) + (me ? ' <span class="chip c-teal" style="font-size:11px">나</span>' : '') + '</b>' +
+            '<b style="font-size:14px;color:' + (p.have ? '#0F6B55' : '#B4361E') + '">' + p.have.toLocaleString() + ' / ' + p.base.toLocaleString() + '명 · ' + r + '%</b></span>' +
+            '<span style="display:block;height:7px;border-radius:9px;background:#EEF1F0;margin-top:6px;overflow:hidden"><span style="display:block;height:100%;width:' + Math.max(r, p.have ? 2 : 0) + '%;background:#1D9E75"></span></span>' +
+            '<span class="mute" style="display:block;font-size:12px;margin-top:4px">📄 제안서 ' + p.p + ' · 📊 보장분석 ' + p.a + ' · 🛡 담보 ' + p.c + (p.req ? ' · ⏳ 요청 중 ' + p.req : '') + (p.old ? ' · 🔁 오래됨 ' + p.old : '') + '</span></span>' + CHEV + '</button>';
+        }).join('') + '</div>' +
+        '<button class="btn" id="ldRe" style="width:100%;margin-top:12px;border-style:dashed;color:var(--mute)">🔄 지금 다시 계산 (1분 정도)</button>');
+      document.querySelectorAll('[data-ldw]').forEach(function (b) { b.onclick = function () { ledgerList(b.dataset.ldw); }; });
+      document.getElementById('ldRe').onclick = function () { ledgerSheet(1); };
+    }).catch(function (e) { openSheet('<h4>📂 보장 자료 확보 현황</h4><div class="note">' + esc(String(e && e.message || e)) + '</div>'); });
+  };
+  window.ledgerList = function (who, tab) {
+    openSheet('<h4>' + esc(who) + ' · 보장 자료</h4><div class="sub">명단 불러오는 중…</div>');
+    call('apiLedgerList', KEY, who).then(function (d) {
+      var cur = tab || 'none', q = '', lim = 200;
+      var draw = function () {
+        var L = (cur === 'have' ? d.have : d.none).filter(function (x) { return !q || x.name.indexOf(q) >= 0; });
+        var me = who === S.data.me.name;
+        document.getElementById('ldOut').innerHTML = (L.length ? L.slice(0, lim).map(function (x) {
+          var tags = [x.p ? '📄 ' + md(x.p) : '', x.a ? '📊 ' + md(x.a) : '', x.c ? '🛡 ' + md(x.c) : ''].filter(Boolean).join(' · ');
+          var badge = x.st === '오래됨' ? '<span class="chip" style="font-size:11px;background:#FFF4E0;color:#8A5A00">🔁 오래됨</span>' : x.st === '요청 중' ? '<span class="chip" style="font-size:11px;background:#FFFBEA;color:#8A6D00">⏳ 요청 중</span>' : '';
+          return '<div class="item" ' + (me ? 'data-ldc="' + esc(x.id) + '" style="cursor:pointer;' : 'style="') + 'padding:9px 2px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #EEF1F0"><span style="flex:1;min-width:0"><b style="font-size:14.5px">' + esc(x.name) + '</b> ' + badge +
+            '<span class="mute" style="display:block;font-size:12px;margin-top:2px">' + (tags || '자료 없음') + (x.n ? ' · 계약 ' + x.n + '건' : '') + (x.next && cur === 'have' ? ' · 점검 ' + md(x.next) : '') + '</span></span>' + (me ? CHEV : '') + '</div>';
+        }).join('') + (L.length > lim ? '<button class="btn" id="ldMore" style="width:100%;margin-top:8px">' + (L.length - lim) + '명 더 보기</button>' : '') : '<div class="mute" style="padding:14px 2px;font-size:13px">' + (q ? '찾는 이름이 없어요' : cur === 'have' ? '아직 확보한 고객이 없어요' : '모두 확보했어요') + '</div>');
+        document.querySelectorAll('[data-ldc]').forEach(function (e) { e.onclick = function () { custSheet(e.dataset.ldc); }; });
+        var m = document.getElementById('ldMore'); if (m) m.onclick = function () { lim += 300; draw(); };
+        document.querySelectorAll('[data-ldt]').forEach(function (b) { var on = b.dataset.ldt === cur; b.style.background = on ? '#0F6B55' : '#fff'; b.style.color = on ? '#fff' : '#17211E'; });
+      };
+      openSheet('<h4>' + esc(who) + ' · 보장 자료</h4><div class="sub">' + (d.have.length + d.none.length).toLocaleString() + '명 중 ' + d.have.length.toLocaleString() + '명 확보 · ' + pct(d.have.length, d.have.length + d.none.length) + '%</div>' +
+        '<div class="g2" style="margin-top:12px"><button class="btn" data-ldt="have" style="min-height:46px;font-weight:900">✅ 보관 ' + d.have.length.toLocaleString() + '명</button><button class="btn" data-ldt="none" style="min-height:46px;font-weight:900">⬜ 미보관 ' + d.none.length.toLocaleString() + '명</button></div>' +
+        '<input class="fld" id="ldQ" style="margin-top:8px" placeholder="이름으로 찾기">' +
+        '<div id="ldOut" style="margin-top:6px"></div>' +
+        '<button class="btn" id="ldBack" style="width:100%;margin-top:10px;border-style:dashed;color:var(--mute)">‹ 전체 현황으로</button>');
+      document.querySelectorAll('[data-ldt]').forEach(function (b) { b.onclick = function () { cur = b.dataset.ldt; lim = 200; draw(); }; });
+      document.getElementById('ldQ').oninput = function (e) { q = e.target.value.trim(); lim = 200; draw(); };
+      document.getElementById('ldBack').onclick = function () { ledgerSheet(); };
+      draw();
+    }).catch(function (e) { openSheet('<h4>' + esc(who) + '</h4><div class="note">' + esc(String(e && e.message || e)) + '</div>'); });
+  };
+  /* 들어가는 곳: 지점 현황 탭 관리 도구 · 핵심 숫자 화면 맨 위 */
+  var af154 = applyFolds;
+  applyFolds = function () {
+    af154.apply(this, arguments);
+    if (!S.data || S.data.me.role !== '지점장' || mirror() || S.tab !== 'boss') return;
+    var g = document.querySelector('.tools4');
+    if (g && !document.getElementById('ldBtn')) { var b = document.createElement('button'); b.className = 'btn'; b.id = 'ldBtn'; b.style.cssText = 'min-height:46px;font-size:13px;justify-content:flex-start;text-align:left;grid-column:1 / -1;border:1.5px solid #0F6B55;color:#0F6B55;font-weight:900'; b.textContent = '📂 보장 자료 확보 현황 (사람별 보관·미보관 명단)'; b.onclick = function () { ledgerSheet(); }; g.prepend(b); }
+  };
+  var kpiSheet154 = kpiSheet;
+  kpiSheet = function () {
+    kpiSheet154.apply(this, arguments);
+    if (!S.data || S.data.me.role !== '지점장' || mirror()) return;
+    [50, 800, 2000, 5000].forEach(function (t) {
+      setTimeout(function () {
+        var h = document.querySelector('#layer .sheet h4'); if (!h || document.getElementById('ldBtn2') || !/핵심 숫자|이번 달/.test(h.textContent)) return;
+        h.insertAdjacentHTML('afterend', '<button class="btn" id="ldBtn2" style="width:100%;margin-top:10px;border:1.5px solid #0F6B55;color:#0F6B55;font-weight:900">📂 사람별 보관·미보관 명단 보기</button>');
+        document.getElementById('ldBtn2').onclick = function () { ledgerSheet(); };
+      }, t);
+    });
+  };
+})();
 </script>
 </body>
 </html>
