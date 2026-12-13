@@ -7556,6 +7556,8 @@ function kpiSheet(k) {
       S.kpi = null; S.myCusts = null; closeSheet();
       openSheet('<h4>📁 기계약자 폴더 분석 완료</h4><div class="sub">고객 폴더 ' + r.folders + '개 중 ' + r.matched + '명을 고객과 연결했어요.</div>' +
         '<div class="g2" style="margin-top:12px"><div class="card" style="text-align:center"><div class="mute" style="font-size:12px">제안서 있음</div><div style="font-size:24px;font-weight:900">' + r.withP + '명</div></div><div class="card" style="text-align:center"><div class="mute" style="font-size:12px">보장분석 있음</div><div style="font-size:24px;font-weight:900">' + r.withA + '명</div></div></div>' +
+        (r.cut ? '<div class="note" style="margin-top:10px;background:#FFF4E0">폴더가 많아 이번엔 여기까지 봤어요. 「📁 폴더에서 제안서 찾기」를 한 번 더 누르면 이어서 봐요.</div>' : '') +
+        (r.noFolder ? '<div class="mute" style="font-size:12.5px;margin-top:8px">기계약자 ' + r.base + '명 중 ' + r.noFolder + '명은 아직 고객 폴더가 없어요.</div>' : '') +
         (r.unmatched ? '<div class="note" style="margin-top:10px">' + r.unmatched + '개 폴더는 이름이 같은 고객이 여러 명이거나 못 찾았어요. 지점장 DB 「폴더 자료」 탭에서 확인할 수 있어요.</div>' : '') +
         '<button class="btn pri" style="width:100%;margin-top:14px" onclick="closeSheet();render()">확인</button>');
     }).catch(function (m) { b.disabled = false; b.textContent = '📁 내 기계약자 폴더에서 제안서 찾기'; toast(m); });
