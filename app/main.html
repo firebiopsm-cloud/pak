@@ -8366,6 +8366,56 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
   setTimeout(auto, 4000);
 })();
 
+/* ---------- v160 PC 알림: 탭이 열려 있으면 새 톡톡 · 서포트 · 공지를 윈도우 알림 + 소리로 (PC만) ---------- */
+(function () {
+  if (!('Notification' in window)) return;
+  var last = null, base = document.title, timer = null;
+  var on = function () { return isWide() && S.data && !mirror() && Notification.permission === 'granted'; };
+  var beep = function () { try { var c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.value = .08; o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .18); } catch (e) { } };
+  var notify = function (title, body, tab) {
+    try {
+      var n = new Notification(title, { body: body, icon: 'icon-192.png', tag: 'sj-' + tab });
+      n.onclick = function () { window.focus(); n.close(); if (tab) { try { closeSheet(); } catch (e) { } S.tab = tab; render(); } };
+    } catch (e) { }
+    beep();
+  };
+  var check = function () {
+    if (!on()) return;
+    call('apiBadge', KEY).then(function (b) {
+      var total = (b.talk || 0) + (b.pop || 0) + (b.wait || 0) + (b.nt || 0);
+      document.title = (total ? '(' + total + ') ' : '') + base;
+      if (S.data) { S.data.talk = b.talk; try { drawNav(); } catch (e) { } }
+      var away = document.hidden || !document.hasFocus();
+      if (last && away) {
+        if (b.talk > last.talk) notify('💬 톡톡 새 메시지', (b.from ? b.from + ' · ' : '') + (b.talk - last.talk) + '개', 'talk');
+        if (b.pop > last.pop) notify('🧾 서포트 결과 도착', '요청한 건에 답이 왔어요', 'sup');
+        if (b.wait > last.wait) notify('🧾 새 서포트 요청', '처리할 요청 ' + b.wait + '건', 'sup');
+        if (b.nt > last.nt) notify('📢 새 공지', '앱에서 확인해 주세요', '');
+      }
+      last = b;
+    }).catch(function () { });
+  };
+  /* 왼쪽 아래 「🔔 PC 알림 켜기」 (허용 전까지만 보임) */
+  var css = document.createElement('style');
+  css.textContent = '#pnBtn{display:none}@media (min-width:1100px){#pnBtn{display:block;position:fixed;left:12px;bottom:60px;width:188px;z-index:15;border:1.5px solid #0F6B55;color:#fff;background:#0F6B55;border-radius:12px;padding:10px 0;font-weight:900;font-size:13.5px;cursor:pointer}}';
+  document.head.appendChild(css);
+  var btn = function () {
+    var b = document.getElementById('pnBtn');
+    if (Notification.permission !== 'default' || !isWide()) { if (b) b.remove(); return; }
+    if (b) return;
+    b = document.createElement('button'); b.id = 'pnBtn'; b.textContent = '🔔 PC 알림 켜기';
+    b.onclick = function () { Notification.requestPermission().then(function (p) { btn(); if (p === 'granted') { toast('알림을 켰어요 · 탭을 열어 두면 새 소식이 알림으로 와요'); check(); } else toast('알림이 꺼져 있어요 · 주소창 왼쪽 자물쇠에서 켤 수 있어요'); }); };
+    document.body.appendChild(b);
+  };
+  var start = function () {
+    if (!S.data) { setTimeout(start, 3000); return; }
+    btn(); check();
+    if (!timer) timer = setInterval(function () { btn(); check(); }, 90000);
+  };
+  setTimeout(start, 5000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+})();
+
 </script>
 </body>
 </html>
