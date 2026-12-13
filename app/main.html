@@ -8276,6 +8276,96 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
   window.addEventListener('resize', function () { var p = pcBoss(); if (wasPc !== null && p !== wasPc && S.data) { if (!p && S.tab === 'ledger') S.tab = 'main'; render(); } wasPc = p; });
 })();
 
+/* ---------- v159 PC 대시보드 마스터하기: PC로 처음 열면 따라 하기 안내 팝업 · 끝내면 업데이트 공지 읽음 처리 ---------- */
+(function () {
+  var NID = 'n1797152990000';
+  var css = document.createElement('style');
+  css.textContent = '#pgDim{position:fixed;inset:0;background:rgba(10,25,20,.55);z-index:90}#pgHole{position:fixed;z-index:91;border-radius:14px;box-shadow:0 0 0 4px #FFD54A,0 0 0 9999px rgba(10,25,20,.55);pointer-events:none;transition:all .25s}' +
+    '#pgCard{position:fixed;z-index:92;width:420px;background:#fff;border-radius:18px;padding:20px 22px;box-shadow:0 14px 40px rgba(0,0,0,.3);font-size:14.5px;line-height:1.65}#pgCard h3{font-size:19px;font-weight:900;margin:6px 0 6px}' +
+    '#pgCard .pgb{display:flex;gap:8px;margin-top:14px}#pgCard .pgb button{border:1.5px solid var(--line2);background:#fff;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer;font-size:13.5px}#pgCard .pgb .pri{background:#0F6B55;border-color:#0F6B55;color:#fff;margin-left:auto}' +
+    '#pgCard .bar{display:flex;gap:5px;margin-top:12px}#pgCard .bar i{flex:1;height:5px;border-radius:9px;background:#E3E8E6}#pgCard .bar i.on{background:#1D9E75}' +
+    '#pgHelp{display:none}@media (min-width:1100px){#pgHelp{display:block;position:fixed;left:12px;bottom:14px;width:188px;z-index:15;border:1.5px solid #2F6BC0;color:#2F6BC0;background:#fff;border-radius:12px;padding:10px 0;font-weight:900;font-size:13.5px;cursor:pointer}}';
+  document.head.appendChild(css);
+  var me = function () { return S.data && S.data.me; };
+  var doneKey = function () { return 'pcg_' + NID + '_' + (me() ? me().name : ''); };
+  var role = function () { var r = me() ? me().role : ''; return r === '지점장' ? 'boss' : (r === '서포트 실장' ? 'sec' : (['콜 매니저', '서포트 매니저'].indexOf(r) >= 0 ? 'cm' : (r === '파트너' ? 'pt' : 'tfa'))); };
+  var steps = function () {
+    var r = role(), center = {
+      tfa: '홈에서 오늘 할 일을 보고, 고객을 누르면 오른쪽에 자세히 떠요. 통화 결과는 고객 창에서 한 번 누르면 기록돼요.',
+      sec: '「요청」에서 들어온 요청을 처리해요. 요청을 누르면 오른쪽에 내용과 파일이 떠요.',
+      cm: '「TA 지원」에서 지원할 지점원을 고르고 다음 전화를 이어서 해요. 결과는 한 번 누르면 기록돼요.',
+      pt: '「내 고객」과 「요청」에서 고객을 찾고 요청을 주고받아요.',
+      boss: '홈 위쪽 숫자 · 지점원 표 · 「보장 자료」 화면에서 지점 전체를 봐요.'
+    }[r];
+    var L = [
+      { sel: 'nav', t: '① 왼쪽 메뉴', b: '화면은 왼쪽 메뉴로 옮겨 다녀요. 빨간 숫자는 아직 안 본 것이에요.' },
+      { sel: '#app', t: '② 가운데 화면', b: center },
+      { sel: '#paneHint,#layer .sheet', t: '③ 오른쪽 상세 창', b: '고객이나 요청을 누르면 이 자리에 자세히 떠요. Esc 키를 누르면 닫혀요.' },
+      { sel: '#rail', t: '④ 오른쪽 바로가기 줄', b: '원수사 아이콘을 누르면 아이디 · 비밀번호를 보고 복사하거나, 바뀌었으면 바로 수정해요. 🌐 사이트 열기로 바로 로그인.' + (r === 'sec' || r === 'cm' ? ' 맨 위 「👤 누구 계정」에서 지원하는 분 계정으로 바꿔요.' : '') },
+      { sel: '#pgHelp', t: '⑤ 언제든 다시 보기', b: '왼쪽 아래 「❓ 사용법」을 누르면 이 안내를 다시 볼 수 있어요.' }
+    ];
+    return L;
+  };
+  var close = function () { ['pgDim', 'pgHole', 'pgCard'].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); }); };
+  var finish = function () {
+    try { localStorage.setItem(doneKey(), new Date().toISOString()); } catch (e) { }
+    close();
+    if (role() !== 'boss') call('apiNoticeRead', KEY, NID).then(function () { }).catch(function () { });
+    toast('PC 대시보드 마스터 완료! 🎉');
+  };
+  var target = function (sel) { var l = document.querySelectorAll(sel); for (var i = 0; i < l.length; i++) { var r = l[i].getBoundingClientRect(); if (r.width > 20 && r.height > 20) return r; } return null; };
+  var show = function (i) {
+    var L = steps(); close();
+    var dim = document.createElement('div'); dim.id = 'pgDim'; document.body.appendChild(dim);
+    var card = document.createElement('div'); card.id = 'pgCard'; document.body.appendChild(card);
+    if (i < 0) {
+      dim.style.background = 'rgba(10,25,20,.55)';
+      card.style.left = '50%'; card.style.top = '50%'; card.style.transform = 'translate(-50%,-50%)'; card.style.width = '480px';
+      card.innerHTML = '<span class="chip" style="background:#FFF4E0;color:#8A5A00;font-weight:900">PC 대시보드</span><h3>🖥 PC 화면 마스터하기 (1분)</h3>' +
+        '<div>PC에서는 한 화면에 <b>왼쪽 메뉴 · 가운데 목록 · 오른쪽 상세</b>가 같이 보여요. 다섯 군데만 따라 보면 끝!</div>' +
+        '<div style="background:#F6F8F7;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:13.5px">📢 내일(12/14)부터 차례대로 바뀌는 내용은 업데이트 공지에 있어요.</div>' +
+        '<div class="pgb"><button id="pgLater">나중에</button><button id="pgNt">📢 공지 보기</button><button class="pri" id="pgGo">▶ 따라 하기</button></div>';
+      document.getElementById('pgLater').onclick = close;
+      document.getElementById('pgNt').onclick = function () { close(); try { ntSheet(NID); } catch (e) { } };
+      document.getElementById('pgGo').onclick = function () { show(0); };
+      return;
+    }
+    var s = L[i], r = target(s.sel);
+    if (r) {
+      dim.style.background = 'transparent';
+      var h = document.createElement('div'); h.id = 'pgHole'; document.body.appendChild(h);
+      h.style.left = (r.left - 6) + 'px'; h.style.top = (r.top - 6) + 'px'; h.style.width = (r.width + 12) + 'px'; h.style.height = Math.min(r.height + 12, window.innerHeight - r.top) + 'px';
+      var x = r.right + 18, y = Math.max(16, Math.min(r.top + 20, window.innerHeight - 280));
+      if (x + 430 > window.innerWidth) x = Math.max(16, r.left - 440);
+      if (x < 16) { x = Math.max(16, (window.innerWidth - 420) / 2); y = Math.min(window.innerHeight - 280, r.top + 40); }
+      card.style.left = x + 'px'; card.style.top = y + 'px';
+    } else { card.style.left = '50%'; card.style.top = '50%'; card.style.transform = 'translate(-50%,-50%)'; }
+    var last = i === L.length - 1;
+    card.innerHTML = '<div style="display:flex;align-items:center"><span class="chip" style="background:#E7F4EE;color:#0F6B55;font-weight:900">따라 하기</span><span class="mute" style="margin-left:auto">' + (i + 1) + ' / ' + L.length + '</span></div>' +
+      '<h3>' + s.t + '</h3><div>' + s.b + '</div><div class="bar">' + L.map(function (x, k) { return '<i' + (k <= i ? ' class="on"' : '') + '></i>'; }).join('') + '</div>' +
+      '<div class="pgb"><button id="pgSkip">그만 보기</button>' + (i ? '<button id="pgPrev">‹ 이전</button>' : '') + '<button class="pri" id="pgNext">' + (last ? '✅ 다 익혔어요' : '다음 ›') + '</button></div>';
+    document.getElementById('pgSkip').onclick = close;
+    var p = document.getElementById('pgPrev'); if (p) p.onclick = function () { show(i - 1); };
+    document.getElementById('pgNext').onclick = function () { if (last) finish(); else show(i + 1); };
+  };
+  window.pcGuide = function () { show(-1); };
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.getElementById('pgCard')) close(); });
+  /* 왼쪽 아래 ❓ 사용법 (PC만) */
+  var btn = function () { if (document.getElementById('pgHelp') || !document.body) return; var b = document.createElement('button'); b.id = 'pgHelp'; b.textContent = '❓ 사용법 · 마스터하기'; b.onclick = function () { show(-1); }; document.body.appendChild(b); };
+  /* PC로 처음 열면 자동으로 (지점장은 제외 · 다른 팝업이 떠 있으면 기다렸다가) */
+  var tries = 0;
+  var auto = function () {
+    tries++;
+    if (!S.data || !me()) { if (tries < 40) setTimeout(auto, 3000); return; }
+    btn();
+    if (!isWide() || role() === 'boss' || mirror()) return;
+    try { if (localStorage.getItem(doneKey())) return; } catch (e) { return; }
+    if (document.querySelector('#layer .sheet') || document.getElementById('pgCard')) { if (tries < 40) setTimeout(auto, 3000); return; }
+    show(-1);
+  };
+  setTimeout(auto, 4000);
+})();
+
 </script>
 </body>
 </html>
