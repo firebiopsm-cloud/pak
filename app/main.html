@@ -8416,6 +8416,79 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
   document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
 })();
 
+/* ---------- v161 휴대폰 마스터하기: 지점원이 휴대폰으로 처음 열면 따라 하기 (다이얼 · 고객 찾기 · 내 주변 문자 · 원수사) ---------- */
+(function () {
+  var NID = 'n1797152990000';
+  var css = document.createElement('style');
+  css.textContent = '@media (max-width:1099px){#pgHelp{display:block!important;position:fixed;right:14px;bottom:86px;left:auto;width:46px;height:46px;border-radius:50%;padding:0;z-index:15;border:1.5px solid #2F6BC0;background:#fff;color:#2F6BC0;font-size:0;box-shadow:0 4px 14px rgba(0,0,0,.15)}#pgHelp::before{content:"❓";font-size:20px}' +
+    '#pgCard.m{left:12px!important;right:12px;width:auto!important;transform:none!important}}';
+  document.head.appendChild(css);
+  var me = function () { return S.data && S.data.me; };
+  var tfa = function () { var r = me() ? me().role : ''; return r === 'TFA' || r === '파트너'; };
+  var key = function () { return 'pgm_' + NID + '_' + (me() ? me().name : ''); };
+  var STEPS = [
+    { sel: '#dialBtn', t: '① 📞 다이얼', b: '이름이나 번호 몇 자리만 치면 바로 전화. 끊고 나서 결과(연결·부재·재연락·AP)를 한 번 누르면 기록 끝.' },
+    { sel: '[data-more="cust"]', t: '② 🔍 고객 찾기', b: '고객을 누르면 계약 · 최근 연락 · 자료가 한 번에 떠요. 전화 · 문자 · 명함 · 자료 올리기도 거기서 바로.' },
+    { sel: '#nearBtn', t: '③ 📍 내 주변 고객 → 문자', b: '지금 위치 가까운 고객이 순서대로 나와요. 「근처 방문 문자」를 누르면 「지금 ○○ 근처라 연락드려요」 문구가 채워진 채로 문자 앱이 열려요. <b>보내기는 직접</b> 눌러야 가요. 문구는 「내 문자 문구」에서 바꿀 수 있어요.' },
+    { sel: '[data-tab-go="ins"]', t: '④ 🔑 원수사', b: '보험사 아이디 · 비밀번호 보기 · 복사, 바뀌었으면 바로 수정.' },
+    { sel: 'nav', t: '⑤ 아래 메뉴', b: '톡톡 · 영업 · 서포트 · 성과로 옮겨 다녀요. 빨간 숫자는 아직 안 본 것.' },
+    { sel: '#pgHelp', t: '⑥ 다시 보기', b: '오른쪽 아래 ❓를 누르면 이 안내를 언제든 다시 볼 수 있어요.' }
+  ];
+  var close = function () { ['pgDim', 'pgHole', 'pgCard'].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); }); };
+  var find = function (sel) { var l = document.querySelectorAll(sel); for (var i = 0; i < l.length; i++) { var r = l[i].getBoundingClientRect(); if (r.width > 10 && r.height > 10) return l[i]; } return null; };
+  var finish = function () { try { localStorage.setItem(key(), new Date().toISOString()); } catch (e) { } close(); call('apiNoticeRead', KEY, NID).catch(function () { }); toast('휴대폰 마스터 완료! 🎉'); };
+  var card = function (html) { var d = document.createElement('div'); d.id = 'pgDim'; document.body.appendChild(d); var c = document.createElement('div'); c.id = 'pgCard'; c.className = 'm'; c.innerHTML = html; document.body.appendChild(c); return { d: d, c: c }; };
+  var show = function (i) {
+    close();
+    if (i < 0) {
+      var o = card('<span class="chip" style="background:#FFF4E0;color:#8A5A00;font-weight:900">휴대폰</span><h3>📱 앱 마스터하기 (1분)</h3><div>밖에서 제일 많이 쓰는 <b>다이얼 · 고객 찾기 · 내 주변 문자 · 원수사</b>만 따라 보면 끝!</div>' +
+        '<div class="pgb"><button id="pgLater">나중에</button><button id="pgNt">📢 공지</button><button class="pri" id="pgGo">▶ 따라 하기</button></div>');
+      o.c.style.top = '30%';
+      document.getElementById('pgLater').onclick = close;
+      document.getElementById('pgNt').onclick = function () { close(); try { ntSheet(NID); } catch (e) { } };
+      document.getElementById('pgGo').onclick = function () { if (S.tab !== 'main') { S.tab = 'main'; render(); } setTimeout(function () { show(0); }, 300); };
+      return;
+    }
+    var L = STEPS.filter(function (s) { return find(s.sel); });
+    if (!L.length) { finish(); return; }
+    if (i >= L.length) i = L.length - 1;
+    var s = L[i], el = find(s.sel), last = i === L.length - 1;
+    if (el && s.sel !== 'nav' && s.sel !== '#pgHelp') el.scrollIntoView({ block: 'center' });
+    setTimeout(function () {
+      close();
+      var o = card('<div style="display:flex;align-items:center"><span class="chip" style="background:#E7F4EE;color:#0F6B55;font-weight:900">따라 하기</span><span class="mute" style="margin-left:auto">' + (i + 1) + ' / ' + L.length + '</span></div>' +
+        '<h3>' + s.t + '</h3><div>' + s.b + '</div><div class="bar">' + L.map(function (x, k) { return '<i' + (k <= i ? ' class="on"' : '') + '></i>'; }).join('') + '</div>' +
+        '<div class="pgb"><button id="pgSkip">그만</button>' + (i ? '<button id="pgPrev">‹</button>' : '') + '<button class="pri" id="pgNext">' + (last ? '✅ 다 익혔어요' : '다음 ›') + '</button></div>');
+      var r = find(s.sel); r = r && r.getBoundingClientRect();
+      if (r) {
+        o.d.style.background = 'transparent';
+        var h = document.createElement('div'); h.id = 'pgHole'; document.body.appendChild(h);
+        h.style.left = (r.left - 5) + 'px'; h.style.top = (r.top - 5) + 'px'; h.style.width = (r.width + 10) + 'px'; h.style.height = (r.height + 10) + 'px';
+        var below = r.bottom + 14, ch = o.c.offsetHeight || 230;
+        o.c.style.top = (below + ch < window.innerHeight - 10 ? below : Math.max(10, r.top - ch - 14)) + 'px';
+      } else o.c.style.top = '30%';
+      document.getElementById('pgSkip').onclick = close;
+      var p = document.getElementById('pgPrev'); if (p) p.onclick = function () { show(i - 1); };
+      document.getElementById('pgNext').onclick = function () { if (last) finish(); else show(i + 1); };
+    }, 350);
+  };
+  var help = function () {
+    var b = document.getElementById('pgHelp');
+    if (b && !b.dataset.m) { b.dataset.m = '1'; var pc = b.onclick; b.onclick = function () { if (isWide()) pc && pc(); else show(-1); }; }
+  };
+  var tries = 0;
+  var auto = function () {
+    tries++;
+    if (!S.data || !me() || !document.getElementById('pgHelp')) { if (tries < 40) setTimeout(auto, 3000); return; }
+    help();
+    if (isWide() || !tfa() || mirror()) return;
+    try { if (localStorage.getItem(key())) return; } catch (e) { return; }
+    if (document.querySelector('#layer .sheet') || document.getElementById('pgCard')) { if (tries < 40) setTimeout(auto, 3000); return; }
+    show(-1);
+  };
+  setTimeout(auto, 6000);
+})();
+
 </script>
 </body>
 </html>
