@@ -8358,7 +8358,7 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
     tries++;
     if (!S.data || !me()) { if (tries < 40) setTimeout(auto, 3000); return; }
     btn();
-    if (!isWide() || role() === 'boss' || mirror()) return;
+    if (!isWide() || role() === 'boss' || role() === 'cm' || mirror()) return;   // 콜 매니저는 v163 따라하기
     try { if (localStorage.getItem(doneKey())) return; } catch (e) { return; }
     if (document.querySelector('#layer .sheet') || document.getElementById('pgCard')) { if (tries < 40) setTimeout(auto, 3000); return; }
     show(-1);
@@ -8530,6 +8530,212 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
   };
 })();
 
+
+/* ---------- v163 콜 매니저 TA 지원 새 화면: 지원 대상만(지점장 먼저) · 다음 전화 카드에서 결과 한 번 · 지난 기록 · 탭 3개 + 따라하기 ---------- */
+(function () {
+  var css = document.createElement('style');
+  css.textContent = '.cmChips{display:flex;gap:7px;flex-wrap:wrap;padding:0 20px}.cmChips button{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:7px 12px;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}' +
+    '.cmChips button.on{border-color:#1D9E75;background:#E7F4EE;color:#0F6B55}.cmChips button.boss{border-width:2px}.cmChips small{opacity:.7;font-weight:700}' +
+    '.cmNext{margin:12px 20px 0;background:#0F6B55;color:#fff;border-radius:18px;padding:16px}.cmNext .tg{font-size:12px;opacity:.85}.cmNext b.nm{display:block;font-size:21px;margin-top:4px}.cmNext .sb{font-size:13px;opacity:.88}' +
+    '.cmNext .hist{margin-top:6px;font-size:12.5px;background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:10px;padding:6px 10px;text-align:left;width:100%;font:inherit;cursor:pointer}' +
+    '.cmNext .callb{display:block;background:#fff;color:#0F6B55;border-radius:12px;text-align:center;padding:12px;font-weight:900;margin-top:10px;text-decoration:none;font-size:16px}' +
+    '.cmNext .rs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}.cmNext .rs button{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:10px;padding:10px 0;font:inherit;font-size:13px;font-weight:800;cursor:pointer}' +
+    '.cmNext .rs button[disabled]{opacity:.5}.cmTabs{display:flex;gap:6px;padding:0 20px;margin-top:14px}.cmTabs button{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 4px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}' +
+    '.cmTabs button.on{background:#0F6B55;border-color:#0F6B55;color:#fff}' +
+    '@media (min-width:1100px){.cmNext .rs button{font-size:14px}}';
+  document.head.appendChild(css);
+  var BOSS = function (n) { try { return ttl(n) === '지점장'; } catch (e) { return n === '박세민'; } };
+  var RES = [['부재', '부재'], ['번호상이', '번호X'], ['거절', '거절'], ['재컨택', '재통화'], ['AP확보', 'AP']];
+  var md5 = function (s) { return String(s || '').slice(5).replace('-', '/'); };
+
+  cmHtml = function () {
+    var d = S.data, h = d.home, cm = d.cm || { support: [], today: 0, month: 0, byTfa: {}, reject: {} }, me = d.me;
+    var dt = new Date(d.today + 'T00:00:00'), wk = ['일', '월', '화', '수', '목', '금', '토'][dt.getDay()];
+    var html = '<div class="top"><div><small>' + (dt.getMonth() + 1) + '월 ' + dt.getDate() + '일 ' + wk + '요일 · 이번 달 ' + cm.month + '통</small><h1>☎ ' + esc(S.asSupName || me.name) + '님, 오늘 TA</h1></div><button class="pill" style="border:0" id="toRecent">오늘 ' + cm.today + '통 ›</button></div>';
+    html += (S.asRole ? mirrorBar() : viewSwitch()) + supCard();
+    var pool = me.tfas.filter(function (n) { return (me.partners || []).indexOf(n) < 0; });
+    var sup = (cm.support || []).filter(function (n) { return pool.indexOf(n) >= 0; });
+    sup.sort(function (a, b) { return (BOSS(b) ? 1 : 0) - (BOSS(a) ? 1 : 0) || ((cm.reqBy || {})[b] || 0) - ((cm.reqBy || {})[a] || 0); });
+    var others = pool.filter(function (n) { return sup.indexOf(n) < 0; });
+    var chip = function (n) {
+      var on = n === d.who, cnt = cm.byTfa[n] || 0, rq = (cm.reqBy || {})[n] || 0;
+      return '<button data-cm="' + esc(n) + '" class="' + (on ? 'on' : '') + (BOSS(n) ? ' boss' : '') + '">' + (BOSS(n) ? '★ ' : '') + esc(n) + ' <b>' + cnt + '</b>' + (on && h ? '<small> / 남 ' + h.callTotal + '</small>' : '') +
+        (rq ? ' <small style="background:#E0A800;color:#fff;border-radius:99px;padding:0 6px;opacity:1">🙋' + rq + '</small>' : '') + '</button>';
+    };
+    html += '<div class="sec"><h2>지원할 사람</h2><span class="mute" style="font-size:12px">숫자 = 오늘 통화 · ★ 지점장 먼저</span></div><div class="cmChips" id="cmChips">' + sup.map(chip).join('') +
+      (others.length ? '<button id="cmMore" style="border-style:dashed;color:var(--mute)">' + (S.cmAll ? '접기' : '+ 다른 지점원 ' + others.length) + '</button>' : '') + '</div>' +
+      (S.cmAll && others.length ? '<div class="cmChips" style="margin-top:7px">' + others.map(chip).join('') + '</div>' : '');
+    if (!h) return html + '<div class="empty" style="margin-top:14px">위에서 지원할 사람을 고르면<br>그 사람의 다음 전화가 바로 떠요</div>' + recentHtml(cm);
+    var calls = h.calls || [], nxt = calls.filter(function (c) { return c.phone; })[0];
+    if (nxt) {
+      var hist = nxt.last ? '🕘 지난 기록: ' + md5(nxt.lastDate) + ' ' + nxt.last + (nxt.absent ? ' · 부재 ' + nxt.absent + '회' : '') + ' › 전체 보기' : '🕘 아직 연락 기록 없음';
+      html += '<div class="cmNext" id="cmNext"><div class="tg">다음 전화 · ' + esc(d.who) + ' · ' + esc(nxt.status) + (nxt.month ? ' · ' + esc(nxt.month) + ' 분배' : '') + '</div>' +
+        '<b class="nm">' + esc(nxt.name) + ' 고객님</b><div class="sb">' + esc([nxt.co, nxt.prem ? '월 ' + won(nxt.prem) : '', nxt.recruiter ? '원모집 ' + nxt.recruiter : ''].filter(Boolean).join(' · ')) + '</div>' +
+        '<button class="hist" data-cmhist="' + esc(nxt.id) + '">' + esc(hist) + '</button>' +
+        (isWide() ? '<button class="callb" style="width:100%;border:0;font:inherit;font-weight:900;font-size:16px;cursor:pointer" data-cmcopy="' + esc(nxt.phone) + '">📋 번호 복사 · ' + esc(nxt.phone) + '</button>'
+          : '<a class="callb" data-tid="' + esc(nxt.id) + '" href="tel:' + digits(nxt.phone) + '" target="_top">📞 전화</a>') +
+        '<div class="rs" id="cmRes">' + RES.map(function (r) { return '<button data-cmres="' + esc(nxt.id) + '|' + r[0] + '">' + r[1] + '</button>'; }).join('') + '</div>' +
+        '<div style="font-size:11.5px;opacity:.8;margin-top:6px">결과를 한 번 누르면 저장되고 다음 고객이 떠요 · 메모가 필요하면 이름을 눌러요</div></div>';
+    }
+    var tab = S.cmTab || 'ta', rjn = S.rjN && S.rjN[d.who];
+    html += '<div class="cmTabs" id="cmTabs">' + [['ta', '📞 TA ' + h.callTotal], ['rej', '🔁 거절' + (rjn != null ? ' ' + rjn : '')], ['fill', '📵 연락처 ' + (h.fillTotal || 0)]].map(function (x) {
+      return '<button data-cmtab="' + x[0] + '"' + (tab === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>';
+    }).join('') + '</div>';
+    if (tab === 'rej') {
+      var rj = cm.reject[d.who] || 0;
+      html += '<div class="note" style="margin:10px 20px 0">' + esc(d.who) + ' 이번 달 거절 콜 ' + rj + ' / 5 · 90일 지난 거절 고객만 다시 연락해요</div>' + rejectHtml(true);
+    } else if (tab === 'fill') {
+      var fl = h.fills || [];
+      html += '<div class="note" style="margin:10px 20px 0">번호가 없거나 틀린 고객 · 원수사에서 증권번호로 찾아 입력해요 (오른쪽 🔑 원수사)</div>';
+      html += fl.length ? '<div class="list">' + fl.slice(0, 20).map(function (f) {
+        var c0 = f.contracts[0] || {};
+        return '<button class="item" data-fill="' + f.row + '"><span class="t"><span class="l1"><span class="chip c-or">연락처 찾기</span><span class="nm">' + esc(f.name) + ' 고객님</span></span><span class="l2">' + esc([f.month ? f.month + ' 분배' : '', shortCo(c0.co), c0.no ? '증권 ' + c0.no : ''].filter(Boolean).join(' · ')) + '</span></span>' + CHEV + '</button>';
+      }).join('') + '</div>' : '<div class="empty">연락처 찾을 고객이 없어요</div>';
+    } else {
+      var cats = h.cats || {}, f = S.cmF || '';
+      html += '<div class="chips" style="flex-wrap:wrap;margin:10px 0 8px">' + [['', '전체', h.callAll || h.callTotal], ['미터치', '미터치'], ['재컨택', '재컨택'], ['부재1', '부재 1회'], ['부재2', '부재 2회'], ['부재3', '부재 3회'], ['부재4', '부재 4회+'], ['거절', '거절 재접촉']].map(function (x) {
+        var n = x[2] !== undefined ? x[2] : (cats[x[0]] || 0);
+        if (x[0] && !n && f !== x[0]) return '';
+        return '<button data-cmf="' + x[0] + '"' + (f === x[0] ? ' class="on"' : '') + '>' + x[1] + ' ' + n + '</button>';
+      }).join('') + '</div>';
+      var rest = calls.filter(function (c) { return !nxt || c.id !== nxt.id; });
+      html += rest.length ? '<div class="list">' + rest.map(function (c) {
+        var cls = c.status.indexOf('부재') > 0 ? 'c-gray' : c.status.indexOf('거절') > 0 ? 'c-or' : 'c-teal';
+        return '<button class="item" data-call="' + esc(c.id) + '"><span class="t"><span class="l1"><span class="chip ' + cls + '">' + esc(c.status === '3 부재 재통화' ? '부재 ' + c.absent + '회' : c.status) + '</span><span class="nm">' + esc(c.name) + ' 고객님</span></span>' +
+          '<span class="l2">' + esc([c.month, c.co, c.prem ? won(c.prem) : '', c.last ? '최근 ' + md5(c.lastDate) + ' ' + c.last : ''].filter(Boolean).join(' · ')) + '</span></span>' + CHEV + '</button>';
+      }).join('') + '</div>' : (nxt ? '' : '<div class="empty">' + (f ? '이 조건의 TA 대상이 없어요' : '오늘 전화할 TA 대상이 없어요') + '</div>');
+      if (h.callTotal > calls.length) html += '<div class="note" style="margin:10px 20px 0">위 ' + calls.length + '명을 마치면 다음 고객이 이어서 떠요.</div>';
+    }
+    return html + recentHtml(cm);
+  };
+
+  /* 지난 연락 기록 전체 (콜 시트 시절 기록 포함) */
+  var histSheet = function (id) {
+    var c = findCall(id) || { id: id, name: '' };
+    openSheet('<span class="chip c-gray">연락 기록</span><h4 style="margin-top:6px">' + esc(c.name) + ' 고객님</h4><div class="loading" style="padding:30px 0">불러오는 중…</div>');
+    call('apiCustDetail', KEY, S.as, id).then(function (r) {
+      var l = r.ta || [];
+      openSheet('<span class="chip c-gray">연락 기록</span><h4 style="margin-top:6px">' + esc(r.name || c.name) + ' 고객님</h4><div class="sub">5월부터 콜 시트에 적은 기록까지 모두 보여요</div>' +
+        (l.length ? '<div class="list" style="margin:10px 0 0">' + l.map(function (x) {
+          var cls = /AP/.test(x.res) ? 'c-blue' : /거절/.test(x.res) ? 'c-or' : /부재/.test(x.res) ? 'c-gray' : 'c-teal';
+          return '<div class="item" style="cursor:default"><span class="t"><span class="l1"><span class="chip ' + cls + '">' + esc(x.res || '기록') + '</span><span class="nm">' + esc(String(x.date).slice(0, 10)) + '</span></span><span class="l2">' + esc([x.by, x.memo].filter(Boolean).join(' · ')) + '</span></span></div>';
+        }).join('') + '</div>' : '<div class="empty">아직 연락 기록이 없어요</div>') +
+        '<div class="g2" style="margin-top:12px"><button class="btn" id="closeBtn">닫기</button><button class="btn pri" id="hOpen">고객 열기 · 메모</button></div>');
+      document.getElementById('closeBtn').onclick = closeSheet;
+      document.getElementById('hOpen').onclick = function () { closeSheet(); callSheet(id); };
+    }).catch(function (m) { toast(m); closeSheet(); });
+  };
+
+  /* 카드에서 결과 한 번 → 기록 · 다음 고객 */
+  var logRes = function (btn, id, res) {
+    var c = findCall(id); if (!c) return;
+    if (res === 'AP확보') { S.apBackFn = null; apSheet(c, ''); return; }
+    document.querySelectorAll('[data-cmres]').forEach(function (x) { x.disabled = true; });
+    btn.textContent = '저장…';
+    call('apiLogTA', KEY, S.as, c.id, res, '').then(function (home) {
+      S.data.home = home; if (S.data.cm) { S.data.cm.today++; S.data.cm.month++; S.data.cm.byTfa[S.as] = (S.data.cm.byTfa[S.as] || 0) + 1; }
+      render(); toast(c.name + ' 고객님 · ' + res + ' 기록 · 다음 고객이에요' + (res === '번호상이' ? ' (연락처 찾기로 넘어가요)' : ''));
+    }).catch(function (m) { toast(m); render(); });
+  };
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('[data-cmres],[data-cmhist],[data-cmtab],#cmMore,[data-cmcopy]');
+    if (!t) return;
+    if (t.dataset.cmres) { var p = t.dataset.cmres.split('|'); logRes(t, p[0], p[1]); }
+    else if (t.dataset.cmhist) histSheet(t.dataset.cmhist);
+    else if (t.dataset.cmtab) { S.cmTab = t.dataset.cmtab; renderBehind(); }
+    else if (t.dataset.cmcopy) { toast(copy(t.dataset.cmcopy) ? '번호를 복사했어요 · 휴대폰으로 걸어 주세요' : t.dataset.cmcopy); }
+    else if (t.id === 'cmMore') { S.cmAll = !S.cmAll; renderBehind(); }
+  });
+
+  /* ---- 따라하기 (콜 매니저 · 휴대폰/PC 같은 순서) ---- */
+  var NID = 'cm163';
+  var isCm = function () { return S.data && ['콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0; };
+  var key = function () { return 'cmg_' + NID + '_' + S.data.me.name; };
+  var STEPS = [
+    { sel: '#cmChips', t: '① 지원할 사람 고르기', b: '<b>★ 지점장님이 맨 앞</b>이에요. 이름을 누르면 그 사람의 TA 대상이 떠요. 숫자는 오늘 내가 한 통화 수예요.' + '<br><span class="mute">PC에서는 오른쪽 「👤 누구 계정」도 같이 바꿔 주세요.</span>' },
+    { sel: '#cmNext', t: '② 다음 전화 카드', b: '여기서 다 끝나요. <b>📞 전화</b>를 누르고 (PC는 번호 복사 → 휴대폰으로), 통화가 끝나면 결과를 <b>한 번</b>만 누르세요.' },
+    { sel: '#cmRes', t: '③ 결과 한 번 → 다음 고객', b: '<b>부재 · 번호X · 거절 · 재통화 · AP</b> 중 하나를 누르면 저장되고 다음 고객이 바로 떠요.<br>번호X는 「연락처 찾기」로 자동으로 넘어가요.' },
+    { sel: '[data-cmres$="|AP확보"]', t: '④ AP면 일정까지', b: '<b>AP</b>를 누르면 날짜 · 시간을 고르는 창이 떠요. 저장하면 담당자 캘린더에 들어가고 톡톡으로 알려요.' },
+    { sel: '[data-cmhist]', t: '⑤ 지난 기록 보기', b: '전화 전에 한 번 보세요. <b>5월부터 콜 시트에 적은 기록</b>이 다 들어 있어요.<br>이제 콜 시트에는 적지 않고 <b>앱에만</b> 남기면 돼요.' },
+    { sel: '#cmTabs', t: '⑥ 거절 · 연락처 탭', b: '<b>🔁 거절</b>: 90일 지난 거절 고객 다시 연락 (한 달 5명).<br><b>📵 연락처</b>: 번호 없는 고객 → 원수사에서 찾아 입력.' },
+    { sel: '#toRecent', t: '⑦ 잘못 눌렀으면', b: '오른쪽 위 「오늘 N통」을 누르면 오늘 기록이 나와요. 눌러서 고치거나 지울 수 있어요.' },
+    { sel: '#pgHelp', t: '⑧ 다시 보기', b: '❓ 버튼을 누르면 이 따라하기를 언제든 다시 볼 수 있어요.' }
+  ];
+  var close = function () { ['pgDim', 'pgHole', 'pgCard'].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); }); };
+  var find = function (sel) { var l = document.querySelectorAll(sel); for (var i = 0; i < l.length; i++) { var r = l[i].getBoundingClientRect(); if (r.width > 10 && r.height > 10) return l[i]; } return null; };
+  var finish = function () { try { localStorage.setItem(key(), new Date().toISOString()); } catch (e) { } close(); toast('TA 지원 따라하기 완료! 🎉'); };
+  var mk = function (html) { var d = document.createElement('div'); d.id = 'pgDim'; document.body.appendChild(d); var c = document.createElement('div'); c.id = 'pgCard'; if (!isWide()) c.className = 'm'; c.innerHTML = html; document.body.appendChild(c); return { d: d, c: c }; };
+  var center = function (c) { c.style.left = '50%'; c.style.top = '50%'; c.style.transform = 'translate(-50%,-50%)'; };
+  var show = function (i) {
+    close();
+    if (i < 0) {
+      var o = mk('<span class="chip" style="background:#FFF4E0;color:#8A5A00;font-weight:900">콜 매니저</span><h3>☎ TA 지원 따라하기 (1분)</h3>' +
+        '<div>새 화면이에요. <b>사람 고르기 → 전화 → 결과 한 번</b>이면 끝!<br>여덟 군데만 같이 볼게요.</div>' +
+        '<div style="background:#F6F8F7;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:13.5px">📌 예전 콜 시트 기록은 앱에 모두 옮겨 두었어요. 이제 기록은 <b>앱에서만</b> 해 주세요.</div>' +
+        '<div class="pgb"><button id="pgLater">나중에</button><button class="pri" id="pgGo">▶ 따라 하기</button></div>');
+      if (isWide()) center(o.c); else o.c.style.top = '25%';
+      document.getElementById('pgLater').onclick = close;
+      document.getElementById('pgGo').onclick = function () {
+        if (S.tab !== 'home' && S.tab !== 'main') { S.tab = 'home'; render(); }
+        if (!S.data.home && S.data.cm && (S.data.cm.support || []).length) { var b = (S.data.cm.support.filter(BOSS)[0]) || S.data.cm.support[0]; S.as = b; close(); document.getElementById('app').innerHTML = '<div class="loading">불러오는 중…</div>'; S.cmGuideGo = 1; load(); return; }
+        setTimeout(function () { show(0); }, 300);
+      };
+      return;
+    }
+    var L = STEPS.filter(function (s) { return find(s.sel); });
+    if (!L.length) { finish(); return; }
+    if (i >= L.length) i = L.length - 1;
+    var s = L[i], el = find(s.sel), last = i === L.length - 1;
+    if (el && s.sel !== '#pgHelp') el.scrollIntoView({ block: 'center' });
+    setTimeout(function () {
+      close();
+      var o = mk('<div style="display:flex;align-items:center"><span class="chip" style="background:#E7F4EE;color:#0F6B55;font-weight:900">따라 하기</span><span class="mute" style="margin-left:auto">' + (i + 1) + ' / ' + L.length + '</span></div>' +
+        '<h3>' + s.t + '</h3><div>' + s.b + '</div><div class="bar">' + L.map(function (x, k) { return '<i' + (k <= i ? ' class="on"' : '') + '></i>'; }).join('') + '</div>' +
+        '<div class="pgb"><button id="pgSkip">그만</button>' + (i ? '<button id="pgPrev">‹ 이전</button>' : '') + '<button class="pri" id="pgNext">' + (last ? '✅ 다 익혔어요' : '다음 ›') + '</button></div>');
+      var r = find(s.sel); r = r && r.getBoundingClientRect();
+      if (r) {
+        o.d.style.background = 'transparent';
+        var h = document.createElement('div'); h.id = 'pgHole'; document.body.appendChild(h);
+        h.style.left = (r.left - 6) + 'px'; h.style.top = (r.top - 6) + 'px'; h.style.width = (r.width + 12) + 'px'; h.style.height = Math.min(r.height + 12, window.innerHeight - r.top) + 'px';
+        var ch = o.c.offsetHeight || 240;
+        if (isWide()) {
+          var x = r.right + 18, y = Math.max(16, Math.min(r.top, window.innerHeight - ch - 16));
+          if (x + 430 > window.innerWidth) x = Math.max(16, r.left - 440);
+          if (x < 16) { x = Math.max(16, (window.innerWidth - 420) / 2); y = r.bottom + 14 + ch < window.innerHeight ? r.bottom + 14 : Math.max(16, r.top - ch - 14); }
+          o.c.style.left = x + 'px'; o.c.style.top = y + 'px';
+        } else {
+          var below = r.bottom + 14;
+          o.c.style.top = (below + ch < window.innerHeight - 10 ? below : Math.max(10, r.top - ch - 14)) + 'px';
+        }
+      } else center(o.c);
+      document.getElementById('pgSkip').onclick = close;
+      var p = document.getElementById('pgPrev'); if (p) p.onclick = function () { show(i - 1); };
+      document.getElementById('pgNext').onclick = function () { if (last) finish(); else show(i + 1); };
+    }, 350);
+  };
+  window.cmGuide = function () { show(-1); };
+  /* 불러오기 끝나면 따라하기 이어서 */
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); if (S.cmGuideGo && S.data && S.data.home) { S.cmGuideGo = 0; setTimeout(function () { show(0); }, 500); } return x; };
+  /* ❓ 버튼: 콜 매니저는 이 따라하기 */
+  var hook = function () {
+    var b = document.getElementById('pgHelp');
+    if (!b || b.dataset.cm) return;
+    b.dataset.cm = '1'; var prev = b.onclick;
+    b.onclick = function (e) { if (isCm() && !mirror()) show(-1); else if (prev) prev.call(b, e); };
+  };
+  var tries = 0;
+  var auto = function () {
+    tries++;
+    if (!S.data || !document.getElementById('pgHelp')) { if (tries < 40) setTimeout(auto, 3000); return; }
+    hook();
+    if (!isCm() || mirror()) return;
+    try { if (localStorage.getItem(key())) return; } catch (e) { return; }
+    if (document.querySelector('#layer .sheet') || document.getElementById('pgCard')) { if (tries < 40) setTimeout(auto, 3000); return; }
+    show(-1);
+  };
+  setTimeout(auto, 7000);
+})();
 </script>
 </body>
 </html>
