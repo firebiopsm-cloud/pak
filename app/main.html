@@ -9840,7 +9840,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12141809dbb5d1';
+  var BUILD = '12141813543b81';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -11923,6 +11923,42 @@ window.supFilesDl = function (id) {
       a.href = smsUrl(c.phone, paid ? paidText(c) : greetText(c));
       a.innerHTML = paid ? '💬 문자 (상담 안내)' : '💬 문자 (담당 인사)';
     } catch (e) { }
+  };
+})();
+
+/* v235 · TA·AP 통화 화면 문자도 고객별 양식: AP(방문 일정 있음) → 방문 안내 · 이관 → 담당 인사 · 유료 DB → 상담 안내 · 기계약자·가망 → 빈 문자 */
+(function () {
+  var srcOf = function (c) {
+    if (c.src) return c.src;
+    var L = [].concat(S.pros || [], S.myCusts || [], S.taAll || []);
+    for (var i = 0; i < L.length; i++) if (String(L[i].id) === String(c.id) && L[i].src) return L[i].src;
+    return '';
+  };
+  window.apVisitText = function (c) {
+    var v = c.visit || {}, when = v.date ? korDate(v.date, v.time) : '', place = v.place || '';
+    var t = smsT().ap;
+    if (t) { var x = smsVarsOf(c); x.일시 = when; x.장소 = place; return smsFill(t, x); }
+    var who = S.data.who || S.data.me.name;
+    var co = shortCo(String(c.co || '').split(',')[0].trim()), n = /외 (\d+)건/.exec(String(c.prod || ''));
+    return '안녕하세요 ' + c.name + ' 고객님, 에이플러스에셋 서울중앙지점 담당 ' + who + '입니다 🙂\n' +
+      (when ? when + '에 ' + (place ? place + '(으)로 ' : '') + '찾아뵙겠습니다.\n' : '방문 일정 다시 한번 안내드려요.\n') +
+      (co ? '고객님 ' + co + ' 계약' + (n ? ' 외 ' + n[1] + '건' : '') + '도 함께 점검해 드릴게요.\n' : '') +
+      '일정 변경이 필요하시면 편하게 연락 주세요. 감사합니다.';
+  };
+  var s0 = callSheet;
+  callSheet = function (id, mode) {
+    var r = s0.apply(this, arguments);
+    try {
+      var c = findCall(id); if (!c || !c.phone) return r;
+      var L = document.querySelector('#layer .sheet') || document;
+      var a = L.querySelector('#smsOne') || L.querySelector('#greetOne'); if (!a) return r;
+      var paid = /유료\s*DB/.test(srcOf(c)), moved = c.grp === '이관 고객';
+      var ap = ['AP확보', 'PT완료', '재방문'].indexOf(c.status) >= 0 && c.visit && c.visit.date;
+      if (!paid && !moved) { if (a.id === 'smsOne') a.innerHTML = '💬 문자 보내기'; return r; }
+      if (ap) { a.href = smsUrl(c.phone, apVisitText(c)); a.innerHTML = '💬 문자 (방문 안내)'; if (a.id === 'greetOne') a.id = 'smsOne'; }
+      else if (a.id === 'smsOne') { a.href = smsUrl(c.phone, paid ? paidText(c) : greetText(c)); a.innerHTML = paid ? '💬 문자 (상담 안내)' : '💬 문자 (담당 인사)'; }
+    } catch (e) { }
+    return r;
   };
 })();
 </script>
