@@ -3885,7 +3885,7 @@ function mainGoalCard() {
   return '<button class="card" id="goalTile" style="width:calc(100% - 40px);text-align:left;cursor:pointer;margin-top:10px;background:var(--g);color:#fff;border:0">' +
     '<div class="row"><b style="font-size:17px">🎯 ' + mm + '월 ' + (goal ? '목표 ' + goal + '만' + (pct != null ? ' · ' + pct + '%' : '') : '목표를 넣어 주세요') + '</b><span style="font-size:12px;opacity:.85">✏️ 목표 수정</span></div>' +
     (goal && pct != null ? '<div style="height:7px;background:rgba(255,255,255,.25);border-radius:99px;margin-top:8px;overflow:hidden"><i style="display:block;height:100%;width:' + pct + '%;background:#fff"></i></div><div style="font-size:12px;opacity:.85;margin-top:4px">' + actLabel(act) + ' ' + prem + '만 / 목표 ' + goal + '만</div>' : '') +
-    '<div style="font-size:13px;margin-top:6px;opacity:.95">' + esc(line) + '</div></button>';
+    '<div class="gtLine" style="font-size:13px;margin-top:6px;opacity:.95">' + esc(line) + '</div></button>';
 }
 /* 보장분석 요청 → 가족이 있으면 팝업으로 같이 */
 function mcReq(c, type) {
@@ -5144,6 +5144,15 @@ function salesTa() {
   var l = salesNeedCusts();
   if (!l) return '<div class="loading" style="padding:30px">고객 불러오는 중…</div>';
   var g = S.taG || '이관 고객', st = S.taSt || '', q = (S.taQ || '').trim(), qd = digits(q), jamo = /^[ㄱ-ㅎ]+$/.test(q);
+  /* v272: 「↩ 거절 고객」 칩 — 지금까지 거절한 고객을 따로 모아 보고 이름·번호로 검색 */
+  var rjChip = '<button data-tarj="1" style="flex:none;border:1.5px solid ' + (S.taRj ? '#D9691C' : '#F2C9A8') + ';background:' + (S.taRj ? '#D9691C' : '#FFF6EE') + ';color:' + (S.taRj ? '#fff' : '#B4540A') + ';border-radius:99px;padding:5px 11px;font-size:13px;font-weight:800">↩ 거절 고객' + (S.rjN && S.rjN[S.data.who] != null ? ' ' + S.rjN[S.data.who] : '') + '</button>';
+  if (S.taRj) {
+    S.rjOpen = true; if (!S.rj || S.rjWho !== S.data.who) { if (!S.rjL) { S.rjL = 1; setTimeout(function () { S.rjL = 0; loadReject(); }, 0); } }
+    var keep = S.rj; if (q && S.rj) S.rj = S.rj.filter(function (r) { return String(r.name || '').indexOf(q) >= 0 || (qd.length >= 4 && String(r.phone4 || '') === qd.slice(-4)); });
+    var rh = rejectHtml(false); S.rj = keep;
+    return '<div style="margin:6px 20px 0"><input id="taQ" type="search" value="' + esc(S.taQ || '') + '" placeholder="🔍 거절 고객 이름 · 번호 4자리" autocomplete="off" style="width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;background:#fff"></div>' +
+      '<div style="display:flex;gap:6px;overflow-x:auto;margin:8px 20px 0"><button data-tarj="0" style="flex:none;border:1.5px solid #C9D6D1;background:#fff;color:#3A4A46;border-radius:99px;padding:5px 11px;font-size:13px;font-weight:800">‹ TA 목록</button>' + rjChip + '</div>' + rh;
+  }
   var base = l.filter(function (c) { return g === '기계약자' ? (c.grp === '기계약자' || c.grp === '본인 고객') : c.grp === g; });
   var cnt = function (s) { return base.filter(function (c) { return c.st === s; }).length; };
   var pm = Number(S.taPm || 0);
@@ -5152,7 +5161,7 @@ function salesTa() {
   S.sList = f.slice(0, 40);
   var chip = function (on, label, data) { return '<button ' + data + ' style="flex:none;border:1.5px solid ' + (on ? 'var(--g)' : '#C9D6D1') + ';background:' + (on ? 'var(--g)' : '#fff') + ';color:' + (on ? '#fff' : '#3A4A46') + ';border-radius:99px;padding:5px 11px;font-size:13px;font-weight:800">' + label + '</button>'; };
   return '<div style="margin:6px 20px 0"><input id="taQ" type="search" value="' + esc(S.taQ || '') + '" placeholder="🔍 이름 · 초성 · 번호 4자리 · 보험사 · 상품명" autocomplete="off" style="width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;background:#fff"></div>' +
-    '<div style="display:flex;gap:6px;overflow-x:auto;margin:8px 20px 0">' + chip(g === '이관 고객', '이관 ' + l.filter(function (c) { return c.grp === '이관 고객'; }).length, 'data-tag="이관 고객"') + chip(g === '기계약자', '기계약자 ' + l.filter(function (c) { return c.grp === '기계약자' || c.grp === '본인 고객'; }).length, 'data-tag="기계약자"') + '<span style="color:#C9D6D1">│</span>' +
+    '<div style="display:flex;gap:6px;overflow-x:auto;margin:8px 20px 0">' + chip(g === '이관 고객', '이관 ' + l.filter(function (c) { return c.grp === '이관 고객'; }).length, 'data-tag="이관 고객"') + chip(g === '기계약자', '기계약자 ' + l.filter(function (c) { return c.grp === '기계약자' || c.grp === '본인 고객'; }).length, 'data-tag="기계약자"') + rjChip + '<span style="color:#C9D6D1">│</span>' +
     chip(!st, '전체', 'data-tst=""') + TA_ST.map(function (t) { var n = cnt(t[0]); return n ? chip(st === t[0], t[1] + ' ' + n, 'data-tst="' + t[0] + '"') : ''; }).join('') + '</div>' +
     '<div style="display:flex;gap:6px;overflow-x:auto;margin:6px 20px 0;align-items:center"><span class="mute" style="flex:none;font-size:12px;font-weight:800">💰 월보험료</span>' + [0, 5, 10, 20, 30, 50].map(function (v) { return chip(pm === v, v ? v + '만↑' : '전체', 'data-tpm="' + v + '"'); }).join('') + '</div>' +
     (f.length && (st || q) ? '<button class="btn" data-sbulk="대신 전화" style="width:calc(100% - 40px);margin:8px 20px 0;border:1.5px dashed #E0A800;color:#7A5A00;background:#FFFBEA">🙋 이 목록 ' + Math.min(f.length, 30) + '명 → 매니저님께 대신 전화 맡기기</button>' : '') +
@@ -9847,7 +9856,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12150537c1e8f4';
+  var BUILD = '12150541ec17f8';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12015,7 +12024,7 @@ window.supFilesDl = function (id) {
 (function () {
   var lite = function () { return S.data && S.tab === 'main' && !isSec() && !cmMode() && !isPartner() && (S.data.me.role !== '지점장' || mirror()); };  /* v266: 파트너(한창완 팀장) 홈은 원래대로 */
   var css = document.createElement('style');
-  css.textContent = 'body.hmLite #prGo,body.hmLite #siCard,body.hmLite #ipCard,body.hmLite #arriveOn,body.hmLite #fbBtn,body.hmLite:not(.hmMirror) #app button.pcPrev{display:none!important}' +
+  css.textContent = 'body.hmLite #prGo,body.hmLite #siCard,body.hmLite #ipCard,body.hmLite #arriveOn,body.hmLite #fbBtn,body.hmLite #kpiBox,body.hmLite #goalTile .gtLine,body.hmLite:not(.hmMirror) #app button.pcPrev{display:none!important}' +
     '#hmTt{display:flex;gap:10px;align-items:center;width:calc(100% - 40px);margin:10px 20px 0;border:1.5px solid #B9D7CF;background:#F3FAF7;border-radius:16px;padding:12px 14px;font:inherit;text-align:left;cursor:pointer}' +
     '#hmTt b{font-size:15px}#hmTt small{display:block;color:#5B6B66;font-size:12.5px;margin-top:2px}#hmTt i{font-style:normal;background:#E0533B;color:#fff;border-radius:99px;font-size:11.5px;padding:1px 7px;margin-left:4px}';
   document.head.appendChild(css);
@@ -12029,7 +12038,10 @@ window.supFilesDl = function (id) {
       var b = document.createElement('button'); b.id = 'hmTt';
       b.innerHTML = '<span style="font-size:24px">🤖</span><span style="flex:1;min-width:0"><b>톡톡이에게 물어보기' + (nt ? '<i>공지 ' + nt + '</i>' : '') + '</b><small>내 성과 · 시책 · 공지 · 고객 요청 모두 톡톡에서</small></span><span style="color:var(--g);font-weight:800">›</span>';
       b.onclick = function () { S.tab = 'talk'; S.tkRoom = '@ai'; render(); };
-      var anchor = document.querySelector('#app > .card') || document.getElementById('kpiBox');
+      /* v272: 이번 달 목표·실적·달성률을 이름 바로 밑으로 */
+      var gt = document.getElementById('goalTile'), top = document.querySelector('#app > .top');
+      if (gt && top && top.nextElementSibling !== gt) top.after(gt);
+      var anchor = gt || document.querySelector('#app > .card') || document.getElementById('kpiBox');
       if (anchor) anchor.after(b); else (document.getElementById('app') || document.body).appendChild(b);
     } catch (e) { }
   };
@@ -12960,6 +12972,13 @@ window.openAsk = function () {
   var r0 = render; render = function () { var x = r0.apply(this, arguments); try { fix(); more(); } catch (e) { } return x; };
   var rb = renderBehind; renderBehind = function () { var x = rb.apply(this, arguments); try { fix(); more(); } catch (e) { } return x; };
 })();
+
+/* v272: 거절 고객 칩 누르기 */
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('[data-tarj]');
+  if (b) { e.preventDefault(); e.stopPropagation(); S.taRj = b.dataset.tarj === '1'; if (!S.taRj) S.rjOpen = false; renderBehind(); return; }
+  if (e.target.closest && e.target.closest('#rjClose') && S.taRj) { S.taRj = false; }
+}, true);
 </script>
 <script type="text/plain" id="h2cSrc">/*!
  * html2canvas 1.4.1 <https://html2canvas.hertzen.com>
