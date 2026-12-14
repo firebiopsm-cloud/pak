@@ -2989,7 +2989,7 @@ function supReqSheet(pre, ty) {
       '<div class="mute" style="font-size:12px;margin-top:8px">무엇을 확인할까요?</div><div class="picks">' + ['연락처', '주소', '보장 내용', '납입 상태'].map(function (k) { return '<button data-srck="' + k + '"' + ((R.check || []).indexOf(k) >= 0 ? ' class="on"' : '') + '>' + k + '</button>'; }).join('') + '</div>';
   }
   if (R.type === '보험금 청구') h += '<div class="note" style="margin:0 0 8px">💊 청구 서류(영수증·진단서·처방전·통장 사본) 사진을 아래에 올려 주세요 · 보험사 제출은 실장님이 직접 해요</div>' + (R.cust && R.cust.id ? '<div id="srHist"><div class="loading" style="padding:8px">고객 히스토리 불러오는 중…</div></div>' : '');
-  if (['고객등록', '배서', '원수사 정보 확인', '고객정보 업데이트', '보험금 청구'].indexOf(R.type) >= 0) h += '<div class="lbl">주민번호 전체</div><input class="fld" id="srRrn" inputmode="numeric" autocomplete="off" placeholder="850101-1234567" value="' + esc(R.rrn || '') + '"><div class="note" style="font-size:12px;margin-top:4px">처리하는 실장님·매니저님 화면에 그대로 보여요 · 🔒 메모 등에 보관된 주민번호가 있으면 비워 둬도 자동으로 들어가요</div>';
+  if (['고객등록', '배서', '원수사 정보 확인', '고객정보 업데이트'].indexOf(R.type) >= 0) h += '<div class="lbl">주민번호 전체</div><input class="fld" id="srRrn" inputmode="numeric" autocomplete="off" placeholder="850101-1234567" value="' + esc(R.rrn || '') + '"><div class="note" style="font-size:12px;margin-top:4px">처리하는 실장님·매니저님 화면에 그대로 보여요 · 🔒 메모 등에 보관된 주민번호가 있으면 비워 둬도 자동으로 들어가요</div>';
   h += '<textarea id="srText" style="margin-top:8px;min-height:70px" placeholder="' + ({ '배서': '예: 수익자 변경 · 자동이체 계좌 변경', '보장분석': '예: 기존 보험 전체 조회 부탁드려요', '고객등록': '예: DB 분배 고객 등록 부탁드려요', '원수사 정보 확인': '추가 메모 (선택)', '고객정보 업데이트': '예: 이관 고객 연락처·주소 확인 자료 올려요', '보험금 청구': '예: 12/3 ○○병원 통원 · 실손 청구 / 피보험자 본인 · 계좌는 기존 자동이체 계좌' }[R.type] || '') + '">' + esc(R.text || '') + '</textarea>' +
     (R.type === '고객정보 업데이트' ? '<div class="note">📎 고객 개인정보 자료(사진·PDF)를 올려 주세요 · 주민번호 뒷자리는 가리고 찍어 주세요</div>' : '') +
     '<input class="fld" id="srFile" type="file" multiple accept="image/*,application/pdf" style="margin-top:6px">' + '<div class="mute" style="font-size:11.5px;margin-top:3px">📎 ' + (R.type === '보험금 청구' ? '최대 40개' : '최대 5개') + ' · 사진은 자동으로 줄여서 올라가요 · PDF는 8MB까지</div>' +
@@ -9788,7 +9788,7 @@ document.addEventListener('click', function (e) {
     /* 보험금 청구는 윤혜정 실장님만 */
     R.to = 'yun';
     document.querySelectorAll('[data-srto]').forEach(function (b) { if (b.dataset.srto !== 'yun') b.remove(); else b.innerHTML = '윤혜정 실장님 <small style="opacity:.7">보험금 청구는 실장님만 진행해요</small>'; });
-    var anchor = document.getElementById('srHist') || document.getElementById('srRrn');
+    var anchor = document.getElementById('srHist') || document.getElementById('srRrn') || document.getElementById('srText');
     if (!anchor) return x;
     var lbl = anchor.id === 'srRrn' ? anchor.previousElementSibling : anchor;
     var cos = [];
@@ -9840,7 +9840,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121421010e5acf';
+  var BUILD = '121421038a6522';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -10208,9 +10208,9 @@ document.addEventListener('click', function (e) {
         h += '<div class="card" style="margin:12px 0 0;padding:12px;background:#FFF8E1;border:2px solid #E0A800"><b style="font-size:15px">❓ 기청구인가요? 신규 청구인가요?</b><div class="mute" style="font-size:12px;margin-top:3px">보케어에 이 고객 정보가 있으면 기청구 · ' + (g.claimed ? '앱 판단: <b style="color:#8A5A00">기청구</b> (' + esc(g.basis) + ')' : '앱 판단: <b style="color:#8A5A00">신규</b> (청구 이력 없음)') + '</div>' +
           '<div class="g2" style="margin-top:8px"><button class="btn' + (C.claimed === true ? ' pri' : '') + '" data-clpre="1">🔁 기청구' + (C.claimed === true ? ' ✓' : '') + '</button><button class="btn' + (C.claimed === false ? ' pri' : '') + '" data-clpre="0">🆕 신규 청구' + (C.claimed === false ? ' ✓' : '') + '</button></div></div>';
         if (C.claimed === true) h += '<div class="note" style="margin-top:6px">🔁 기청구 · 보케어에서 불러오기 하니 위에서 청구할 보험사만 확인해 주세요</div>';
-        if (C.claimed === false) h += '<div class="card" style="margin:8px 0 0;padding:12px;border:2px solid #0F6B55"><b>🆕 신규 · 윤혜정 실장님께만 가는 정보</b>' +
-          '<div class="lbl" style="margin-top:8px">🔒 ' + (C.ins === 'other' ? '피보험자(' + esc(C.insN || '치료받은 분') + ') 주민번호' : '주민번호') + '</div>' + (g.hasRrn ? '<div class="note" style="margin:0 0 4px">보관된 주민번호가 자동으로 들어가요 · 바뀌었으면 아래에 새로 넣어 주세요</div>' : '') + '<input class="fld" id="clRrn" inputmode="numeric" autocomplete="off" placeholder="' + (g.hasRrn ? '(보관됨) 바뀐 경우만 입력' : '850101-1234567') + '" value="' + esc(C.rrn) + '">' +
-          '<div class="lbl" style="margin-top:8px">🏠 주소</div><input class="fld" id="clAddr" value="' + esc(C.addr) + '" placeholder="주소">' +
+        if (C.claimed === false) h += '<div class="card" style="margin:8px 0 0;padding:12px;border:2px solid #0F6B55"><b>🆕 신규 · 보험금 받을 계좌만 넣어 주세요</b>' +
+          '<details style="margin-top:8px"><summary class="mute" style="font-size:12.5px">＋ 주민번호·주소 (선택 · 안 적어도 돼요)</summary>' + '<div class="lbl" style="margin-top:8px">🔒 ' + (C.ins === 'other' ? '피보험자(' + esc(C.insN || '치료받은 분') + ') 주민번호' : '주민번호') + '</div>' + (g.hasRrn ? '<div class="note" style="margin:0 0 4px">보관된 주민번호가 자동으로 들어가요 · 바뀌었으면 아래에 새로 넣어 주세요</div>' : '') + '<input class="fld" id="clRrn" inputmode="numeric" autocomplete="off" placeholder="' + (g.hasRrn ? '(보관됨) 바뀐 경우만 입력' : '850101-1234567') + '" value="' + esc(C.rrn) + '">' +
+          '<div class="lbl" style="margin-top:8px">🏠 주소</div><input class="fld" id="clAddr" value="' + esc(C.addr) + '" placeholder="주소"></details>' +
           '<div class="lbl" style="margin-top:8px">🏦 보험금 받을 계좌 <span class="mute" style="font-size:12px">은행 · 계좌번호 · 예금주</span></div><input class="fld" id="clAcct" value="' + esc(C.acct) + '" placeholder="' + (g.acctMask ? '(보관됨 ' + esc(g.acctMask) + ') 바뀐 경우만 입력' : '예: 국민 123456-01-234567 홍길동') + '">' +
           (C.ai && C.ai.account && C.ai.account.number ? '<div class="mute" style="font-size:11.5px;margin-top:3px">✓ 서류·카톡에서 읽은 계좌예요 · 맞는지 확인해 주세요</div>' : '') + '</div>';
       }
@@ -10256,7 +10256,6 @@ document.addEventListener('click', function (e) {
     var rrn = digits(C.rrn || '');
     if (C.claimed === false) {
       if (rrn && rrn.length !== 13) { toast('주민번호 13자리를 확인해 주세요'); return; }
-      if (!rrn && !g.hasRrn) { toast('신규 청구는 주민번호가 필요해요'); return; }
       if (!C.acct.trim() && !g.acctMask) { toast('보험금 받을 계좌를 넣어 주세요'); return; }
     }
     if (C.ins === 'other' && !String(C.insN || '').trim()) { toast('피보험자(치료받은 분) 이름을 넣어 주세요'); return; }
@@ -12327,7 +12326,7 @@ window.supFilesDl = function (id) {
     var k = b.dataset.tth, t = T[k];
     if (k === 'ask') { window.open('https://asknow.kr/', '_blank', 'noopener'); return; }
     if (k === 'cl') {
-      var msg = '여기에 파일을 담아 주세요 📎\n보장분석표가 있다면 제가 다 알아서 어디어디 청구하는지 알려 드릴게요.\n없거나 신규 청구 고객이면 보험사·계좌번호만 알려 주세요.\n\n나머지 정보는 찾아서 잘 전달하겠습니다! 😊';
+      var msg = '여기에 파일을 담아 주세요 📎\n보장분석표가 있다면 제가 다 알아서 어디어디 청구하는지 알려 드릴게요.\n\n🔁 기청구 고객은 서류만 주시면 돼요 (주민번호 필요 없어요)\n🆕 신규 청구 고객만 계좌번호·청구할 보험사를 적어 주세요\n\n나머지 정보는 찾아서 잘 전달하겠습니다! 😊';
       var bx = document.getElementById('ttAns');
       if (bx) { var o0 = bx.querySelector('.tip'); if (o0) o0.remove(); var dv = document.createElement('div'); dv.className = 'a tip'; dv.textContent = msg; var hp0 = bx.querySelector('#ttHelp'); if (hp0) hp0.after(dv); else bx.appendChild(dv); }
       setTimeout(function () { try { S.srR = null; supReqSheet(null, '보험금 청구'); } catch (x) { toast('서류 사진을 ＋로 올려 주세요'); } }, 700);
