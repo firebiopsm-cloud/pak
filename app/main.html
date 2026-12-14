@@ -9834,7 +9834,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121412127fe57c';
+  var BUILD = '121412180052f9';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -9927,7 +9927,7 @@ document.addEventListener('click', function (e) {
     var files = Array.prototype.filter.call(e.dataTransfer.files, ok);
     if (!files.length) { toast('사진·PDF만 붙일 수 있어요'); return; }
     var staff = ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0;
-    if (staff) { toast('요청 처리 화면에서는 결과 파일 칸에 놓아 주세요'); return; }
+    if (staff) { if (window.docSendSheet) docSendSheet(files); return; }
     var mgr = typeof tkMgrName === 'function' ? tkMgrName() : '방은미';
     var ty = S.tkSup === mgr ? '' : '보험금 청구';
     S.srR = null; supReqSheet(null, ty || undefined);
@@ -10017,6 +10017,79 @@ document.addEventListener('click', function (e) {
       (r ? '<div class="mute" style="font-size:12.5px;margin-top:6px;line-height:1.7">이번 달 ' + m + '건' + (late ? ' · <b style="color:#B4361E">하루 넘은 요청 ' + late + '건</b>' : '') + (w.length ? '<br>💬 톡톡 답 대기: <b style="color:#17211E">' + w.map(esc).join(' · ') + '</b>' : '') + '</div>' : '') + '</button>';
   };
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#rqbCard')) { S.rqb = null; reqBoard(); } });
+})();
+
+/* v187 · 실장·매니저 톡톡: 📊 보장분석표 보내기 (전달 대상자 · 고객명 팝업 · 파일 끌어다 놓기) */
+(function () {
+  var isStaff = function () { return S.data && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0; };
+  var D = null;
+  window.docSendSheet = function (files) {
+    var room = (function () { try { return talkRoom(); } catch (e) { return ''; } })();
+    var people = ((S.data.me.tfas || []).concat(S.data.me.partners || [])).filter(function (n, i, a) { return n && a.indexOf(n) === i; });
+    D = { to: D && D.to ? D.to : (people.indexOf(room) >= 0 ? room : ''), cust: '', files: (files || []).slice(0, 40), open: null, people: people };
+    draw();
+    call('apiSupList', KEY, S.asSupName || '').then(function (l) { D.open = (l.work || []).filter(function (x) { return /보장\s*분석/.test(x.type) && x.st !== '완료'; }); draw(true); }).catch(function () { D.open = []; draw(true); });
+  };
+  var ok = function (f) { return /^image\//.test(f.type) || f.type === 'application/pdf' || /\.(pdf|xlsx?|pptx?|docx?|hwp|jpe?g|png)$/i.test(f.name); };
+  var draw = function (keep) {
+    if (!D) return;
+    var cv = document.getElementById('dsCust'); if (keep && cv) D.cust = cv.value;
+    var reqs = (D.open || []).filter(function (x) { return !D.to || x.by === D.to; });
+    var h = '<h4>📊 보장분석표 보내기</h4><div class="sub">지점원에게 바로 전달돼요 · 열린 보장분석 요청이면 자동으로 완료 처리</div>' +
+      '<div class="lbl" style="margin-top:10px">① 전달 대상자</div><div class="picks">' + D.people.map(function (n) { return '<button data-dsto="' + esc(n) + '"' + (D.to === n ? ' class="on"' : '') + '>' + esc(n) + '</button>'; }).join('') + '</div>' +
+      '<div class="lbl" style="margin-top:10px">② 고객명</div><input class="fld" id="dsCust" placeholder="예: 홍길동" value="' + esc(D.cust) + '">' +
+      (D.open === null ? '<div class="mute" style="font-size:12px;margin-top:4px">열린 보장분석 요청 불러오는 중…</div>' : reqs.length ? '<div class="mute" style="font-size:12px;margin-top:6px">열린 보장분석 요청 (누르면 채워져요)</div><div class="picks">' + reqs.slice(0, 12).map(function (x) { return '<button data-dsreq="' + esc(x.by + '|' + x.cust) + '">' + esc(x.cust) + ' <small style="opacity:.7">' + esc(x.by) + ' · ' + esc(String(x.at).slice(5, 10)) + '</small></button>'; }).join('') + '</div>' : '') +
+      '<div class="lbl" style="margin-top:10px">③ 파일</div><div id="dsDrop" style="border:2px dashed #9BB8AE;border-radius:12px;padding:14px;text-align:center;font-size:13px;background:#F6FAF8;cursor:pointer">📎 보장분석표를 <b style="color:#0F6B55">끌어다 놓거나</b> 눌러서 고르세요' +
+      (D.files.length ? '<div style="margin-top:6px;font-size:12px;text-align:left;line-height:1.6">' + D.files.map(function (f, i) { return '✓ ' + esc(f.name) + ' <a href="#" data-dsx="' + i + '" style="color:#B4361E">빼기</a>'; }).join('<br>') + '</div>' : '') + '</div><input type="file" id="dsFile" multiple style="display:none">' +
+      '<button class="btn pri" id="dsSend" style="width:100%;margin-top:12px">' + (D.to ? esc(D.to) + '님께 보내기' : '보내기') + '</button><button class="btn" id="dsClose" style="width:100%;margin-top:8px;border-style:dashed;color:var(--mute)">닫기</button>';
+    openSheet(h);
+    var $ = function (x) { return document.getElementById(x); };
+    document.querySelectorAll('[data-dsto]').forEach(function (b) { b.onclick = function () { D.cust = $('dsCust').value; D.to = b.dataset.dsto; draw(); }; });
+    document.querySelectorAll('[data-dsreq]').forEach(function (b) { b.onclick = function () { var p = b.dataset.dsreq.split('|'); D.to = p[0]; D.cust = p[1]; draw(); }; });
+    document.querySelectorAll('[data-dsx]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); e.stopPropagation(); D.cust = $('dsCust').value; D.files.splice(+a.dataset.dsx, 1); draw(); }; });
+    var add = function (l) { D.cust = $('dsCust').value; D.files = D.files.concat(Array.prototype.filter.call(l || [], ok)).slice(0, 40); draw(); };
+    var z = $('dsDrop');
+    z.onclick = function (e) { if (e.target.dataset.dsx === undefined) $('dsFile').click(); };
+    $('dsFile').onchange = function () { add($('dsFile').files); };
+    z.ondragover = function (e) { e.preventDefault(); z.style.background = '#E2F0EA'; };
+    z.ondragleave = function () { z.style.background = '#F6FAF8'; };
+    z.ondrop = function (e) { e.preventDefault(); e.stopPropagation(); add(e.dataTransfer.files); };
+    $('dsClose').onclick = function () { D = null; closeSheet(); };
+    $('dsSend').onclick = function () {
+      var btn = this, cust = $('dsCust').value.trim();
+      if (!D.to) { toast('전달 대상자를 골라 주세요'); return; }
+      if (!cust) { toast('고객명을 넣어 주세요'); return; }
+      if (!D.files.length) { toast('파일을 넣어 주세요'); return; }
+      btn.disabled = true; btn.textContent = '보내는 중…';
+      var all = [], n = D.files.length;
+      D.files.forEach(function (f, i) { shrinkImg(f, function (o) { all[i] = o; if (--n === 0) go(); }); });
+      function go() {
+        var part = 1, sent = 0, res = null;
+        var step = function () {
+          if (sent >= all.length) return Promise.resolve(res);
+          var ch = all.slice(sent, sent + 5); btn.textContent = '보내는 중… ' + sent + ' / ' + all.length;
+          return call('apiSupDocSend', KEY, D.to, cust, ch, part++, all.length).then(function (r) { if (!res) res = r; sent += ch.length; return step(); });
+        };
+        step().then(function (r) {
+          toast(D.to + '님께 보냈어요 · ' + (r.mode === 'req' ? '보장분석 요청 완료 처리됨' : r.mode === 'cust' ? '고객 「1 보장분석」 폴더에 저장' : '내 고객에서 이름을 못 찾아 「요청 결과」 폴더에 저장'));
+          D = null; closeSheet(); try { loadTalk(); } catch (e) { }
+        }).catch(function (e) { btn.disabled = false; btn.textContent = '다시 보내기'; toast(e.message || e); });
+      }
+    };
+  };
+  /* 실장·매니저 톡톡 입력줄 위에 버튼 */
+  var addBtn = function () {
+    if (!isStaff() || S.tab !== 'talk') return;
+    var bar = document.getElementById('tkBar'); if (!bar || document.getElementById('dsBtn')) return;
+    var b = document.createElement('button'); b.id = 'dsBtn'; b.type = 'button';
+    b.style.cssText = 'display:block;width:100%;margin:0 0 6px;border:1.5px solid #0F6B55;background:#F3FAF7;color:#0F6B55;border-radius:12px;padding:9px;font:inherit;font-size:13.5px;font-weight:900;cursor:pointer';
+    b.textContent = '📊 보장분석표 보내기 · 파일을 채팅창에 끌어다 놓아도 돼요';
+    b.onclick = function () { docSendSheet([]); };
+    bar.insertBefore(b, bar.firstChild);
+  };
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { addBtn(); } catch (e) { } return x; };
+  var rb0 = renderBehind; renderBehind = function () { var x = rb0.apply(this, arguments); try { addBtn(); } catch (e) { } return x; };
+  var td0 = talkDraw; talkDraw = function () { var x = td0.apply(this, arguments); try { addBtn(); } catch (e) { } return x; };
 })();
 </script>
 </body>
