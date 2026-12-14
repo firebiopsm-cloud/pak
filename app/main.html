@@ -9840,7 +9840,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12141623556746';
+  var BUILD = '12141625a953c2';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -10692,6 +10692,7 @@ document.addEventListener('click', function (e) {
   var show = function (r, text) {
     var h = '';
     if (r.done.length) h += '<b style="color:#0F6B55">✅ 자동으로 요청했어요</b>' + r.done.map(function (d) { return '<div class="rw">' + (d.isNew ? '<span class="chip c-or">🆕 신규 등록</span>' : '<span class="chip c-teal">내 고객</span>') + '<span><b>' + esc(d.cust) + '</b> · ' + esc(srLabel ? srLabel(d.type) : d.type) + ' → ' + TO(text) + '</span><button class="un" data-taun="' + esc(d.id) + '">↩ 취소</button></div>'; }).join('');
+    if (r.reg && r.reg.length) h += '<b style="color:#0F6B55">✅ 가망고객으로 등록했어요 · 요청은 안 했어요</b>' + r.reg.map(function (d) { return '<div class="rw"><span class="chip c-or">🆕 등록</span><span><b>' + esc(d.cust) + '</b></span> <button class="btn" style="min-height:30px;font-size:12px" data-tapick="' + esc(d.id) + '|정보동의">✍ 정보동의 요청</button> <button class="btn" style="min-height:30px;font-size:12px" data-tapick="' + esc(d.id) + '|보장분석">📊 보장분석 요청</button></div>'; }).join('');
     if (r.fail.length) h += '<div style="margin-top:6px;color:#B4361E;font-size:13px">' + r.fail.map(function (f) { return '⚠ ' + esc((f.cust || '') + ' ' + f.why); }).join('<br>') + '</div>';
     if (r.ask.length) h += r.ask.map(function (a, i) { return '<div style="margin-top:8px"><b>🔎 ' + esc(a.name) + ' 고객이 ' + a.cands.length + '명이에요 · 누구인가요?</b>' + a.cands.map(function (c) { return '<div class="rw"><span>' + esc(c.name) + ' <span class="mute" style="font-size:12px">' + esc([c.birth, c.phone4 ? '…' + c.phone4 : '', c.grp].filter(Boolean).join(' · ')) + '</span></span><button class="un" style="border-color:#0F6B55;color:#0F6B55" data-tapick="' + esc(c.id + '|' + a.type) + '">이 분</button></div>'; }).join('') + '</div>'; }).join('');
     if (!h) return;
@@ -11648,16 +11649,47 @@ document.addEventListener('click', function (e) {
     var chips = a >= 0 ? h0.slice(a, b).replace(/(<button data-tag="[^"]*" style="flex:none;border:1.5px solid )var\(--g\);background:var\(--g\);color:#fff/g, '$1#C9D6D1;background:#fff;color:#3A4A46') + chipH(true, n) + '</div>' : '';
     if (!p) return chips + '<div class="loading" style="padding:30px">가망고객 불러오는 중…</div>';
     var q = (S.taQ || '').trim(), today = S.data.today;
-    var l = p.filter(function (x) { return x.stage !== '계약' && x.stage !== '종료' && (!q || String(x.name).indexOf(q) >= 0 || String(x.phone4 || '').indexOf(q) >= 0); });
+    var sf = S.taSrc || '', srcs = {}; p.forEach(function (x) { if (x.stage !== '계약' && x.stage !== '종료') srcs[x.src || '기타'] = (srcs[x.src || '기타'] || 0) + 1; });
+    var l = p.filter(function (x) { return x.stage !== '계약' && x.stage !== '종료' && (!sf || (x.src || '기타') === sf) && (!q || String(x.name).indexOf(q) >= 0 || String(x.phone4 || '').indexOf(q) >= 0); });
     l.sort(function (x, y) { return String(x.due || '9999').localeCompare(String(y.due || '9999')); });
     return '<div style="margin:6px 20px 0"><input id="taQ" type="search" value="' + esc(S.taQ || '') + '" placeholder="🔍 이름 · 번호 4자리" autocomplete="off" style="width:100%;min-height:44px;border:1.5px solid var(--line2);border-radius:12px;padding:0 12px;font:inherit;font-size:15px"></div>' + chips +
-      '<div class="sec"><h2>가망고객 ' + l.length + '명</h2><button class="pill" style="border:0" id="prosAdd2">＋ 가망고객</button></div>' +
+      '<div style="display:flex;gap:6px;overflow-x:auto;margin:6px 20px 0">' + [''].concat(Object.keys(srcs)).map(function (k) { var on = sf === k; return '<button data-tasrc="' + esc(k) + '" style="flex:none;border:1.5px solid ' + (on ? '#7A4FB8' : '#D9CCEB') + ';background:' + (on ? '#7A4FB8' : '#fff') + ';color:' + (on ? '#fff' : '#5A3E86') + ';border-radius:99px;padding:4px 11px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer">' + (k ? esc(k) + ' ' + srcs[k] : '전체') + '</button>'; }).join('') + '</div>' +
+      '<div class="sec"><h2>가망고객 ' + l.length + '명</h2><span style="display:flex;gap:6px"><button class="pill" style="border:0;background:#F3EDFB;color:#5A3E86" id="dbUp">📥 유료 DB 올리기</button><button class="pill" style="border:0" id="prosAdd2">＋ 가망고객</button></span></div>' +
       (l.length ? '<div class="list" style="margin:0 20px">' + l.map(function (x) {
         var late = x.due && x.due < today, td = x.due === today;
         return '<button class="item" data-cust="' + esc(x.id) + '"><span class="t"><span class="l1"><span class="chip c-pur">' + esc(x.stage || '첫 연락') + '</span><span class="nm">' + esc(x.name) + '</span></span><span class="l2">' + (late ? '<b class="warn">기한 지남 ' + esc(String(x.due).slice(5)) + '</b> · ' : td ? '<b class="warn">오늘</b> · ' : x.due ? esc(String(x.due).slice(5)) + ' · ' : '') + esc([x.next, x.src, x.phone4 ? '…' + x.phone4 : ''].filter(Boolean).join(' · ')) + '</span></span>' + CHEV + '</button>';
       }).join('') + '</div>' : '<div class="empty">진행 중인 가망고객이 없어요</div>');
   };
-  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('#prosAdd2'); if (!b) return; e.preventDefault(); prosSheet(); }, true);
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('#prosAdd2,[data-tasrc],#dbUp'); if (!b) return; e.preventDefault(); e.stopPropagation();
+    if (b.id === 'prosAdd2') prosSheet();
+    else if (b.id === 'dbUp') dbUpload();
+    else { S.taSrc = b.dataset.tasrc; renderBehind(); }
+  }, true);
+  /* 유료 DB 올리기: 엑셀·CSV → 이름·연락처·생년월일·주소·메모 칸을 알아서 찾아 가망고객(유료 DB)으로 */
+  var pick = function (row, keys) { for (var k in row) { var n = String(k).replace(/\s/g, ''); if (keys.some(function (x) { return n.indexOf(x) >= 0; })) return row[k]; } return ''; };
+  var dbUpload = function () {
+    var f = document.createElement('input'); f.type = 'file'; f.accept = '.xlsx,.xls,.csv';
+    f.onchange = function () {
+      var file = f.files[0]; if (!file) return;
+      var go = function () {
+        var rd = new FileReader();
+        rd.onload = function () {
+          var rows = [];
+          try { var wb = XLSX.read(new Uint8Array(rd.result), { type: 'array' }); var js = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+            rows = js.map(function (r) { return { name: pick(r, ['고객명', '성명', '이름', '계약자']), phone: pick(r, ['휴대폰', '핸드폰', '연락처', '전화']), birth: pick(r, ['주민', '생년월일', '생일']), addr: pick(r, ['주소']), memo: pick(r, ['메모', '비고', '내용', '상품', '관심']) }; }).filter(function (r) { return String(r.name).trim(); });
+          } catch (e) { toast('파일을 읽지 못했어요 · 엑셀이나 CSV로 올려 주세요'); return; }
+          if (!rows.length) { toast('이름 칸을 찾지 못했어요 · 첫 줄에 「이름」「연락처」 같은 제목이 있어야 해요'); return; }
+          openSheet('<h4>📥 유료 DB 올리기</h4><div class="sub">' + esc(file.name) + ' · ' + rows.length + '명 · TA 「가망고객 › 유료 DB」로 들어가요 · 같은 번호는 건너뛰어요</div><div class="list" style="margin-top:8px">' + rows.slice(0, 5).map(function (r) { return '<div class="item"><span class="t"><span class="l1"><span class="nm">' + esc(r.name) + '</span></span><span class="l2">' + esc([(String(r.phone).replace(/\D/g, '') ? '…' + String(r.phone).replace(/\D/g, '').slice(-4) : ''), String(r.birth).slice(0, 6), String(r.addr).slice(0, 20)].filter(Boolean).join(' · ')) + '</span></span></div>'; }).join('') + (rows.length > 5 ? '<div class="note">…외 ' + (rows.length - 5) + '명</div>' : '') + '</div><div class="g2" style="margin-top:12px"><button class="btn" id="dbX">닫기</button><button class="btn pri" id="dbGo">✅ ' + rows.length + '명 올리기</button></div>');
+          document.getElementById('dbX').onclick = closeSheet;
+          document.getElementById('dbGo').onclick = function () { this.disabled = true; this.textContent = '올리는 중…'; call('apiProspectBulk', KEY, S.as, rows, '유료 DB').then(function (r) { closeSheet(); S.pros = null; S.taG = '가망고객'; S.taSrc = '유료 DB'; renderBehind(); toast('올렸어요 · ' + r.added + '명' + (r.dup ? ' · 같은 번호 ' + r.dup + '명 건너뜀' : '') + (r.bad ? ' · 확인 필요 ' + r.bad + '명' : '')); }).catch(function (m) { toast(m.message || m); closeSheet(); }); };
+        };
+        rd.readAsArrayBuffer(file);
+      };
+      if (window.XLSX) go(); else { var sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; sc.onload = go; sc.onerror = function () { toast('엑셀 도구를 불러오지 못했어요'); }; document.head.appendChild(sc); }
+    };
+    f.click();
+  };
 })();
 
 /* v224 · 영업을 누르면 「👥 고객」부터 (앱 열고 처음 한 번) */
