@@ -9840,7 +9840,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '1214193417a508';
+  var BUILD = '121419390b7129';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12204,6 +12204,19 @@ window.supFilesDl = function (id) {
   };
   var p0 = rpPages;
   rpPages = function (c, v) { var p = p0.apply(this, arguments); try { return [rpPageA(c, v)].concat(p); } catch (e) { return p; } };
+})();
+
+/* v245 · 네이버지도·T맵: 두 번째부터(좌표를 받은 뒤) 목적지 칸에 고객 이름만 들어가던 것 → 항상 주소가 들어가게 · T맵은 주소 검색으로 바로 */
+(function () {
+  var clean = function (a) { return String(a || '').replace(/\s+/g, ' ').trim(); };
+  var n0 = naverLink;
+  naverLink = function (addr, label) { return n0(addr, clean(addr)); };
+  tmapLink = function (addr) {
+    addr = clean(addr); if (!addr) return 'tmap://';
+    var path = 'search?name=' + encodeURIComponent(addr);
+    if (/Android/i.test(navigator.userAgent)) return 'intent://' + path + '#Intent;scheme=tmap;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.skt.tmap.ku;S.browser_fallback_url=' + encodeURIComponent('https://play.google.com/store/apps/details?id=com.skt.tmap.ku') + ';end';
+    return 'tmap://' + path;
+  };
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
