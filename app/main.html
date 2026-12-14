@@ -9840,7 +9840,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12141737c6243f';
+  var BUILD = '12141802814d30';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -10005,7 +10005,7 @@ document.addEventListener('click', function (e) {
     h += '<div class="lbl" style="margin-top:12px">' + (who ? esc(who) + ' · ' : '') + '처리 안 된 요청 · 오늘 끝난 요청 ' + L.length + '건' + (who ? ' <a href="#" id="rqAll" style="font-size:12px">전체 보기</a>' : '') + '</div>';
     h += L.length ? L.slice(0, 60).map(function (x) {
       var late = x.st !== '완료' && x.age >= 24;
-      return '<div style="display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px solid #EEF1F0;font-size:13px">' + chip(x.st) + '<span class="chip">' + esc(srLabel(x.type)) + '</span><b>' + esc(x.cust) + '</b><span class="mute">' + esc(x.by) + ' → ' + esc(x.to || '서포트') + '</span><span style="margin-left:auto;' + (late ? 'color:#B4361E;font-weight:900' : 'color:var(--mute)') + '">' + (x.st === '완료' ? '✓ ' + esc(x.doneBy) + ' ' + esc(String(x.doneAt).slice(11, 16)) : (x.age < 1 ? '방금' : x.age < 24 ? Math.round(x.age) + '시간째' : Math.floor(x.age / 24) + '일째')) + '</span></div>';
+      return '<div style="display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px solid #EEF1F0;font-size:13px">' + chip(x.st) + '<span class="chip">' + esc(srLabel(x.type)) + '</span><b>' + esc(x.cust) + '</b><span class="mute">' + esc(x.by) + ' → ' + esc(x.to || '서포트') + '</span><span style="margin-left:auto;' + (late ? 'color:#B4361E;font-weight:900' : 'color:var(--mute)') + '">' + (x.st === '완료' ? '✓ ' + esc(x.doneBy) + ' ' + esc(String(x.doneAt).slice(11, 16)) : (x.age < 1 ? '방금' : x.age < 24 ? Math.round(x.age) + '시간째' : Math.floor(x.age / 24) + '일째')) + '</span>' + (x.st !== '완료' && x.id ? window.bqBtns(x.id) : '') + '</div>';
     }).join('') : '<div class="note">처리 안 된 요청이 없어요 🎉</div>';
     return h;
   };
@@ -11809,6 +11809,72 @@ window.supFilesDl = function (id) {
   };
   setInterval(pre, 5000);
   var r0 = render; render = function () { var x = r0.apply(this, arguments); try { setTimeout(pre, 300); } catch (e) { } return x; };
+})();
+
+/* v232 · 지점장: 다른 구성원 요청도 바로 ✅ 완료 · 🚫 취소 (톡톡 요청 칸 · 미러 업무 요청 · 지점원 요청 현황) + 똑같은 요청 두 번 올라온 것 각각 따로 연결 */
+(function () {
+  var boss = function () { return !!(S.data && S.data.me.role === '지점장' && !S.asRole); };
+  var sty = 'border-radius:99px;padding:3px 10px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap';
+  window.bqBtns = function (id) {
+    if (!boss()) return '';
+    return '<span style="display:inline-flex;gap:4px;margin-left:6px"><button data-bq="' + esc(id) + '|완료" style="border:0;background:#0F6B55;color:#fff;' + sty + '">✅ 완료</button><button data-bq="' + esc(id) + '|취소" style="border:1px solid #E8B4AC;background:#fff;color:#C0392B;' + sty + '">🚫 취소</button></span>';
+  };
+  var refresh = function () {
+    return call('apiSupList', KEY, S.asSupName || S.as).then(function (l) { S.srList = l; }).catch(function () { });
+  };
+  var lab = function (st) { return st === '완료' ? '✅ 완료' : '🚫 취소'; };
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-bq]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var p = b.dataset.bq.split('|'), id = p[0], st = p[1];
+    if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = '한 번 더 누르면 ' + st; setTimeout(function () { if (b.isConnected && !b.disabled) { b.dataset.armed = ''; b.textContent = lab(st); } }, 4000); return; }
+    b.disabled = true; b.textContent = '처리 중…';
+    call('apiSupSet', KEY, id, st, st === '완료' ? '지점장 완료 처리' : '지점장 취소 처리 (중복·불필요)', []).then(function () {
+      if (S.tkDet && S.tkDet[id]) S.tkDet[id].stDone = st;
+      toast(st === '완료' ? '✅ 완료했어요 · 요청한 분께 톡이 가요' : '🚫 취소했어요 · 요청한 분께 톡이 가요');
+      var row = b.closest('div'); if (row && b.closest('#layer')) { row.style.opacity = '.45'; b.parentNode.outerHTML = '<b style="margin-left:6px;color:' + (st === '완료' ? '#0F6B55' : '#C0392B') + '">' + lab(st) + '됨</b>'; }
+      return refresh().then(function () { if (S.tab === 'talk') { try { loadTalk(); } catch (x) { } } else if (!document.querySelector('#layer .sheet')) render(); });
+    }).catch(function (m) { b.disabled = false; b.dataset.armed = ''; b.textContent = lab(st); toast(String(m && m.message || m)); });
+  }, true);
+  /* 톡톡 요청 칸: 「요청 처리로 넘어가기」 아래에 바로 완료·취소 */
+  var d0 = tkDetHtml;
+  tkDetHtml = function (id) {
+    var h = d0.apply(this, arguments), D = (S.tkDet || {})[id];
+    if (!boss() || !D || D.err || !D.req) return h;
+    var st = D.stDone || D.req.st;
+    if (st === '완료' || st === '취소') return h;
+    return h + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">' +
+      '<button data-bq="' + esc(id) + '|완료" style="border:0;background:#0F6B55;color:#fff;border-radius:10px;font-weight:900;font-size:13px;padding:7px 0;cursor:pointer">✅ 완료</button>' +
+      '<button data-bq="' + esc(id) + '|취소" style="border:1.5px solid #E8B4AC;background:#fff;color:#C0392B;border-radius:10px;font-weight:900;font-size:13px;padding:7px 0;cursor:pointer">🚫 취소 (중복 등)</button></div>';
+  };
+  /* 미러(구성원 화면) 업무 요청 카드: 🚫 취소 옆에 ✅ 완료 */
+  var c0 = supTrackCard;
+  supTrackCard = function (x) {
+    var h = c0.apply(this, arguments);
+    if (!boss() || !mirror() || x.st === '완료') return h;
+    var k = h.indexOf('data-srcancel="' + esc(x.id) + '">🚫 취소</button>'); if (k < 0) return h;
+    k = h.indexOf('</button>', k) + 9;
+    return h.slice(0, k) + '<button class="btn" style="min-height:36px;font-size:13px;color:#0F6B55;border-color:#9FD3C1;font-weight:800" data-bq="' + esc(x.id) + '|완료">✅ 완료</button>' + h.slice(k);
+  };
+  /* 똑같은 문구의 요청 톡이 여러 개면 서로 다른 요청에 하나씩 연결 (중복 요청도 각각 취소 가능) */
+  var used = null;
+  var r0 = tkReqOf;
+  tkReqOf = function (m, room) {
+    if (!used) return r0.apply(this, arguments);
+    var t = m.role === '자동' && m.text.match(/^🧾 (.+?) 고객 (.+?) (?:자동 )?요청/); if (!t) return null;
+    var L = S.srList || {}, all = (L.work || []).concat(L.mine || []), seen = {};
+    all = all.filter(function (r) { if (seen[r.id]) return false; seen[r.id] = 1; return true; });
+    var lim = m.t.slice(0, 16).replace('T', ' ') + '~';
+    var hit = all.filter(function (r) { return r.cust === t[1] && r.type === t[2] && (!room || r.by === room) && String(r.at).slice(0, 16) <= lim; });
+    hit.sort(function (a, b) { return String(a.at).localeCompare(String(b.at)) || String(a.id).localeCompare(String(b.id)); });
+    var free = hit.filter(function (r) { return !used[r.id]; });
+    var r = free.length ? free[free.length - 1] : hit[hit.length - 1];
+    if (free.length > 1 && (S._tkDup = S._tkDup || {})) { /* 같은 분 안에 여러 개 → 오래된 것부터 */ var same = free.filter(function (y) { return String(y.at).slice(0, 16) === String(free[free.length - 1].at).slice(0, 16); }); if (same.length > 1) r = same[0]; }
+    if (r) used[r.id] = 1;
+    return r || null;
+  };
+  var l0 = talkListHtml;
+  talkListHtml = function () { used = {}; try { return l0.apply(this, arguments); } finally { used = null; } };
 })();
 </script>
 </body>
