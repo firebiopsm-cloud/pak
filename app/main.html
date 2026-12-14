@@ -9840,7 +9840,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12142030bac8ae';
+  var BUILD = '121420387458e8';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12297,6 +12297,42 @@ window.supFilesDl = function (id) {
     var inp = document.getElementById('tkIn'), v = inp ? inp.value.trim() : '';
     if (v && v === last.v && Date.now() - last.t < 3000) { e.preventDefault(); e.stopImmediatePropagation(); inp.value = ''; return; }
     last = { v: v, t: Date.now() };
+  }, true);
+})();
+
+/* v251 · 톡톡이: 「이런 걸 도와드릴 수 있어요~」 버튼 + 누르면 메시지 칸 하나에 양식이 채워짐 (칸 하나에 다 적고 보내기) */
+(function () {
+  var css = document.createElement('style');
+  css.textContent = '#ttHelp{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px 34px}#ttHelp button{border:1.5px solid #0F6B55!important;background:#fff!important;color:#0F6B55!important;border-radius:99px!important;padding:5px 11px!important;font-size:13px!important;font-weight:800!important;margin:0!important;text-decoration:none!important}';
+  document.head.appendChild(css);
+  var T = {
+    reg: ['👤 고객등록', '이름·주민번호·연락처·주소·직업·등록할 곳을 한 칸에 적어 주세요. 카톡 캡처를 ＋로 올려도 돼요.', '고객등록\n이름: \n주민번호: \n연락처: \n주소: \n직업: \n등록할 곳: '],
+    ba: ['📊 보장분석', '고객 이름만 적어도 돼요. 보험사를 알면 같이 적어 주세요.', '보장분석 요청\n고객: \n보험사(알면): '],
+    ag: ['✍ 정보동의', '고객 이름과 동의 받을 보험사를 적어 주세요.', '정보동의 요청\n고객: \n보험사: '],
+    cl: ['💰 보험금 청구', '병원 서류 사진을 올리면 청구할 보험사를 찾아 드려요.', null],
+    ask: ['🔎 애스크나우', '애스크나우를 바로 열어요.', null],
+    pf: ['📈 내 성과', '', '이번 달 내 성과 어때?']
+  };
+  var row = function () { return '<div id="ttHelp">' + Object.keys(T).map(function (k) { return '<button data-tth="' + k + '">' + T[k][0] + '</button>'; }).join('') + '</div>'; };
+  var paint = function () {
+    var box = document.getElementById('ttAns'); if (!box || box.querySelector('#ttHelp')) return;
+    var as = box.querySelectorAll('.a'); if (!as.length) return;
+    var la = as[as.length - 1]; if (/생각하는 중/.test(la.textContent)) return;
+    la.insertAdjacentHTML('afterend', row());
+  };
+  new MutationObserver(function () { try { paint(); } catch (e) { } }).observe(document.body, { childList: true, subtree: true });
+  window.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-tth]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var k = b.dataset.tth, t = T[k];
+    if (k === 'ask') { window.open('https://asknow.kr/', '_blank', 'noopener'); return; }
+    if (k === 'cl') { try { S.srR = null; supReqSheet(null, '보험금 청구'); } catch (x) { toast('서류 사진을 ＋로 올려 주세요'); } return; }
+    var inp = document.getElementById('tkIn'); if (!inp) return;
+    if (k === 'pf') { inp.value = t[2]; var sd = document.getElementById('tkSend'); if (sd) sd.click(); return; }
+    inp.value = t[2]; try { if (typeof tkGrow === 'function') tkGrow(inp); } catch (x) { }
+    inp.style.minHeight = '150px'; inp.focus();
+    var p = inp.value.indexOf(': ') + 2; try { inp.setSelectionRange(p, p); } catch (x) { }
+    toast('✍ ' + t[1]);
   }, true);
 })();
 </script>
