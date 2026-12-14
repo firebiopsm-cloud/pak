@@ -8573,16 +8573,17 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
       (others.length ? '<button id="cmMore" style="border-style:dashed;color:var(--mute)">' + (S.cmAll ? '접기' : '+ 다른 지점원 ' + others.length) + '</button>' : '') + '</div>' +
       (S.cmAll && others.length ? '<div class="cmChips" style="margin-top:7px">' + others.map(chip).join('') + '</div>' : '');
     if (!h) return html + '<div class="empty" style="margin-top:14px">위에서 지원할 사람을 고르면<br>그 사람의 다음 전화가 바로 떠요</div>' + recentHtml(cm);
-    var calls = h.calls || [], nxt = calls.filter(function (c) { return c.phone; })[0];
+    var calls = h.calls || [], pin = (S.cmPin || {})[d.who], nxt = (pin && calls.filter(function (c) { return c.phone && c.id === pin; })[0]) || calls.filter(function (c) { return c.phone; })[0];
     if (nxt) {
       var hist = nxt.last ? '🕘 지난 기록: ' + md5(nxt.lastDate) + ' ' + nxt.last + (nxt.absent ? ' · 부재 ' + nxt.absent + '회' : '') + ' › 전체 보기' : '🕘 아직 연락 기록 없음';
       html += '<div class="cmNext" id="cmNext"><div class="tg">다음 전화 · ' + esc(d.who) + ' · ' + esc(nxt.status) + (nxt.month ? ' · ' + esc(nxt.month) + ' 분배' : '') + '</div>' +
-        '<b class="nm">' + esc(nxt.name) + ' 고객님</b><div class="sb">' + esc([nxt.co, nxt.prem ? '월 ' + won(nxt.prem) : '', nxt.recruiter ? '원모집 ' + nxt.recruiter : ''].filter(Boolean).join(' · ')) + '</div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b class="nm">' + esc(nxt.name) + ' 고객님</b><button data-cmskip="' + esc(nxt.id) + '" style="background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:99px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap">⏭ 다음 고객</button></div><div class="sb">' + esc([nxt.co, nxt.prem ? '월 ' + won(nxt.prem) : '', nxt.recruiter ? '원모집 ' + nxt.recruiter : ''].filter(Boolean).join(' · ')) + '</div>' +
         '<button class="hist" data-cmhist="' + esc(nxt.id) + '">' + esc(hist) + '</button>' +
         (isWide() ? '<button class="callb" style="width:100%;border:0;font:inherit;font-weight:900;font-size:16px;cursor:pointer" data-cmcopy="' + esc(nxt.phone) + '">📋 번호 복사 · ' + esc(nxt.phone) + '</button>'
           : '<a class="callb" data-tid="' + esc(nxt.id) + '" href="tel:' + digits(nxt.phone) + '" target="_top">📞 전화</a>') +
+        '<input id="cmMemo" data-mid="' + esc(nxt.id) + '" placeholder="📝 메모 (먼저 적고 결과를 누르면 같이 저장)" value="' + esc((function () { try { return localStorage.getItem('tamemo|' + nxt.id) || ''; } catch (e) { return ''; } })()) + '" style="width:100%;box-sizing:border-box;margin-top:8px;border:0;border-radius:10px;padding:10px 12px;font:inherit;font-size:13.5px;color:#1B2421;background:#fff">' +
         '<div class="rs" id="cmRes">' + RES.map(function (r) { return '<button data-cmres="' + esc(nxt.id) + '|' + r[0] + '">' + r[1] + '</button>'; }).join('') + '</div>' +
-        '<div style="font-size:11.5px;opacity:.8;margin-top:6px">결과를 한 번 누르면 저장되고 다음 고객이 떠요 · 메모가 필요하면 이름을 눌러요</div></div>';
+        '<div style="font-size:11.5px;opacity:.8;margin-top:6px">결과를 한 번 누르면 저장되고 다음 고객이 떠요 · 아래 목록에서 고객을 누르면 이 카드로 올라와요</div></div>';
     }
     var tab = S.cmTab || 'ta', rjn = S.rjN && S.rjN[d.who];
     html += '<div class="cmTabs" id="cmTabs">' + [['ta', '📞 TA ' + h.callTotal], ['rej', '🔁 거절' + (rjn != null ? ' ' + rjn : '')], ['fill', '📵 연락처 ' + (h.fillTotal || 0)], ['card', '📇 명함' + (S.cardLeads && S.cardLeads[d.who] ? ' ' + S.cardLeads[d.who].length : '')]].map(function (x) {
@@ -8607,7 +8608,7 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
         return '<button data-cmf="' + x[0] + '"' + (f === x[0] ? ' class="on"' : '') + '>' + x[1] + ' ' + n + '</button>';
       }).join('') + '</div>';
       var rest = calls.filter(function (c) { return !nxt || c.id !== nxt.id; });
-      html += rest.length ? '<div class="list">' + rest.map(function (c) {
+      html += rest.length ? '<div class="list" id="cmList">' + rest.map(function (c) {
         var cls = c.status.indexOf('부재') > 0 ? 'c-gray' : c.status.indexOf('거절') > 0 ? 'c-or' : 'c-teal';
         return '<button class="item" data-call="' + esc(c.id) + '"><span class="t"><span class="l1"><span class="chip ' + cls + '">' + esc(c.status === '3 부재 재통화' ? '부재 ' + c.absent + '회' : c.status) + '</span><span class="nm">' + esc(c.name) + ' 고객님</span></span>' +
           '<span class="l2">' + esc([c.month, c.co, c.prem ? won(c.prem) : '', c.last ? '최근 ' + md5(c.lastDate) + ' ' + c.last : ''].filter(Boolean).join(' · ')) + '</span></span>' + CHEV + '</button>';
@@ -8637,15 +8638,27 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
   /* 카드에서 결과 한 번 → 기록 · 다음 고객 */
   var logRes = function (btn, id, res) {
     var c = findCall(id); if (!c) return;
-    if (res === 'AP확보') { S.apBackFn = null; apSheet(c, ''); return; }
+    var mi = document.getElementById('cmMemo'), memo = mi && mi.dataset.mid === id ? mi.value.trim() : '';
+    if (res === 'AP확보') { S.apBackFn = null; apSheet(c, memo); return; }
     document.querySelectorAll('[data-cmres]').forEach(function (x) { x.disabled = true; });
     btn.textContent = '저장…';
-    call('apiLogTA', KEY, S.as, c.id, res, '').then(function (home) {
-      S.data.home = home; if (S.data.cm) { S.data.cm.today++; S.data.cm.month++; S.data.cm.byTfa[S.as] = (S.data.cm.byTfa[S.as] || 0) + 1; }
+    call('apiLogTA', KEY, S.as, c.id, res, memo).then(function (home) {
+      S.data.home = home; if (S.cmPin) delete S.cmPin[S.data.who]; if (S.data.cm) { S.data.cm.today++; S.data.cm.month++; S.data.cm.byTfa[S.as] = (S.data.cm.byTfa[S.as] || 0) + 1; }
       render(); toast(c.name + ' 고객님 · ' + res + ' 기록 · 다음 고객이에요' + (res === '번호상이' ? ' (연락처 찾기로 넘어가요)' : ''));
     }).catch(function (m) { toast(m); render(); });
   };
 
+  /* 목록 고객 → 초록 카드로 올리기 · 다음 고객(건너뛰기) · 메모 임시 저장 */
+  var pinTo = function (id) { S.cmPin = S.cmPin || {}; S.cmPin[S.data.who] = id; renderBehind(); var n = document.getElementById('cmNext'); if (n) n.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('#cmList [data-call],[data-cmskip]');
+    if (!t) return;
+    e.stopPropagation(); e.preventDefault();
+    if (t.dataset.call) { pinTo(t.dataset.call); var c = findCall(t.dataset.call); toast((c ? c.name + ' 고객님' : '고객') + '을 초록 카드로 올렸어요'); return; }
+    var cs = ((S.data.home || {}).calls || []).filter(function (c) { return c.phone; }), i = cs.map(function (c) { return c.id; }).indexOf(t.dataset.cmskip), nx = cs[i + 1] || cs[0];
+    if (nx && nx.id !== t.dataset.cmskip) { pinTo(nx.id); toast('기록 없이 넘겼어요 · 지금 고객은 목록에 그대로 있어요'); } else toast('다음 고객이 없어요');
+  }, true);
+  document.addEventListener('input', function (e) { if (e.target.id === 'cmMemo') { try { var v = e.target.value; if (v.trim()) localStorage.setItem('tamemo|' + e.target.dataset.mid, v); else localStorage.removeItem('tamemo|' + e.target.dataset.mid); } catch (x) { } } });
   document.addEventListener('click', function (e) {
     var t = e.target.closest && e.target.closest('[data-cmres],[data-cmhist],[data-cmtab],#cmMore,[data-cmcopy]');
     if (!t) return;
