@@ -5302,7 +5302,7 @@ function rpPages(c, v) {
   var place = v && v.place ? v.place : '';
   var role = d.me.role === '지점장' && d.who === d.me.name ? '지점장' : '매니저';
   var rows = live.slice(0, 9).map(function (x) {
-    return '<tr><td><span class="rpDot" style="background:' + rpCoColor(x.co) + '"></span><b>' + esc(shortCo(x.co)) + '</b></td><td>' + esc(String(x.prod).replace(/^\(?무\)?\s*|^무배당\s*/, '')) + '</td><td>' + esc(x.date ? x.date.slice(0, 7).replace('-', '.') : '') + '</td><td><b style="color:#1F4E96">' + esc(x.rec || '-') + '</b></td><td style="text-align:right"><b>' + (x.prem ? rpMan(x.prem) : '-') + '</b></td></tr>';
+    return '<tr><td><span class="rpDot" style="background:' + rpCoColor(x.co) + '"></span><b>' + esc(shortCo(x.co)) + '</b></td><td>' + esc(String(x.prod).replace(/^(\(무\)|무배당|\(무배당\))\s*/, '')) + '</td><td>' + esc(x.date ? x.date.slice(0, 7).replace('-', '.') : '') + '</td><td><b style="color:#1F4E96">' + esc(x.rec || '-') + '</b></td><td style="text-align:right"><b>' + (x.prem ? rpMan(x.prem) : '-') + '</b></td></tr>';
   }).join('') + (live.length > 9 ? '<tr><td colspan="5" style="color:#6B7A76">외 ' + (live.length - 9) + '건</td></tr>' : '');
   var p1 = '<div class="rpPg">' +
     '<div class="rpHd"><small>A+에셋 서울중앙지점 · 보험 점검 리포트</small><h1>' + esc(c.name) + ' 고객님</h1>' +
@@ -9840,7 +9840,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121419282df682';
+  var BUILD = '1214193417a508';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12060,7 +12060,7 @@ window.supFilesDl = function (id) {
   window.rpSaveImg = function (btn) {
     var c = S.rp.c, v = S.rp.v, base = String(c.name || '고객').replace(/[^0-9A-Za-z가-힣 _-]/g, '');
     btn.disabled = true; var old = btn.textContent; btn.textContent = '이미지 만드는 중…';
-    var pages = rpPages(c, v), names = [base + ' 상담 리포트.jpg', base + ' 방문 확인서.jpg'];
+    var pages = rpPages(c, v), names = pages.length > 2 ? [base + ' 1 방문 안내.jpg', base + ' 2 보험 점검 리포트.jpg', base + ' 3 TFA 지정 확인서.jpg'] : [base + ' 상담 리포트.jpg', base + ' 방문 확인서.jpg'];
     var shot = function (html) {
       var box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;background:#fff'; box.innerHTML = html; document.body.appendChild(box);
       var img = box.querySelector('img'), ready = img && !img.complete ? new Promise(function (ok) { img.onload = img.onerror = ok; setTimeout(ok, 6000); }) : Promise.resolve();
@@ -12068,12 +12068,12 @@ window.supFilesDl = function (id) {
         .then(function (cv) { return new Promise(function (ok) { cv.toBlob(ok, 'image/jpeg', 0.9); }); })
         .then(function (bl) { box.remove(); return bl; }, function (e) { box.remove(); throw e; });
     };
-    loadH2C().then(function () { return shot(pages[0]); }).then(function (b1) { return shot(pages[1]).then(function (b2) { return [b1, b2]; }, function () { return [b1]; }); })
+    loadH2C().then(function () { var out = [], i = 0; var next = function () { if (i >= pages.length) return out; return shot(pages[i++]).then(function (b) { out.push(b); return next(); }, function () { return next(); }); }; return next(); })
       .then(function (bl) {
         var fs = []; try { fs = bl.map(function (b, i) { return new File([b], names[i], { type: 'image/jpeg' }); }); } catch (e) { }
         if (fs.length && navigator.canShare && navigator.canShare({ files: fs }) && !IS_PC) return navigator.share({ files: fs, title: names[0] }).catch(function () { });
         bl.forEach(function (b, i) { setTimeout(function () { var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = names[i]; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }, i * 600); });
-        toast('🖼 리포트' + (bl.length > 1 ? ' + 방문 확인서 2장을' : '를') + ' 이미지로 저장했어요');
+        toast('🖼 ' + bl.length + '장(방문 안내 · 점검 리포트 · TFA 지정 확인서)을 이미지로 저장했어요');
       }).catch(function (m) { toast(String(m && m.message || m)); }).then(function () { btn.disabled = false; btn.textContent = old; });
   };
   var d0 = drawReport;
@@ -12081,7 +12081,7 @@ window.supFilesDl = function (id) {
     d0.apply(this, arguments);
     var pr = document.getElementById('rpPrint'); if (!pr || document.getElementById('rpImg')) return;
     var b = document.createElement('button'); b.id = 'rpImg'; b.className = 'btn pri no-print'; b.style.cssText = 'width:100%;margin-top:8px;background:#1F4E96;border-color:#1F4E96';
-    b.textContent = '🖼 이미지 저장 · 리포트 + 방문 확인서 (카톡으로 보내기)'; b.onclick = function () { rpSaveImg(b); };
+    b.textContent = '🖼 이미지 저장 · 3장 (방문 안내 · 점검 리포트 · 확인서)'; b.onclick = function () { rpSaveImg(b); };
     b.style.marginTop = '12px'; pr.parentNode.before(b);
     pr.className = 'btn'; pr.textContent = '📄 PDF (동의서 포함·인쇄용)';
   };
@@ -12118,14 +12118,16 @@ window.supFilesDl = function (id) {
   window.moveText2 = function (c, d) {
     var who = S.data.who || S.data.me.name, v = c.visit || {};
     var when = '';
-    if (v.date) { var dd = new Date(v.date + 'T00:00:00'), tm = String(v.time || '').split(':'), h = Number(tm[0]), mi = Number(tm[1] || 0); when = (dd.getMonth() + 1) + '월 ' + dd.getDate() + '일' + (isNaN(h) ? '' : ' ' + (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + '시' + (mi ? ' ' + mi + '분' : '')); }
+    if (v.date) { var dd = new Date(v.date + 'T00:00:00'), tm = String(v.time || '').split(':'), h = Number(tm[0]), mi = Number(tm[1] || 0); when = (dd.getMonth() + 1) + '월 ' + dd.getDate() + '일 (' + '일월화수목금토'.charAt(dd.getDay()) + ')' + (isNaN(h) ? '' : ' ' + (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + '시' + (mi ? ' ' + mi + '분' : '')); }
+    var place = v.place || (d && d.addr) || c.addr || '';
     var live = ((d && d.contracts) || []).filter(function (x) { return x.live === '유지'; });
-    var L = ['안녕하세요, ' + c.name + ' 고객님.', '담당 설계사 ' + who + '입니다.', '', '담당 계약 내용과 방문 주소지 확인차 연락드립니다.', '',
-      '■ 방문 주소: ' + (v.place || (d && d.addr) || c.addr || ''), '■ 방문 일정: ' + when, '', '[담당 중인 계약]'];
+    var L = ['안녕하세요, ' + c.name + ' 고객님.', '담당 설계사 ' + who + '입니다.', '', '담당 계약 내용과 방문 주소지 확인차 연락드립니다.', '', '📅 방문 일정 및 주소'];
+    if (when) L.push(when); if (place) L.push(place); if (!when && !place) L.push('(일정 협의 후 안내드릴게요)');
+    L.push('', '[담당 중인 계약]');
     if (live.length) live.slice(0, 8).forEach(function (x) { L.push('· ' + shortCo(x.co) + ' ' + prodClean(x.prod) + (x.prem ? ' (월 ' + Math.round(x.prem).toLocaleString('ko-KR') + '원)' : '')); });
     else L.push('· ' + (shortCo(String(c.co || '').split(',')[0]) || '보험사') + ' 계약');
     L.push('', '위 계약 건으로 담당자가 직접 방문드릴 예정입니다.', '', '방문 시 고객님께서 정보동의하에, 담당 상품 외 가입하신 전체 보험을 기준으로 아래 리포트를 준비해 안내드리겠습니다.', '',
-      '✔ 예상 환급금 정보', '✔ 미수령 보험금 조회', '✔ 보험료 납입 흐름 분석', '', '주소와 일정에 변경이 없는지 확인 후 답장 부탁드립니다.', '감사합니다.');
+      '✔ 예상 환급금 정보', '✔ 미수령 보험금 조회', '✔ 보험료 납입 흐름 분석', '', '주소와 일정에 변경이 없는지 확인 후 답장 부탁드립니다.', '감사합니다.', '', '👤 담당자', who + ' ' + (typeof ttl === 'function' ? ttl(who) : ''));
     return L.join('\n');
   };
   var getD = function (c) { return call('apiCustDetail', KEY, S.as, c.id).catch(function () { return null; }); };
@@ -12135,15 +12137,15 @@ window.supFilesDl = function (id) {
     return fetch('report_sample.jpg').then(function (r) { return r.blob(); }).then(function (b) { sampleFile = new File([b], '보험 점검 리포트 예시.jpg', { type: 'image/jpeg' }); return sampleFile; });
   };
   var row = function (c) {
-    return '<div class="g2" id="mv2Row" style="margin-top:8px"><button class="btn" data-mv2="sms" style="font-size:13px;border-color:#1F4E96;color:#1F4E96">✉️ 문자 버전 2 (계약 확인)</button>' +
-      '<button class="btn" data-mv2="img" style="font-size:13px;border-color:#0F6B55;color:#0F6B55">🖼 버전 2 + 리포트 예시 이미지</button></div>';
+    return '<button class="btn" id="mv2Row" data-mv2="img" style="width:100%;margin-top:8px;font-size:13.5px;border-color:#0F6B55;color:#0F6B55">🖼 같은 문자 + 리포트 예시 이미지 보내기 (카톡·문자)</button>';
   };
   var put = function (c) {
     try {
       if (!c || !c.phone || c.grp !== '이관 고객') return;
       var L = document.querySelector('#layer .sheet') || document;
       var a = L.querySelector('a[href^="sms:"]'); if (!a || L.querySelector('#mv2Row')) return;
-      if (/방문 안내/.test(a.textContent)) a.innerHTML = '💬 문자 버전 1 (방문 안내)'; else if (/담당 인사/.test(a.textContent)) a.innerHTML = '💬 문자 버전 1 (담당 인사)';
+      a.innerHTML = '💬 문자 (계약·방문 확인)'; a.href = smsUrl(c.phone, moveText2(c, null));
+      getD(c).then(function (d) { if (d && a.isConnected) a.href = smsUrl(c.phone, moveText2(c, d)); });
       var host = a.parentNode; host.insertAdjacentHTML('afterend', row(c));
       L.querySelectorAll('[data-mv2]').forEach(function (b) {
         b.onclick = function () {
@@ -12168,6 +12170,40 @@ window.supFilesDl = function (id) {
   };
   var s0 = callSheet; callSheet = function (id) { var r = s0.apply(this, arguments); try { put(findCall(id)); } catch (e) { } return r; };
   var d0 = custDraw; custDraw = function (c) { d0.apply(this, arguments); put(c); };
+})();
+
+/* v244 · 상담 리포트 3장: ① 방문 일정 및 계약관리 안내(고객 전달용) ② 보험 점검 리포트 ③ TFA 지정 확인서 */
+(function () {
+  var css = document.createElement('style');
+  css.textContent = '.rpA{font-family:inherit;color:#13233a}.rpA .aHd{background:#0f2139;color:#fff;padding:28pt 36pt 22pt}.rpA .aTg{font-size:11pt;color:#7fe0c7;font-weight:700;border-left:4.5pt solid #5fd3b4;padding-left:9pt}' +
+    '.rpA .aH1{font-size:30pt;font-weight:900;margin:10pt 0 8pt;letter-spacing:-.5pt;color:#fff}.rpA .aSb{font-size:14pt}.rpA .aWh{font-size:12.5pt;margin-top:6pt}' +
+    '.rpA .aSc{padding:0 36pt;display:block}.rpA .aH2{font-size:18pt;font-weight:900;margin:20pt 0 10pt}.rpA .aCd{background:#edf4f7;display:flex;justify-content:space-between;align-items:center;margin-bottom:7pt;padding:10pt 15pt}' +
+    '.rpA .aCd b{font-size:13.5pt}.rpA .aCd small{display:block;font-size:10pt;color:#5a6878;margin-top:2pt}.rpA .aAm{font-size:15.5pt;font-weight:900;color:#11675b;white-space:nowrap;padding-left:9pt}' +
+    '.rpA .aSm{text-align:right;font-size:10.5pt;color:#5a6878;margin-top:2pt}.rpA .aSm b{color:#11675b;font-size:12pt}.rpA .aRw{display:flex;margin:0;border-bottom:1px solid #d5dee5;padding:9pt 0;font-size:12pt}' +
+    '.rpA .aRw .aK{width:112pt;flex-shrink:0;color:#11675b;font-weight:900}.rpA .aRw.aRq .aK{color:#c2410c}.rpA .aCc{display:flex;flex-wrap:wrap;gap:9pt 12pt}.rpA .aCc div{flex:1 1 45%;background:#edf4f7;padding:9pt 15pt}' +
+    '.rpA .aCc span{font-size:10.5pt}.rpA .aCc b{display:block;font-size:19pt;color:#11675b;font-weight:900}.rpA .aFt{position:absolute;left:36pt;right:36pt;bottom:22pt;border-top:1px solid #d5dee5;padding-top:10pt;font-size:10.5pt;color:#5a6878;display:flex;justify-content:space-between}.rpA .aFt b{color:#13233a}';
+  document.head.appendChild(css);
+  var CC = { '메리츠화재': '1566-7711', '삼성화재': '1588-5114' };
+  var pc = function (p) { return String(p || '').replace(/\(무\)|무배당|\(무배당\)|\d{4,}$/g, '').replace(/\s+/g, ' ').trim(); };
+  window.rpPageA = function (c, v) {
+    var d = S.data, who = d.who || d.me.name, role = typeof ttl === 'function' ? ttl(who) : '';
+    var live = (c.contracts || []).filter(function (x) { return x.live === '유지'; }), sum = live.reduce(function (t, x) { return t + (x.prem || 0); }, 0);
+    var when = '';
+    if (v && v.date) { var dd = new Date(v.date + 'T00:00:00'), tm = String(v.time || '').split(':'), h = Number(tm[0]), mi = Number(tm[1] || 0); when = v.date.replace(/-/g, '.') + ' (' + '일월화수목금토'.charAt(dd.getDay()) + ')' + (isNaN(h) ? '' : ' ' + (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + '시' + (mi ? ' ' + mi + '분' : '')); }
+    var place = (v && v.place) || c.addr || '';
+    var cards = live.slice(0, 7).map(function (x) { return '<div class="aCd"><div><b>' + esc(shortCo(x.co)) + ' ｜ ' + esc(pc(x.prod)) + '</b><small>' + (x.date ? '가입 ' + esc(String(x.date).replace(/-/g, '.')) : '') + (x.ins ? ' · 피보험자 ' + esc(x.ins) : '') + '</small></div><div class="aAm">' + (x.prem ? '월 ' + Math.round(x.prem).toLocaleString('ko-KR') + '원' : '') + '</div></div>'; }).join('') || '<div class="aCd"><div><b>담당 계약 정보를 확인 중이에요</b></div></div>';
+    var needs = (v && v.needs) || [];
+    var rows = (needs.length ? [['요청하신 내용', needs.join(', '), 1]] : []).concat([['보험료', '앞으로 몇 번 더 내는지, 언제 끝나는지'], ['갱신', '보험료가 바뀌는 시점이 있는지'], ['보험금 청구', '놓친 청구가 있는지, 필요한 서류는 무엇인지']])
+      .map(function (r) { return '<div class="aRw' + (r[2] ? ' aRq' : '') + '"><div class="aK">' + esc(r[0]) + '</div><div>' + esc(r[1]) + '</div></div>'; }).join('');
+    var cos = []; live.forEach(function (x) { var k = shortCo(x.co).replace(/손보$/, '손해보험'); var n = CC[x.co] || CC[shortCo(x.co)]; if (n && cos.indexOf(x.co) < 0) cos.push(x.co); });
+    var cc = cos.length ? '<div class="aH2">03&nbsp; 보험사 고객센터</div><div class="aCc">' + cos.map(function (co) { return '<div><span>' + esc(shortCo(co)) + '</span><b>' + (CC[co] || CC[shortCo(co)]) + '</b></div>'; }).join('') + (cos.length % 2 ? '<div style="background:none"></div>' : '') + '</div>' : '';
+    return '<div class="rpPg rpA"><div class="aHd"><div class="aTg">고객 전달용</div><div class="aH1">방문 일정 및 계약관리 안내</div><div class="aSb">' + esc(c.name) + ' 고객님 ｜ 보험 계약관리 방문</div>' +
+      '<div class="aWh">' + esc(when) + (place ? ' ｜ ' + esc(place) : '') + '</div></div><div class="aSc"><div class="aH2">01&nbsp; 담당 중인 계약</div>' + cards +
+      '<div class="aSm">담당 계약 ' + live.length + '건 · 월 합계 <b>' + sum.toLocaleString('ko-KR') + '원</b></div><div class="aH2">02&nbsp; 방문 시 도와드릴 내용</div>' + rows + cc + '</div>' +
+      '<div class="aFt"><div><b>A+에셋 서울중앙지점 ｜ ' + esc(who) + ' ' + esc(role) + '</b></div><div>고객 전달용</div></div></div>';
+  };
+  var p0 = rpPages;
+  rpPages = function (c, v) { var p = p0.apply(this, arguments); try { return [rpPageA(c, v)].concat(p); } catch (e) { return p; } };
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
