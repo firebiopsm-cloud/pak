@@ -1957,7 +1957,7 @@ function ntSync(r) {
   S.data.nt.unread = r.list.filter(function (n) { return !n.read; }).map(function (n) { return { id: n.id, title: n.title, date: n.date }; });
 }
 function drawNt(r) {
-  var html = '<h4>📢 공지사항</h4><div class="sub">' + (r.boss ? '지점원 ' + r.total + '명 · 누가 안 읽었는지 바로 보여요' : '안 읽은 공지는 다음 날 앱을 열 때 다시 알려 드려요') + '</div>' +
+  var html = '<h4>📢 공지사항</h4><div class="sub">' + (r.boss ? '지점원 ' + r.total + '명 · 누가 안 읽었는지 바로 보여요' : '안 읽은 공지는 톡톡이가 알려 드려요') + '</div>' +
     (r.boss ? '<button class="btn pri" style="width:100%;margin-top:12px" id="ntNew">＋ 새 공지 쓰기</button>' : '');
   html += r.list.length ? '<div class="list" style="margin-top:10px">' + r.list.map(function (n) {
     var chip = r.boss ? '<span class="chip ' + (n.readN >= r.total ? 'c-teal' : 'c-or') + '">읽음 ' + n.readN + '/' + r.total + '</span>' : '<span class="chip ' + (n.read ? 'c-gray' : 'c-red') + '">' + (n.read ? '읽음' : '안 읽음') + '</span>';
@@ -3636,7 +3636,7 @@ function cmMode() { return !!S.cmView || (S.data && ['콜 매니저', '서포트
 /* ---------- v78: 하단 메뉴 5칸 · 홈 · 톡톡 · 지점원 ---------- */
 function navTabs() {
   var me = S.data.me, r = me.role;
-  if (isSec()) return [['sup', '🧾', '요청'], ['talk', '💬', '톡톡'], ['ins', '🔑', '원수사']];
+  if (isSec()) return [['sup', '🏠', '홈'], ['talk', '💬', '톡톡'], ['ins', '🔑', '원수사']];
   if (cmMode()) return [['home', '☎', 'TA 지원'], ['sup', '🧾', '요청'], ['talk', '💬', '톡톡'], ['ins', '🔑', '원수사']];
   if (isPartner()) return [['home', '👥', '내 고객'], ['sup', '🧾', '요청'], ['talk', '💬', '톡톡']];
   if (r === '지점장' && !mirror()) return [['main', '🏠', '홈'], ['talk', '💬', '톡톡'], ['home', '📞', '영업'], ['sup', '🧾', '서포트'], ['perf', '📈', '현황'], ['staff', '👥', '지점원']];
@@ -9839,7 +9839,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12141522e98e49';
+  var BUILD = '12141533a57ade';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -11091,8 +11091,13 @@ document.addEventListener('click', function (e) {
       var x = siteOf(c.co);
       out.push({ '구분': c.kind || kind(c.co), '보험사': c.co, '담당자': c.name || '', '직책': c.title || '', '역할': c.role || '', '연락처': c.phone || '', '종류': c.type || '', '사이트': x.site || '', '내 아이디': x.acc && x.acc.id ? x.acc.id : '' });
     });
+    var MY = S.myAccX || null;
     R.forEach(function (x) { if (/세일즈|보케어|마이매니저/.test(x.co)) return; if (!out.some(function (o) { return o['보험사'] === x.co; })) out.push({ '구분': kind(x.co), '보험사': x.co, '담당자': '', '직책': '', '역할': '', '연락처': '', '종류': '', '사이트': x.site || '', '내 아이디': x.acc && x.acc.id ? x.acc.id : '' }); });
     out.sort(function (a, b) { return a['구분'].localeCompare(b['구분'], 'ko') || a['보험사'].localeCompare(b['보험사'], 'ko'); });
+    if (MY) {  // v214: 본인 계정 아이디·비밀번호·핀번호 (PC에서만 받아 옴)
+      out.forEach(function (o) { var a = MY.filter(function (m) { return m.co === o['보험사'] || core(m.co) === core(o['보험사']) && kind(m.co) === kind(o['보험사']); })[0]; o['비밀번호'] = a ? a.pw : ''; o['핀번호'] = a ? a.pin : ''; if (a && a.id) o['내 아이디'] = a.id; if (a) a.used = 1; });
+      MY.forEach(function (a) { if (!a.used && a.id) out.push({ '구분': kind(a.co), '보험사': a.co, '담당자': '', '직책': '', '역할': '', '연락처': '', '종류': '', '사이트': '', '내 아이디': a.id, '비밀번호': a.pw, '핀번호': a.pin }); a.used = 0; });
+    }
     return out;
   };
   var csv = function (l, name) {
@@ -11101,13 +11106,14 @@ document.addEventListener('click', function (e) {
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/csv;charset=utf-8' })); a.download = name + '.csv'; document.body.appendChild(a); a.click(); a.remove();
   };
   window.insXlsx = function () {
+    if (IS_PC && !S.myAccX && !S.myAccL) { S.myAccL = 1; toast('내 계정 정보를 불러오는 중…'); call('apiMyAccExport', KEY, 'pc').then(function (l) { S.myAccX = l || []; S.myAccL = 0; window.insXlsx(); setTimeout(function () { S.myAccX = null; }, 60000); }).catch(function (m) { S.myAccL = 0; S.myAccX = []; toast(m); window.insXlsx(); S.myAccX = null; }); return; }
     var l = rows(); if (!l.length) { toast('원수사 정보가 아직 안 불러와졌어요'); return; }
     var name = '원수사정보_' + S.data.today;
     var go = function () {
       try {
-        var ws = XLSX.utils.json_to_sheet(l); ws['!cols'] = [8, 14, 10, 10, 10, 16, 8, 40, 14].map(function (w) { return { wch: w }; });
+        var ws = XLSX.utils.json_to_sheet(l); ws['!cols'] = [8, 14, 10, 10, 10, 16, 8, 40, 14, 14, 10].map(function (w) { return { wch: w }; });
         var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, '원수사');
-        XLSX.writeFile(wb, name + '.xlsx'); toast('엑셀로 내려받았어요 · ' + l.length + '줄 (비밀번호는 빼요)');
+        XLSX.writeFile(wb, name + '.xlsx'); toast('엑셀로 내려받았어요 · ' + l.length + '줄' + (S.myAccX && S.myAccX.length ? ' · 내 비밀번호 포함 (파일 관리 주의)' : IS_PC ? '' : ' · 비밀번호는 PC에서 받을 때만 들어가요'));
       } catch (e) { csv(l, name); toast('엑셀에서 열 수 있는 CSV로 내려받았어요'); }
     };
     if (window.XLSX) return go();
@@ -11197,7 +11203,7 @@ document.addEventListener('click', function (e) {
       ['doc', '📊', '보장분석표 보내기', '파일 놓고 받을 사람·고객만', function () { window.docSendSheet && window.docSendSheet([]); }],
       isYun ? ['sync', '📇', '고객 정보 시트 맞추기', '주민번호·주소 앱에 채우기', function () { toast('고객 정보 시트를 맞추는 중…'); call('apiCustSheetSync', KEY).then(function (r) { var rs = (r && r.report) || []; var a = 0, b = 0; rs.forEach(function (x) { a += x.rrn || 0; b += x.addr || 0; }); toast('맞췄어요 · 주민번호 ' + a + '명 · 주소 ' + b + '명 새로 채움'); }).catch(toast); }] : null,
       ['nt', '📢', '밀린 공지' + (nt ? ' ' + nt : ''), nt ? '안 읽은 공지 ' + nt + '개' : '공지 다시 보기', function () { ntSheet(); }],
-      ['xls', '⬇', '원수사 정보 엑셀', '담당자 연락처·사이트', function () { window.insXlsx && window.insXlsx(); }],
+      ['xls', '⬇', '원수사 정보 엑셀', '연락처·사이트·내 로그인', function () { window.insXlsx && window.insXlsx(); }],
       ['end', '🌙', '오늘 업무 종료', '지점장님께 하루 정리', function () { typeof supEndSheet === 'function' && supEndSheet(); }],
       ['idea', '💡', '시스템 개선 제안', '지점장님께 바로', function () { window.ttIdea && window.ttIdea(); }]
     ];
@@ -11382,6 +11388,70 @@ document.addEventListener('click', function (e) {
     return h;
   };
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('#ttCi'); if (!b) return; e.preventDefault(); var c = document.getElementById('ciBanner'); if (c) c.click(); else if (typeof checkinPrompt === 'function') { try { localStorage.removeItem('ciAsk_' + KEY + '_' + S.data.today); } catch (x) { } checkinPrompt(); } }, true);
+})();
+
+/* v213 · 실장님 톡톡이: 자주 쓰는 6개만 크게 · 나머지는 「더 보기」 안에 (한 곳에서 다 처리) */
+(function () {
+  var MAIN = ['req', 'claim', 'bocare', 'ins', 'doc', 'idea'];
+  var css = document.createElement('style'); css.textContent = '#ttSCard .g button.more{display:none}#ttSCard.open .g button.more{display:block}#ttSMore{display:block;width:100%;margin-top:8px;border:1.5px dashed #9BB8AE;background:#fff;border-radius:10px;padding:7px 0;font:inherit;font-size:13px;font-weight:800;color:#3D5A52;cursor:pointer}';
+  document.head.appendChild(css);
+  var fix = function () {
+    var c = document.getElementById('ttSCard'); if (!c || c.dataset.m) return; c.dataset.m = 1;
+    var bs = c.querySelectorAll('.g button[data-tts]'), n = 0;
+    bs.forEach(function (b) { if (MAIN.indexOf(b.dataset.tts) < 0) { b.classList.add('more'); n++; } });
+    if (S.ttSOpen) c.classList.add('open');
+    var g = c.querySelector('.g'); if (!g || !n) return;
+    var m = document.createElement('button'); m.id = 'ttSMore'; m.textContent = S.ttSOpen ? '▲ 접기' : '＋ 더 보기 (' + n + ') · 엑셀 · 공지 · 업무 종료 · 고객 정보 시트';
+    m.onclick = function () { S.ttSOpen = !S.ttSOpen; c.classList.toggle('open', S.ttSOpen); m.textContent = S.ttSOpen ? '▲ 접기' : '＋ 더 보기 (' + n + ') · 엑셀 · 공지 · 업무 종료 · 고객 정보 시트'; };
+    g.parentNode.insertBefore(m, g.nextSibling);
+  };
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { fix(); } catch (e) { } return x; };
+})();
+
+/* v214 · 공지는 톡톡이로: 앱 열 때 공지 팝업 대신 톡톡이 카드에 「안 읽은 공지」만 · 읽은 공지는 「읽음」 한 칸에 접기 · 실장님 화면 정리(홈 · 새로고침 숨김 · 자동 갱신) */
+(function () {
+  var css = document.createElement('style');
+  css.textContent = '#ttNt{margin-top:10px;border:1.5px solid #F2C6BE;background:#FFF6F4;border-radius:12px;padding:8px 10px}#ttNt b.h{font-size:13px;color:#B23A26}#ttNt button{display:block;width:100%;text-align:left;border:0;background:none;font:inherit;font-size:13.5px;padding:6px 2px;cursor:pointer;border-top:1px dashed #F2D3CC}' +
+    '#ttNt .rd{font-size:12px;color:var(--mute)}body.secU #srReload,body.secU #rgNotice{display:none!important}' +
+    'details.ntRead{margin-top:10px;border:1.5px solid var(--line2);border-radius:12px;padding:6px 10px}details.ntRead summary{cursor:pointer;font-weight:800;font-size:13.5px;color:var(--mute);padding:4px 0}';
+  document.head.appendChild(css);
+  var unread = function () { var nt = S.data && S.data.nt; if (!nt || nt.boss) return []; return (nt.unread || []).filter(function (n) { return n.id !== VER_ID; }); };
+  /* 1) 앱 열 때 공지 팝업은 띄우지 않음 → 톡톡이가 알려 줌 */
+  var nc = ntCheck; ntCheck = function () { S.ntChecked = true; return nc.apply(this, arguments); };
+  /* 2) 톡톡이 카드 위에 안 읽은 공지만 */
+  var put = function () {
+    var c = document.getElementById('ttCard') || document.getElementById('ttSCard'); if (!c) return;
+    var old = document.getElementById('ttNt'), u = unread();
+    if (!u.length) { if (old) old.remove(); return; }
+    var h = '<b class="h">📢 톡톡이 · 안 읽은 공지 ' + u.length + '건</b>' + u.slice(0, 5).map(function (n) { return '<button data-ttnt="' + esc(n.id) + '">🔴 ' + esc(n.title) + ' <span class="mute" style="font-size:11.5px">' + esc(n.date || '') + '</span></button>'; }).join('') +
+      '<button class="rd" data-ttnt="">지난 공지 · 읽은 공지 보기 ›</button>';
+    if (old) { if (old.innerHTML !== h) old.innerHTML = h; return; }
+    var d = document.createElement('div'); d.id = 'ttNt'; d.innerHTML = h;
+    var f = c.firstElementChild; if (f && f.nextSibling) c.insertBefore(d, f.nextSibling); else c.appendChild(d);
+  };
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-ttnt]'); if (!b) return; e.preventDefault(); e.stopPropagation(); ntSheet(b.dataset.ttnt || undefined); }, true);
+  /* 3) 공지 목록: 안 읽은 것만 펼치고 읽은 것은 「읽음」 한 칸 */
+  var dn = drawNt; drawNt = function (r) {
+    var x = dn.apply(this, arguments);
+    try {
+      var sh = document.querySelector('#layer .sheet'), list = sh && sh.querySelector('.list'); if (!list) return x;
+      var rd = [].slice.call(list.querySelectorAll('[data-ntopen]')).filter(function (b) { var c = b.querySelector('.chip'); return c && (c.classList.contains('c-gray') || (r.boss && c.classList.contains('c-teal'))); });
+      if (!rd.length) return x;
+      var d = document.createElement('details'); d.className = 'ntRead'; d.innerHTML = '<summary>✅ ' + (r.boss ? '모두 읽은 공지 ' : '읽은 공지 ') + rd.length + '건 · 눌러서 보기</summary><div class="list"></div>';
+      var l2 = d.querySelector('.list'); rd.forEach(function (b) { l2.appendChild(b); });
+      list.parentNode.insertBefore(d, list.nextSibling);
+      if (!list.children.length) list.innerHTML = '<div class="mute" style="font-size:13px;padding:10px 4px">안 읽은 공지가 없어요 🎉</div>';
+    } catch (e) { }
+    return x;
+  };
+  /* 4) 실장님: 「요청」→「홈」(navTabs) · 새로고침 버튼·로그인 안내 공지 숨김 · 1분마다 저절로 갱신 */
+  rgNoticeOn = function () { return false; };
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { document.body.classList.toggle('secU', !!(S.data && isSec())); put(); } catch (e) { } return x; };
+  setInterval(function () {
+    if (!S.data || !isSec() || S.tab !== 'sup' || document.hidden || document.querySelector('#layer .sheet')) return;
+    var a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
+    var b = document.getElementById('srReload'); if (b) b.click();
+  }, 60000);
 })();
 </script>
 </body>
