@@ -5153,6 +5153,8 @@ function salesTa() {
     S.rjOpen = true; if (!S.rj || S.rjWho !== S.data.who) { if (!S.rjL) { S.rjL = 1; setTimeout(function () { S.rjL = 0; loadReject(); }, 0); } }
     var keep = S.rj; if (q && S.rj) S.rj = S.rj.filter(function (r) { return String(r.name || '').indexOf(q) >= 0 || (qd.length >= 4 && String(r.phone4 || '') === qd.slice(-4)); });
     var rh = rejectHtml(false); S.rj = keep;
+    var rc = (S.data.home || {}).rejCert;  /* v276: 거절 콜 인증 n/5 — 5건이면 방은미 매니저님 지원 */
+    if (rc) rh = '<button class="card" data-rjcert="1" style="width:calc(100% - 40px);display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer;margin-top:8px;border:1.5px solid ' + (rc.ok >= 5 ? 'var(--g)' : '#F2C9A8') + '"><span style="flex:1;font-size:13.5px"><b>📞 거절 콜 인증 ' + rc.ok + ' / 5</b><span class="mute" style="display:block;font-size:12px">' + (rc.ok >= 5 ? '✓ 방은미 매니저님 지원 받을 수 있어요' : '5건 채우면 방은미 매니저님이 대신 전화해 드려요 · 아래 재접촉 가능 고객에게 걸고 인증') + '</span></span><span style="color:var(--g);font-weight:800;font-size:13px">인증하기 ›</span></button>' + rh;
     return '<div style="margin:6px 20px 0"><input id="taQ" type="search" value="' + esc(S.taQ || '') + '" placeholder="🔍 거절 고객 이름 · 번호 4자리" autocomplete="off" style="width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;background:#fff"></div>' +
       '<div style="display:flex;gap:6px;overflow-x:auto;margin:8px 20px 0"><button data-tarj="0" style="flex:none;border:1.5px solid #C9D6D1;background:#fff;color:#3A4A46;border-radius:99px;padding:5px 11px;font-size:13px;font-weight:800">‹ TA 목록</button>' + rjChip + '</div>' + rh;
   }
@@ -9872,7 +9874,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '1215055175b6a3';
+  var BUILD = '1215055356fe90';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -13082,8 +13084,9 @@ document.addEventListener('click', function (e) { var b = e.target.closest && e.
     out.push({ k: 'ta', tm: '📞', tx: '전화 ' + calls + ' / ' + goal + '통', go: 'tab:ta', gl: 'TA ›', auto: calls >= goal });
     var gq = (h.greetQ || []).filter(function (x) { return !(S.greeted || {})[x.id]; }).length;
     if (gq) out.push({ k: 'gr', tm: '💬', tx: '이관 인사 문자 ' + gq + '명', go: 'greet', gl: '보내기 ›' });
-    var rj = S.rjN && S.rjN[d.who];
-    if (rj) out.push({ k: 'rj', tm: '↩', tx: '재접촉 가능 거절 고객 ' + rj + '명', go: 'rj', gl: '보기 ›' });
+    var rj = S.rjN && S.rjN[d.who], rc = h.rejCert;
+    if (rc && rc.ok < 5) out.push({ k: 'rjc', tm: '📞', tx: '거절 콜 인증 ' + rc.ok + ' / 5' + (rj ? ' · 걸 수 있는 고객 ' + rj + '명' : ''), go: 'rj', gl: '하기 ›' });
+    else if (rj) out.push({ k: 'rj', tm: '↩', tx: '재접촉 가능 거절 고객 ' + rj + '명', go: 'rj', gl: '보기 ›' });
     return out;
   };
   window.todoHtml = function () {
@@ -13115,6 +13118,8 @@ document.addEventListener('click', function (e) { var b = e.target.closest && e.
   document.addEventListener('keydown', function (e) { if (e.target && e.target.id === 'tdIn' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); var b = document.getElementById('tdAdd'); if (b) b.click(); } }, true);
   document.addEventListener('toggle', function (e) { if (e.target && e.target.classList && e.target.classList.contains('tdMore')) S.tdMore = e.target.open; }, true);
 })();
+
+document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-rjcert]'); if (!b) return; e.preventDefault(); try { rejCertSheet(); } catch (x) { } }, true);
 </script>
 <script type="text/plain" id="h2cSrc">/*!
  * html2canvas 1.4.1 <https://html2canvas.hertzen.com>
