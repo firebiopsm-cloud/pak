@@ -7576,7 +7576,8 @@ function cardRowHtml(c) {
   var st = cardStOf(c), t = !st ? '' : st.ok ? '✓ 명함으로 계약자 인증을 마쳤어요 (' + esc(String(st.ok).slice(5).replace('-', '/')) + ')' : st.sent ? '명함 보냄 ' + esc(st.sent.slice(5).replace('-', '/')) + ' · 아직 인증 전이에요' : '아직 명함을 보내지 않았어요';
   return '<div class="card" style="margin-top:10px;padding:10px 12px;display:flex;gap:10px;align-items:center"><div style="flex:1;min-width:0"><b style="font-size:13.5px">📇 내 전자명함</b>' +
     (t ? '<div class="mute" style="font-size:12px;margin-top:2px">' + t + '</div>' : '') + '</div>' +
-    '<button class="btn ' + (st && st.ok ? '' : 'pri') + '" style="min-height:38px;font-size:13px;padding:0 12px;flex-shrink:0" id="cuCard">' + (st && st.ok ? '다시 보내기' : '명함 보내기') + '</button></div>';
+    '<button class="btn ' + (st && st.ok ? '' : 'pri') + '" style="min-height:38px;font-size:13px;padding:0 12px;flex-shrink:0" id="cuCard">' + (st && st.ok ? '다시 보내기' : '명함 보내기') + '</button></div>' +
+    (st && st.ok ? (S.cardC = c, '<div class="g2" style="margin-top:6px"><button class="btn" id="cuBa" style="min-height:40px;font-size:13px;border-color:#1F4E96;color:#1F4E96">📊 보장분석 요청</button><button class="btn" id="cuDoc2" style="min-height:40px;font-size:13px">📄 제안서 올리기</button></div>') : '');
 }
 function cardSend(c, b) {
   b.disabled = true; var t0 = b.textContent; b.textContent = '준비 중…';
@@ -7593,8 +7594,14 @@ function cardSend(c, b) {
     }
     if (mirror()) { toast(S.data.who + '님 화면 미리보기라 보내기는 본인 휴대폰에서 해요'); return; }
     S.myCusts = null;
-    location.href = smsUrl(r.phone, r.text);
-    toast('문자 앱에서 [보내기]를 눌러 주세요');
+    openSheet('<span class="chip c-teal">📇 명함 보내기</span><h4 style="margin-top:6px">' + esc(c.name) + ' 고객님께</h4><div class="preview" style="font-size:13px;white-space:pre-wrap;margin-top:8px">' + esc(r.text) + '</div>' +
+      '<div class="g2" style="margin-top:12px"><button class="btn pri" id="cdSms" style="min-height:50px">💬 문자로 보내기</button><button class="btn" id="cdKko" style="min-height:50px;background:#FEE500;border-color:#FEE500;color:#3A1D1D;font-weight:900">🟡 카톡으로 보내기</button></div>' +
+      '<div class="note" style="font-size:12px">보내기는 문자 앱·카톡에서 직접 눌러 주세요 · 카톡은 고객 채팅방을 골라 보내요</div><button class="btn" style="width:100%;margin-top:8px" onclick="closeSheet()">닫기</button>');
+    document.getElementById('cdSms').onclick = function () { closeSheet(); location.href = smsUrl(r.phone, r.text); toast('문자 앱에서 [보내기]를 눌러 주세요'); };
+    document.getElementById('cdKko').onclick = function () {
+      if (!IS_PC && navigator.share) { navigator.share({ text: r.text }).then(function () { closeSheet(); }).catch(function () { }); return; }
+      toast(copy(r.text) ? '복사했어요 · PC 카톡에서 고객 채팅방에 붙여 넣으세요 (Ctrl+V)' : '복사가 안 돼요');
+    };
   }).catch(function (m) { b.disabled = false; b.textContent = t0; toast(m); });
 }
 /* p145: AP 날짜 빠른 선택 — 일요일 포함, 내일부터 7일 */
@@ -8578,9 +8585,10 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
         '<div style="font-size:11.5px;opacity:.8;margin-top:6px">결과를 한 번 누르면 저장되고 다음 고객이 떠요 · 메모가 필요하면 이름을 눌러요</div></div>';
     }
     var tab = S.cmTab || 'ta', rjn = S.rjN && S.rjN[d.who];
-    html += '<div class="cmTabs" id="cmTabs">' + [['ta', '📞 TA ' + h.callTotal], ['rej', '🔁 거절' + (rjn != null ? ' ' + rjn : '')], ['fill', '📵 연락처 ' + (h.fillTotal || 0)]].map(function (x) {
+    html += '<div class="cmTabs" id="cmTabs">' + [['ta', '📞 TA ' + h.callTotal], ['rej', '🔁 거절' + (rjn != null ? ' ' + rjn : '')], ['fill', '📵 연락처 ' + (h.fillTotal || 0)], ['card', '📇 명함' + (S.cardLeads && S.cardLeads[d.who] ? ' ' + S.cardLeads[d.who].length : '')]].map(function (x) {
       return '<button data-cmtab="' + x[0] + '"' + (tab === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>';
     }).join('') + '</div>';
+    if (tab === 'card') { html += window.cardLeadsHtml ? window.cardLeadsHtml(d.who) : ''; return html + recentHtml(cm); }
     if (tab === 'rej') {
       var rj = cm.reject[d.who] || 0;
       html += '<div class="note" style="margin:10px 20px 0">' + esc(d.who) + ' 이번 달 거절 콜 ' + rj + ' / 5 · 90일 지난 거절 고객만 다시 연락해요</div>' + rejectHtml(true);
@@ -9301,6 +9309,139 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
   setWide = function () { sw0.apply(this, arguments); if (on() && !document.querySelector('#layer .sheet')) document.body.classList.add('wide'); };  /* 지점장 PC 홈: 「👀 지점원 실제 화면으로 보기」를 오른쪽 맨 위에 다시 */
   var m1 = mainHtml;
   mainHtml = function () { var h = m1.apply(this, arguments); try { if (pcBoss() && h.indexOf('data-viewas') < 0) h = h.replace('<div class="pcR">', '<div class="pcR">' + viewAsCard()); } catch (e) { } return h; };
+})();
+
+/* ---------- v172 전자명함 공개 후: 명함 신청 고객 바로 연락(콜 매니저 탭) · 인증 고객 보장분석·제안서 · 이관 첫 통화 뒤 명함 ---------- */
+(function () {
+  var css = document.createElement('style');
+  css.textContent = '.clI{background:#fff;border-radius:14px;padding:11px 13px;margin:8px 20px 0;border-left:5px solid #7A4FB0}.clI .r{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.clI .r button,.clI .r a{border:1.5px solid #0F6B55;background:#fff;color:#0F6B55;border-radius:9px;padding:7px 10px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;text-decoration:none}.clI .r .p{background:#0F6B55;color:#fff}' +
+    '.cmTabs button{font-size:12.5px!important;padding:10px 2px!important}';
+  document.head.appendChild(css);
+  S.cardLeads = S.cardLeads || {};
+  var loadLeads = function (who) {
+    if (S.cardLeadsL === who) return; S.cardLeadsL = who;
+    call('apiCardLeads', KEY, who).then(function (l) { S.cardLeads[who] = l; S.cardLeadsL = ''; if (S.tab === 'home') renderBehind(); }).catch(function () { S.cardLeadsL = ''; });
+  };
+  window.cardLeadsHtml = function (who) {
+    var l = S.cardLeads[who];
+    if (!l) { loadLeads(who); return '<div class="loading" style="padding:24px">명함 신청 불러오는 중…</div>'; }
+    var h = '<div class="note" style="margin:10px 20px 0;background:#F5EFFC;color:#5B3A8C">📇 ' + esc(who) + ' 명함으로 등록·상담 신청한 고객 · 동의받은 고객이라 먼저 연락하면 좋아요 · 결과를 누르면 가망고객으로 올라가요</div>';
+    if (!l.length) return h + '<div class="empty">새 명함 신청이 없어요</div>';
+    return h + l.map(function (x, i) {
+      return '<div class="clI"><div><b style="font-size:15px">' + esc(x.name) + ' 고객님</b> <span class="chip c-pur" style="font-size:11px">' + esc(x.kind) + '</span>' + (x.agree ? ' <span class="chip c-teal" style="font-size:11px">동의 ✓</span>' : '') + '</div>' +
+        '<div class="mute" style="font-size:12.5px;margin-top:2px">' + esc([x.birth, x.phone].filter(Boolean).join(' · ')) + '</div><div class="r">' +
+        (x.phone ? (isWide() ? '<button data-clcp="' + i + '">📋 번호 복사</button>' : '<a href="tel:' + digits(x.phone) + '" target="_top">📞 전화</a>') : '') +
+        ['부재', '재컨택', '거절', 'AP확보'].map(function (r) { return '<button class="' + (r === 'AP확보' ? 'p' : '') + '" data-clr="' + i + '|' + r + '">' + (r === '재컨택' ? '재통화' : r === 'AP확보' ? 'AP' : r) + '</button>'; }).join('') + '</div></div>';
+    }).join('');
+  };
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('[data-clcp],[data-clr],#cuBa,#cuDoc2');
+    if (!t) return;
+    if (t.id === 'cuBa' && S.cardC) { var c = S.cardC; closeSheet(); supReqSheet({ id: c.id, name: c.name, grp: c.grp }, '보장분석'); return; }
+    if (t.id === 'cuDoc2' && S.cardC) { docSheet(S.cardC); return; }
+    var who = S.data.who, l = S.cardLeads[who] || [];
+    if (t.dataset.clcp) { var x = l[Number(t.dataset.clcp)]; toast(copy(x.phone) ? '번호를 복사했어요 · 휴대폰으로 통화한 뒤 결과를 눌러 주세요' : x.phone); return; }
+    var p = t.dataset.clr.split('|'), x2 = l[Number(p[0])], res = p[1];
+    t.disabled = true;
+    call('apiCardToProspect', KEY, S.as, x2.key).then(function (c) {
+      if (res === 'AP확보') { S.cardLeads[who] = null; apSheet({ id: c.id, name: c.name, phone: c.phone, addr: c.addr, status: '가망고객' }, '전자명함 신청 고객'); return; }
+      return call('apiLogTA', KEY, S.as, c.id, res, '전자명함 신청 고객').then(function (home) { S.data.home = home; S.cardLeads[who] = null; toast(c.name + ' 고객님 · 가망고객으로 올리고 ' + res + ' 기록했어요'); renderBehind(); });
+    }).catch(function (m) { t.disabled = false; toast(m); });
+  });
+  /* 이관 고객 첫 통화가 연결되면 → 명함도 바로 보내기 (지점원) */
+  var c0 = call;
+  call = function (fn) {
+    var a = arguments, p = c0.apply(this, a);
+    try {
+      if (fn === 'apiLogTA' && S.data && S.data.me.role !== '콜 매니저' && !mirror() && ['재컨택', '보류', 'PT완료'].indexOf(a[4]) >= 0) {
+        var c = findCall(a[3]);
+        if (c && /^1\s/.test(c.status) && !(c.cs && c.cs.ok)) {
+          p.then(function () {
+            setTimeout(function () {
+              if (document.querySelector('#layer .sheet')) return;
+              openSheet('<span class="chip c-pur">📇 첫 통화 끝!</span><h4 style="margin-top:6px">' + esc(c.name) + ' 고객님께 명함도 보낼까요?</h4><div class="sub">통화한 김에 보내면 계약자 인증률이 높아요 · 보내기는 직접 눌러요</div>' +
+                '<div class="g2" style="margin-top:12px"><button class="btn" onclick="closeSheet()">다음에</button><button class="btn pri" id="fcCard">📇 명함 보내기</button></div>');
+              var b = document.getElementById('fcCard'); b.onclick = function () { cardSend(c, b); };
+            }, 900);
+          });
+        }
+      }
+    } catch (e) { }
+    return p;
+  };
+})();
+
+/* ---------- v173 톡톡 새 화면 (지점원·파트너): 채팅 크게 · ☰ 채팅방 목록(실장님 1:1 · 지점 단톡방) · ＋ 도구(성과·시책·애스크나우·요청) ---------- */
+(function () {
+  var G = '@지점';
+  var css = document.createElement('style');
+  css.textContent = 'body.tk2 #app>.top{display:none}body.tk2 #app [data-tkgo]{display:none}' +
+    '.tk2H{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:10px;background:#fff;border-bottom:1px solid var(--line2);padding:10px 14px}' +
+    '.tk2H button.rm{border:1.5px solid var(--line);background:#fff;border-radius:11px;padding:7px 11px;font:inherit;font-size:13.5px;font-weight:900;cursor:pointer;position:relative}' +
+    '.tk2H button.rm i{position:absolute;top:-6px;right:-6px;background:#E0533B;color:#fff;border-radius:99px;font-style:normal;font-size:10.5px;padding:0 5px}.tk2H b{font-size:16.5px}.tk2H small{display:block;font-size:11.5px;color:var(--mute);font-weight:600}' +
+    'body.tk2 #tkList{border-radius:0!important;margin:0!important;min-height:calc(100vh - 190px)!important}' +
+    '#tkDrawer{display:none;max-height:46vh;overflow-y:auto;border-bottom:1px dashed var(--line);margin-bottom:6px;padding-bottom:4px}body.tkDr #tkDrawer{display:block}' +
+    '#tkPlus{width:42px;min-width:42px;height:42px;border-radius:12px;border:1.5px solid var(--g);background:#fff;color:var(--g);font-size:22px;font-weight:900;cursor:pointer;line-height:1}body.tkDr #tkPlus{background:var(--g);color:#fff}' +
+    '.tk2T{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:2px 0 8px}.tk2T a,.tk2T button{display:flex;flex-direction:column;align-items:center;gap:2px;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:9px 4px;font:inherit;font-size:12.5px;font-weight:800;color:#17211E;text-decoration:none;cursor:pointer}.tk2T span{font-size:20px}' +
+    '#tk2Rooms{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.28);display:flex}#tk2Rooms .pn{background:#fff;width:min(360px,88vw);height:100%;overflow-y:auto;padding:16px 14px;box-shadow:6px 0 24px #0003}' +
+    '#tk2Rooms h3{font-size:18px;margin:0 0 10px;display:flex;align-items:center}#tk2Rooms h3 button{margin-left:auto;border:0;background:none;font-size:18px;cursor:pointer}' +
+    '.tk2R{display:flex;gap:12px;align-items:center;width:100%;border:0;background:#fff;border-radius:14px;padding:12px 10px;text-align:left;font:inherit;cursor:pointer}.tk2R:hover,.tk2R.on{background:#EEF5F2}' +
+    '.tk2R .av{width:46px;height:46px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}.tk2R b{font-size:15px;display:block}.tk2R small{font-size:12px;color:var(--mute)}.tk2R i{margin-left:auto;background:#E0533B;color:#fff;border-radius:99px;font-style:normal;font-size:11.5px;padding:1px 7px}' +
+    '@media (min-width:1100px){#paneHint.tkPane{display:block!important;text-align:left;padding:14px 10px;overflow-y:auto}#paneHint.tkPane h3{font-size:16px;margin:4px 8px 10px}}';
+  document.head.appendChild(css);
+  var plain = function () { return S.data && !talkStaff() && S.data.me.role !== '지점장' && ['콜 매니저', '서포트 매니저', '서포트 실장'].indexOf(S.data.me.role) < 0; };
+  var on = function () { return S.tab === 'talk' && plain() && talkRoom(); };
+  var isG = function () { return S.tkRoom === G; };
+  var rooms = function () {
+    var un1 = isG() ? (S.data.talk || 0) : 0, unG = isG() ? 0 : (S.tkGUn || 0);
+    return [['', '🧾', '#E7F4EE', '실장님 · 매니저님', '업무 요청 1:1 · 보장분석 · 정보동의', un1], [G, '📢', '#FFF4DE', '서울중앙지점 단톡방', '지점 모두 · 공지 · 질문 · 축하', unG]];
+  };
+  var roomsHtml = function () {
+    return rooms().map(function (r) { var cur = (r[0] === G) === isG(); return '<button class="tk2R' + (cur ? ' on' : '') + '" data-tk2go="' + r[0] + '"><span class="av" style="background:' + r[2] + '">' + r[1] + '</span><span><b>' + r[3] + '</b><small>' + r[4] + '</small></span>' + (r[5] ? '<i>' + r[5] + '</i>' : '') + '</button>'; }).join('');
+  };
+  var openRooms = function () {
+    var w = document.createElement('div'); w.id = 'tk2Rooms';
+    w.innerHTML = '<div class="pn"><h3>💬 채팅방<button id="tk2X">✕</button></h3>' + roomsHtml() + '<div class="mute" style="font-size:12px;margin:14px 6px 0;line-height:1.6">업무 요청은 「실장님 · 매니저님」 방에서 · 모두에게 하는 말은 단톡방에서 해요</div></div>';
+    document.body.appendChild(w);
+    w.onclick = function (e) { if (e.target === w || e.target.id === 'tk2X') w.remove(); };
+  };
+  var go = function (r) { var x = document.getElementById('tk2Rooms'); if (x) x.remove(); if ((r === G) === isG()) return; S.tkRoom = r; S.tk = null; if (r === G) S.tkGUn = 0; render(); };
+  var ph = document.getElementById('paneHint'), PH = ph ? ph.innerHTML : '';
+  var post = function () {
+    var tk2 = on();
+    document.body.classList.toggle('tk2', !!tk2);
+    if (ph && ph.classList.contains('tkPane') && !(tk2 && isWide())) { ph.classList.remove('tkPane'); ph.innerHTML = PH; }
+    if (!tk2) return;
+    var app = document.getElementById('app'), bar = document.getElementById('tkBar');
+    if (!app || !bar || document.getElementById('tk2H')) return;
+    var other = rooms().filter(function (r) { return (r[0] === G) !== isG(); })[0];
+    var h = document.createElement('div'); h.className = 'tk2H'; h.id = 'tk2H';
+    h.innerHTML = '<button class="rm" id="tk2Open">☰ 채팅방' + (other[5] ? '<i>' + other[5] + '</i>' : '') + '</button><span><b>' + (isG() ? '📢 서울중앙지점 단톡방' : '🧾 실장님 · 매니저님') + '</b><small>' + (isG() ? '지점 모두가 봐요 · 주민번호는 자동으로 가려져요' : '업무 요청 · 받는 분만 봐요') + '</small></span>';
+    var list = document.getElementById('tkList'); if (list) list.parentNode.insertBefore(h, list);
+    /* 도구 서랍: 입력 줄을 뺀 나머지를 ＋ 안으로 */
+    var kids = [].slice.call(bar.children), inputRow = kids[kids.length - 1];
+    var dr = document.createElement('div'); dr.id = 'tkDrawer';
+    dr.innerHTML = '<div class="tk2T">' + (S.data.me.role === '파트너' ? '' : '<button data-tab-go="perf"><span>📈</span>성과 조회</button>') + '<button id="tk2Promo"><span>📑</span>시책 조회</button><a href="https://asknow.kr/" target="_blank" rel="noopener"><span>🔎</span>애스크나우</a></div>';
+    kids.slice(0, -1).forEach(function (k) { if (k.classList && k.classList.contains('tkTools')) k.remove(); else dr.appendChild(k); });
+    bar.insertBefore(dr, inputRow);
+    var plus = document.createElement('button'); plus.id = 'tkPlus'; plus.textContent = '＋'; plus.title = '도구 · 요청';
+    inputRow.insertBefore(plus, inputRow.firstChild);
+    var fit = function () { if (!isWide() || !list || !document.body.contains(bar)) return; var r = list.getBoundingClientRect(); bar.style.left = r.left + 'px'; bar.style.right = Math.max(0, window.innerWidth - r.right) + 'px'; bar.style.maxWidth = 'none'; bar.style.margin = '0'; bar.style.bottom = '0'; };
+    fit(); window.addEventListener('resize', fit);
+    var pad = function () { fit(); if (list) list.style.paddingBottom = (bar.offsetHeight + 24) + 'px'; };
+    plus.onclick = function () { S.tkDr = !S.tkDr; document.body.classList.toggle('tkDr', S.tkDr); plus.textContent = S.tkDr ? '✕' : '＋'; pad(); };
+    document.body.classList.toggle('tkDr', !!S.tkDr); plus.textContent = S.tkDr ? '✕' : '＋';
+    setTimeout(pad, 50);
+    document.getElementById('tk2Open').onclick = openRooms;
+    var pr = document.getElementById('tk2Promo'); if (pr) pr.onclick = function () { var b = document.getElementById('tkPromo'); if (b) b.click(); else { var t = document.createElement('button'); t.id = 'tkPromo'; t.style.display = 'none'; document.body.appendChild(t); t.click(); t.remove(); } };
+    dr.querySelectorAll('[data-tab-go]').forEach(function (b) { b.onclick = function () { S.tab = b.dataset.tabGo; render(); }; });
+    /* PC: 오른쪽 창에 채팅방 목록 */
+    if (isWide() && ph) { ph.classList.add('tkPane'); ph.innerHTML = '<h3>💬 채팅방</h3>' + roomsHtml(); }
+    if (S.tk) window.scrollTo(0, document.body.scrollHeight);
+  };
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-tk2go]'); if (b) go(b.dataset.tk2go); });
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { post(); } catch (e) { } return x; };
+  var rb0 = renderBehind; renderBehind = function () { var x = rb0.apply(this, arguments); try { post(); } catch (e) { } return x; };
 })();
 </script>
 </body>
