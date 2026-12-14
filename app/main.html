@@ -9443,6 +9443,87 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
   var r0 = render; render = function () { var x = r0.apply(this, arguments); try { post(); } catch (e) { } return x; };
   var rb0 = renderBehind; renderBehind = function () { var x = rb0.apply(this, arguments); try { post(); } catch (e) { } return x; };
 })();
+
+/* ---------- v174 요청 탭 PC 2단(지점원·파트너) · 연습 모드(가상 고객 홍길동) · 지점장 연습 완료 현황 ---------- */
+(function () {
+  /* 요청 탭 PC: 왼쪽 고객 불러오기 · 오른쪽 요청하기·처리 현황 */
+  var st0 = supTabHtml;
+  supTabHtml = function () {
+    var h = st0.apply(this, arguments);
+    if (!isWide() || isSec() || !S.data || S.data.me.role === '지점장') return h;
+    var i = h.indexOf('<div class="sec"><h2>고객 불러오기'); if (i < 0) return h;
+    var t = h.indexOf('</h1></div>'); var top = '';
+    if (t > 0 && t < i) { var e = h.indexOf('</div>', t + 11); top = h.slice(0, e + 6); h = h.slice(e + 6); i = h.indexOf('<div class="sec"><h2>고객 불러오기'); }
+    return top + '<div class="tfG" style="margin-top:8px"><div class="tfL" style="background:#fff;border-radius:16px;padding:4px 0 12px">' + h.slice(i) + '</div><div class="tfR">' + h.slice(0, i) + '</div></div>';
+  };
+  var sw0 = setWide;
+  setWide = function () { sw0.apply(this, arguments); if (isWide() && S.tab === 'sup' && S.data && !isSec() && S.data.me.role !== '지점장' && !document.querySelector('#layer .sheet')) document.body.classList.add('wide'); };
+
+  /* ---- 연습 모드 ---- */
+  var P = null;   // { step: {...} }
+  var FAKE = { id: 'P1', name: '홍길동(연습)', status: '1 미터치', phone: '010-0000-0000', co: '메리츠화재', prem: 52000, recruiter: '연습', month: '2026-12', last: '', grp: '이관 고객', practice: 1 };
+  var STEPS = [['open', '① 「홍길동(연습)」 고객 누르기'], ['log', '② 통화 결과 하나 눌러 보기 (재통화·부재 등)'], ['req', '③ 서포트 요청 보내 보기 (보장분석·정보동의)'], ['card', '④ 📇 명함 보내기 눌러 보기']];
+  var W = { apiLogTA: 1, apiSupReq: 1, apiCardSend: 1, apiAddMemo: 1, apiTalkSend: 1, apiApBook: 1, apiCallRec: 1, apiCustEdit: 1, apiDocAdd: 1 };
+  var c0 = call;
+  call = function (fn) {
+    var a = arguments;
+    if (P && (W[fn] || (fn === 'apiCustDetail' && a[3] === 'P1'))) {
+      var mark = function (k) { if (!P.done[k]) { P.done[k] = 1; toast('✅ ' + STEPS.filter(function (s) { return s[0] === k; })[0][1].slice(2) + ' 완료'); } setTimeout(bar, 50); check(); };
+      if (fn === 'apiCustDetail') { mark('open'); return Promise.resolve({ id: 'P1', name: FAKE.name, birth: '800101-1', phone: FAKE.phone, addr: '서울 중구 (연습)', grp: '이관 고객', contracts: [{ co: '메리츠화재', prod: '(연습) 실손의료비보험', prem: 52000, live: '유지', rec: '연습', ins: '홍길동' }], ta: [], memos: [], apps: [], recs: [] }); }
+      if (fn === 'apiLogTA') { mark('log'); var h = Object.assign({}, S.data.home); h.calls = (h.calls || []).filter(function (c) { return c.id !== 'P1'; }); h.calls.unshift(Object.assign({}, FAKE, { status: '2 재컨택', last: a[4], lastDate: S.data.today })); return Promise.resolve(h); }
+      if (fn === 'apiSupReq') { mark('req'); return Promise.resolve(S.srList || { mine: [], work: [] }); }
+      if (fn === 'apiCardSend') { mark('card'); return Promise.resolve({ live: true, url: '(연습 링크)', text: '홍길동 고객님, 안녕하세요. (연습 문자예요 · 실제로 보내지 마세요)', phone: '' }); }
+      return Promise.resolve(fn === 'apiTalkSend' ? (S.tk || { list: [] }) : {});
+    }
+    return c0.apply(this, a);
+  };
+  var bar = function () {
+    var b = document.getElementById('prBar');
+    if (!P) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('div'); b.id = 'prBar'; document.body.appendChild(b); }
+    b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:8px;z-index:70;background:#3A1D6E;color:#fff;border-radius:16px;padding:10px 14px;box-shadow:0 8px 24px #0004;width:min(460px,94vw);font-size:13px';
+    b.innerHTML = '<div style="display:flex;align-items:center;gap:8px"><b style="font-size:14.5px">🎓 연습 모드</b><span style="opacity:.8">기록·요청·문자는 실제로 안 나가요</span><button id="prX" style="margin-left:auto;border:0;border-radius:8px;padding:4px 9px;font:inherit;font-weight:800;cursor:pointer">끝내기</button></div>' +
+      '<div style="margin-top:6px;line-height:1.7">' + STEPS.map(function (s) { return (P.done[s[0]] ? '✅ <s style="opacity:.7">' : '⬜ <span>') + s[1] + (P.done[s[0]] ? '</s>' : '</span>'); }).join('<br>') + '</div>';
+    document.getElementById('prX').onclick = function () { stop(false); };
+    if (!P.done.open) { var ob = document.createElement('button'); ob.textContent = '👉 홍길동(연습) 열기'; ob.style.cssText = 'margin-top:8px;width:100%;border:0;border-radius:10px;padding:8px;font:inherit;font-weight:900;cursor:pointer;background:#FFE082;color:#3A1D6E'; ob.onclick = function () { callSheet('P1'); }; b.appendChild(ob); }
+  };
+  var check = function () { if (P && STEPS.every(function (s) { return P.done[s[0]]; })) setTimeout(function () { stop(true); }, 900); };
+  var stop = function (ok) {
+    P = null; bar();
+    if (S.data && S.data.home) S.data.home.calls = (S.data.home.calls || []).filter(function (c) { return c.id !== 'P1'; });
+    closeSheet(); render();
+    if (ok) { c0('apiPracticeDone', KEY).catch(function () { }); try { localStorage.setItem('prDone_' + S.data.me.name, '1'); } catch (e) { } S.prDone = 1; openSheet('<h4>🎉 연습 끝!</h4><div class="sub">이제 진짜 고객으로 똑같이 하면 돼요 · 지점장님께 완료로 표시됐어요</div><button class="btn pri" style="width:100%;margin-top:12px" onclick="closeSheet();render()">시작하기</button>'); }
+  };
+  var cs1 = callSheet; callSheet = function (id) { var r = cs1.apply(this, arguments); if (P && id === 'P1' && !P.done.open) { P.done.open = 1; toast('✅ 고객 열기 완료 · 이제 통화 결과를 하나 눌러 보세요'); bar(); } return r; };
+  window.practiceStart = function () {
+    if (!S.data || !S.data.home) { toast('홈이 다 불러와진 뒤에 눌러 주세요'); return; }
+    P = { done: {} }; S.tab = S.data.me.role === '파트너' ? 'home' : 'home';
+    S.data.home.calls = [FAKE].concat((S.data.home.calls || []).filter(function (c) { return c.id !== 'P1'; }));
+    closeSheet(); render(); bar();
+    toast('맨 위 「홍길동(연습)」 고객부터 눌러 보세요');
+  };
+  /* 지점원·파트너 홈: 연습 안 했으면 카드 */
+  var done = function () { try { return S.prDone || localStorage.getItem('prDone_' + S.data.me.name); } catch (e) { return S.prDone; } };
+  var m0 = mainHtml;
+  mainHtml = function () {
+    var h = m0.apply(this, arguments);
+    if (!S.data || mirror() || ['TFA', '파트너'].indexOf(S.data.me.role) < 0 || done() || P) return h;
+    var card = '<button class="card" id="prGo" style="width:calc(100% - 40px);display:flex;gap:12px;align-items:center;text-align:left;cursor:pointer;border:2px dashed #7A4FB0;background:#F5EFFC;margin-top:10px"><span style="font-size:26px">🎓</span><span style="flex:1"><b style="font-size:15px">1분 연습 · 가상 고객 홍길동</b><div class="mute" style="font-size:12px">고객 열기 → 결과 → 요청 → 명함 · 실제 기록은 안 남아요</div></span><span class="chip c-pur">시작 ›</span></button>';
+    var i = h.indexOf('</h1></div></div>'); i = i < 0 ? 0 : i + 17;
+    return h.slice(0, i) + card + h.slice(i);
+  };
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('#prGo,[data-prstart]'); if (b) { e.preventDefault(); practiceStart(); } });
+  /* 지점장: 연습 완료 현황 카드 (출근·앱 사용 줄 아래) */
+  var ab0 = attBtns;
+  attBtns = function () {
+    var h = ab0.apply(this, arguments);
+    if (!h || !S.data || S.data.me.role !== '지점장' || mirror()) return h;
+    if (!S.prStat && !S.prStatL) { S.prStatL = 1; c0('apiPracticeStat', KEY).then(function (r) { S.prStat = r; S.prStatL = 0; if (S.tab === 'main') renderBehind(); }).catch(function () { S.prStatL = 0; }); }
+    var r = S.prStat, ok = r ? r.list.filter(function (x) { return x.at; }) : [], no = r ? r.list.filter(function (x) { return !x.at; }) : [];
+    return h + '<div class="card" style="width:calc(100% - 40px);margin-top:10px;padding:12px 14px"><div class="row"><b>🎓 연습 완료 현황</b><span class="chip c-pur">' + (r ? ok.length + ' / ' + r.list.length : '…') + '</span></div>' +
+      (r ? '<div class="mute" style="font-size:12.5px;margin-top:6px;line-height:1.7">' + (ok.length ? '✅ ' + ok.map(function (x) { return esc(x.name); }).join(' · ') + '<br>' : '') + (no.length ? '⬜ 아직: <b style="color:#17211E">' + no.map(function (x) { return esc(x.name); }).join(' · ') + '</b>' : '🎉 모두 완료') + '</div>' : '') + '</div>';
+  };
+})();
 </script>
 </body>
 </html>
