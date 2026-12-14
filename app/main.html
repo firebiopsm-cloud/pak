@@ -9841,7 +9841,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121422397b9e8c';
+  var BUILD = '1215050713de03';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12007,7 +12007,7 @@ window.supFilesDl = function (id) {
 
 /* v236 · 지점원 홈 간단하게: 핵심 숫자 · 출근 · 오늘 할 일 · 바로가기만 · 공지·성과·시책은 톡톡이 한 줄로 */
 (function () {
-  var lite = function () { return S.data && S.tab === 'main' && !isSec() && !cmMode() && (S.data.me.role !== '지점장' || mirror()); };
+  var lite = function () { return S.data && S.tab === 'main' && !isSec() && !cmMode() && !isPartner() && (S.data.me.role !== '지점장' || mirror()); };  /* v266: 파트너(한창완 팀장) 홈은 원래대로 */
   var css = document.createElement('style');
   css.textContent = 'body.hmLite #prGo,body.hmLite #siCard,body.hmLite #ipCard,body.hmLite #arriveOn,body.hmLite #fbBtn,body.hmLite #app>.quick,body.hmLite #app button.pcPrev{display:none!important}' +
     '#hmTt{display:flex;gap:10px;align-items:center;width:calc(100% - 40px);margin:10px 20px 0;border:1.5px solid #B9D7CF;background:#F3FAF7;border-radius:16px;padding:12px 14px;font:inherit;text-align:left;cursor:pointer}' +
