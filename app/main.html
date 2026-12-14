@@ -9834,7 +9834,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12141208c53b93';
+  var BUILD = '121412127fe57c';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -9934,6 +9934,89 @@ document.addEventListener('click', function (e) {
     S.srR.files = files.slice(0, ty === '보험금 청구' ? 40 : 5); supReqSheet();
     toast(files.length + '개 서류를 붙였어요 · ' + (ty ? '보험금 청구 요청' : '요청 종류') + '와 고객을 확인해 주세요');
   });
+})();
+
+/* v186 · 톡톡 빠르게: 보내면 바로 화면에 · 방 바꾸면 저장해 둔 대화 바로 (뒤에서 새로 불러옴) · 실장·매니저는 방 미리 불러오기 */
+(function () {
+  var cache = {}, pre = {};
+  var put = function (r) { if (r && r.room) cache[r.room] = r; };
+  var td0 = talkDraw; talkDraw = function () { try { put(S.tk); } catch (e) { } return td0.apply(this, arguments); };
+  var th0 = talkHtml; talkHtml = function () {
+    try { var room = talkRoom(); if (room && (!S.tk || S.tk.room !== room) && cache[room]) S.tk = cache[room]; } catch (e) { }
+    return th0.apply(this, arguments);
+  };
+  var c0 = call;
+  call = function (fn, k, a2) {
+    var p = c0.apply(this, arguments);
+    if (fn === 'apiTalkList' && p && p.then) p.then(put, function () { });
+    if (fn === 'apiTalkRooms' && p && p.then && S.data && ['서포트 실장', '콜 매니저', '서포트 매니저', '지점장'].indexOf(S.data.me.role) >= 0) p.then(function (l) {
+      (l || []).filter(function (x) { return x.room && x.room !== '@지점'; }).slice(0, 14).forEach(function (x, i) {
+        if (pre[x.room] && Date.now() - pre[x.room] < 60000) return; pre[x.room] = Date.now();
+        setTimeout(function () { c0('apiTalkList', KEY, x.room).then(function (r) { if (!S.tk || S.tk.room !== r.room) put(r); }).catch(function () { }); }, 300 * i);
+      });
+    }, function () { });
+    return p;
+  };
+  document.addEventListener('keydown', function (e) { if (e.target && e.target.id === 'tkIn' && e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229 && window.innerWidth >= 1100) { e.preventDefault(); e.stopImmediatePropagation(); var b = document.getElementById('tkSend'); if (b) b.click(); } }, true);
+  /* 보내기: 바로 화면에 띄우고 서버는 뒤에서 */
+  document.addEventListener('click', function (e) {
+    var sd = e.target.closest && e.target.closest('#tkSend');
+    if (!sd || sd.disabled || !S.data) return;
+    var inp = document.getElementById('tkIn'), v = inp ? inp.value.trim() : '';
+    if (!v || !S.tk || !S.tk.list) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    var room = talkRoom(), to = talkOwner() && S.tkTo ? S.tkTo.join(',') : '', d = new Date(), pad = function (n) { return ('0' + n).slice(-2); };
+    var m = { t: d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()), room: room, who: S.data.me.name, role: S.data.me.role, text: v, id: 'tmp' + d.getTime(), to: to, ch: '', pending: 1 };
+    S.tk.list.push(m); inp.value = ''; S.tkDraft = ''; try { tkGrow(inp); } catch (x) { } talkDraw(true);
+    c0('apiTalkSend', KEY, room, v, to, S.tkCh === 'new' ? '신규' : '').then(function (r) { if (talkRoom() === r.room) { S.tk = r; talkDraw(true); } else put(r); })
+      .catch(function (err) { var i = S.tk && S.tk.list ? S.tk.list.indexOf(m) : -1; if (i >= 0) S.tk.list.splice(i, 1); talkDraw(false); var ii = document.getElementById('tkIn'); if (ii && !ii.value) ii.value = v; toast('보내지 못했어요 · ' + (err.message || err)); });
+  }, true);
+})();
+/* v186 · 지점장: 지점원 업무 요청 현황 (서포트 요청 · 톡톡 답 대기) */
+(function () {
+  var ST = { '접수': ['#FFE9D6', '#B4561E'], '진행 중': ['#E3EAF7', '#1F4E96'], '보완 요청': ['#FFF1B8', '#8A5A00'], '완료': ['#E7F4EE', '#0F6B55'] };
+  var chip = function (t) { var c = ST[t] || ['#EEE', '#555']; return '<span class="chip" style="background:' + c[0] + ';color:' + c[1] + '">' + esc(t) + '</span>'; };
+  window.reqBoard = function (who) {
+    openSheet('<h4>🧾 지점원 업무 요청 현황</h4><div class="loading" style="padding:30px">불러오는 중…</div>');
+    call('apiReqBoard', KEY).then(function (r) { S.rqb = r; draw(who); }).catch(function (m) { toast(m); closeSheet(); });
+  };
+  var draw = function (who) {
+    var r = S.rqb; if (!r) return;
+    var tot = r.people.reduce(function (a, p) { return { m: a.m + p.month, o: a.o + p.open + p.doing + p.fix, w: a.w + (p.wait ? 1 : 0) }; }, { m: 0, o: 0, w: 0 });
+    var h = '<h4>🧾 지점원 업무 요청 현황</h4><div class="sub">이번 달 요청 ' + tot.m + '건 · 처리 대기 ' + tot.o + '건 · 톡톡 답 대기 ' + tot.w + '명' + (Object.keys(r.staff).length ? ' · 담당별 대기: ' + Object.keys(r.staff).map(function (k) { return esc(k) + ' ' + r.staff[k]; }).join(' · ') : '') + '</div>';
+    h += '<table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-top:10px"><tr style="background:#F3F6F5;text-align:left">' + ['이름', '오늘·이번 달', '처리 대기', '완료·평균', '톡톡'].map(function (x) { return '<th style="padding:6px 6px;white-space:nowrap">' + x + '</th>'; }).join('') + '</tr>' +
+      r.people.map(function (p) {
+        var wait = p.open + p.doing + p.fix, sub = [p.doing ? '진행 ' + p.doing : '', p.fix ? '<b style="color:#B4361E">보완 ' + p.fix + '</b>' : ''].filter(Boolean).join(' · ');
+        return '<tr data-rqp="' + esc(p.name) + '" style="border-top:1px solid #EEF1F0;cursor:pointer;vertical-align:top' + (who === p.name ? ';background:#E7F4EE' : '') + '"><td style="padding:6px;font-weight:800;white-space:nowrap">' + esc(p.name) + (p.partner ? '<br><small class="mute">파트너</small>' : '') + '</td>' +
+          '<td style="padding:6px">' + p.today + ' · ' + p.month + '</td>' +
+          '<td style="padding:6px">' + (wait ? '<b style="color:#B4561E">' + wait + '</b>' + (sub ? '<br><small>' + sub + '</small>' : '') : '<span class="mute">0</span>') + '</td>' +
+          '<td style="padding:6px">' + p.done + (p.avg != null ? '<br><small class="mute">평균 ' + p.avg + '시간</small>' : '') + '</td>' +
+          '<td style="padding:6px">' + (p.wait ? '<span style="color:#B4361E;font-weight:800">💬 답 대기</span><br><small class="mute">' + esc(p.wait.slice(6)) + '부터</small>' : '<span class="mute">-</span>') + '</td></tr>';
+      }).join('') + '</table><div class="mute" style="font-size:11.5px;margin-top:4px">이름을 누르면 그 사람 요청만 보여요</div>';
+    var L = r.list.filter(function (x) { return !who || x.by === who; });
+    h += '<div class="lbl" style="margin-top:12px">' + (who ? esc(who) + ' · ' : '') + '처리 안 된 요청 · 오늘 끝난 요청 ' + L.length + '건' + (who ? ' <a href="#" id="rqAll" style="font-size:12px">전체 보기</a>' : '') + '</div>';
+    h += L.length ? L.slice(0, 60).map(function (x) {
+      var late = x.st !== '완료' && x.age >= 24;
+      return '<div style="display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px solid #EEF1F0;font-size:13px">' + chip(x.st) + '<span class="chip">' + esc(srLabel(x.type)) + '</span><b>' + esc(x.cust) + '</b><span class="mute">' + esc(x.by) + ' → ' + esc(x.to || '서포트') + '</span><span style="margin-left:auto;' + (late ? 'color:#B4361E;font-weight:900' : 'color:var(--mute)') + '">' + (x.st === '완료' ? '✓ ' + esc(x.doneBy) + ' ' + esc(String(x.doneAt).slice(11, 16)) : (x.age < 1 ? '방금' : x.age < 24 ? Math.round(x.age) + '시간째' : Math.floor(x.age / 24) + '일째')) + '</span></div>';
+    }).join('') : '<div class="note">처리 안 된 요청이 없어요 🎉</div>';
+    h += '<div class="note" style="margin-top:10px;font-size:12px">💬 톡톡 답 대기 = 지점원이 마지막으로 보낸 글에 실장·매니저 답이 아직 없음 · 빨간 시간 = 하루 넘게 처리 안 됨</div><button class="btn" id="closeBtn" style="width:100%;margin-top:10px">닫기</button>';
+    openSheet(h);
+    document.getElementById('closeBtn').onclick = closeSheet;
+    document.querySelectorAll('[data-rqp]').forEach(function (tr) { tr.onclick = function () { draw(tr.dataset.rqp === who ? '' : tr.dataset.rqp); }; });
+    var a = document.getElementById('rqAll'); if (a) a.onclick = function (e) { e.preventDefault(); draw(''); };
+  };
+  /* 지점장 홈 카드 */
+  var ab1 = attBtns;
+  attBtns = function () {
+    var h = ab1.apply(this, arguments);
+    if (!h || !S.data || S.data.me.role !== '지점장' || mirror()) return h;
+    if (!S.rqb && !S.rqbL) { S.rqbL = 1; call('apiReqBoard', KEY).then(function (r) { S.rqb = r; S.rqbL = 0; if (S.tab === 'main') renderBehind(); }).catch(function () { S.rqbL = 0; }); }
+    var r = S.rqb, o = 0, w = [], late = 0, m = 0;
+    if (r) { r.people.forEach(function (p) { o += p.open + p.doing + p.fix; m += p.month; if (p.wait) w.push(p.name); }); late = r.list.filter(function (x) { return x.st !== '완료' && x.age >= 24; }).length; }
+    return h + '<button class="card" id="rqbCard" style="width:calc(100% - 40px);margin-top:10px;padding:12px 14px;text-align:left;border:0;font:inherit;cursor:pointer;display:block"><div class="row"><b>🧾 지점원 업무 요청 현황</b><span class="chip c-teal">' + (r ? '대기 ' + o : '…') + '</span></div>' +
+      (r ? '<div class="mute" style="font-size:12.5px;margin-top:6px;line-height:1.7">이번 달 ' + m + '건' + (late ? ' · <b style="color:#B4361E">하루 넘은 요청 ' + late + '건</b>' : '') + (w.length ? '<br>💬 톡톡 답 대기: <b style="color:#17211E">' + w.map(esc).join(' · ') + '</b>' : '') + '</div>' : '') + '</button>';
+  };
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#rqbCard')) { S.rqb = null; reqBoard(); } });
 })();
 </script>
 </body>
