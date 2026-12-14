@@ -9643,9 +9643,11 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
   var addBtn = function () {
     var t = document.querySelector('#tkDrawer .tk2T');
     if (!t || document.getElementById('tk2Claim')) return;
-    var b = document.createElement('button'); b.id = 'tk2Claim'; b.innerHTML = '<span>💊</span>보험금 청구';
+    var b = document.createElement('button'); b.id = 'tk2Claim'; b.innerHTML = '<span>💊</span>보험금 청구<small style="font-size:10.5px;color:var(--mute);font-weight:700">윤혜정 실장님</small>';
     b.onclick = function () { S.srR = null; supReqSheet(null, '보험금 청구'); };
     t.appendChild(b);
+    var cp = document.createElement('a'); cp.id = 'tk2Cmp'; cp.href = 'https://mmlfcp3.ohmymanager.com/index.html'; cp.target = '_blank'; cp.rel = 'noopener'; cp.innerHTML = '<span>💰</span>보험료 비교';
+    t.appendChild(cp);
   };
   var r0 = render; render = function () { var x = r0.apply(this, arguments); try { addBtn(); } catch (e) { } return x; };
   var rb0 = renderBehind; renderBehind = function () { var x = rb0.apply(this, arguments); try { addBtn(); } catch (e) { } return x; };
@@ -9725,6 +9727,9 @@ document.addEventListener('click', function (e) {
     if (R0 && R0.type === '보험금 청구' && R0.cust && R0.cust.id && !R0.where.length && !R0.coAuto) { R0.coAuto = 1; var m = LS('clmco|' + R0.cust.id); if (m) R0.where = m.split(/,\s*/); }
     var x = sr1.apply(this, arguments), R = S.srR;
     if (!R || R.type !== '보험금 청구' || !document.getElementById('srSend')) return x;
+    /* 보험금 청구는 윤혜정 실장님만 */
+    R.to = 'yun';
+    document.querySelectorAll('[data-srto]').forEach(function (b) { if (b.dataset.srto !== 'yun') b.remove(); else b.innerHTML = '윤혜정 실장님 <small style="opacity:.7">보험금 청구는 실장님만 진행해요</small>'; });
     var anchor = document.getElementById('srHist') || document.getElementById('srRrn');
     if (!anchor) return x;
     var lbl = anchor.id === 'srRrn' ? anchor.previousElementSibling : anchor;
@@ -9763,7 +9768,7 @@ document.addEventListener('click', function (e) {
     e.stopPropagation(); e.preventDefault();
     S.srR = null; supReqSheet(null, '보험금 청구');
     var R = S.srR; R.text = (p.pre ? CL : '') + v; R.where = p.cos.slice(); if (p.cos.length) R.coAuto = 1;
-    var done = function () { if (S.srR === R) supReqSheet(); toast('보험금 청구 요청으로 바꿨어요 · 확인하고 「요청 보내기」를 눌러 주세요'); };
+    var done = function () { if (S.srR === R) supReqSheet(); toast('윤혜정 실장님께 보험금 청구 요청으로 바꿨어요 · 확인하고 「요청 보내기」를 눌러 주세요'); };
     if (!p.name) { done(); return; }
     call('apiSupFind', KEY, S.as, p.name).then(function (l) {
       var ex = (l || []).filter(function (c) { return c.name === p.name && !c.card; });
@@ -9772,6 +9777,27 @@ document.addEventListener('click', function (e) {
     }).catch(function () { done(); });
     inp.value = ''; S.tkDraft = '';
   }, true);
+})();
+
+/* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
+(function () {
+  var BUILD = '12141126d37602';
+  if (location.protocol !== 'https:') return;
+  var shown = false, check = function () {
+    if (shown) return;
+    fetch('ver.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
+      v = String(v || '').trim();
+      if (!v || v === BUILD || shown) return;
+      shown = true;
+      var b = document.createElement('button');
+      b.style.cssText = 'position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:9999;background:#0F6B55;color:#fff;border:0;border-radius:99px;padding:11px 18px;font:inherit;font-size:14px;font-weight:900;box-shadow:0 6px 20px #0004;cursor:pointer';
+      b.textContent = '🔄 새 버전이 나왔어요 · 눌러서 새로고침';
+      b.onclick = function () { var u = location.href.replace(/([?&])nv=\d+/, '$1').replace(/[?&]$/, ''); location.replace(u + (u.indexOf('?') >= 0 ? '&' : '?') + 'nv=' + Date.now()); };
+      document.body.appendChild(b);
+    }).catch(function () { });
+  };
+  setTimeout(check, 4000); setInterval(check, 5 * 60000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
 })();
 </script>
 </body>
