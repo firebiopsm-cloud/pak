@@ -9874,7 +9874,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12150616b0f7b2';
+  var BUILD = '121506306bf9fe';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12837,7 +12837,6 @@ window.openAsk = function () {
         if (/보험금\s*청구/.test(txt)) done('cl');
         if (/보장\s*분석|정보\s*동의|고객\s*등록|"newCust"/.test(txt)) done('ba');
       }
-      if (fn === 'apiMyPerf' || fn === 'apiPerf') done('pf');
     } catch (e) { }
     return p;
   };
@@ -13225,22 +13224,58 @@ document.addEventListener('click', function (e) { var b = e.target.closest && e.
   var hon = function (n) { var t = typeof ttl === 'function' ? ttl(n) : ''; return t === 'TFA' ? '매니저' : t; };
   var md = function (d) { return Number(String(d).slice(5, 7)) + '/' + Number(String(d).slice(8, 10)); };
   var own = function () { return S.data && S.tab === 'talk' && typeof talkOwner === 'function' && talkOwner() && S.tkRoom !== '@지점' && !S.tkStat && !mirror() && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) < 0; };
-  /* ① 아침 브리핑 */
+  /* ① 아침 브리핑 (v280: 목표 하루 몫 · 어제 칭찬 · 끝난 요청 · 먼저 걸 고객 3명 · 생일·계약 기념일) */
   var brief = function () {
     if (!own()) return;
     var k = 'ttBrief|' + S.data.me.name + '|' + S.data.today; try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch (e) { return; }
-    var d = S.data, h = d.home || {}, nm = d.who || d.me.name, L = [];
-    var vis = (h.calls || []).filter(function (c) { return c.visit && c.visit.date === d.today; }).sort(function (a, b) { return String(a.visit.time).localeCompare(String(b.visit.time)); });
-    if (vis.length) L.push('📅 오늘 방문 ' + vis.length + '건 (첫 일정 ' + (vis[0].visit.time || '') + ' ' + vis[0].name + '님)');
-    L.push('📞 전화 목표 12통' + (h.callTotal ? ' · 남은 TA ' + h.callTotal + '명' : ''));
-    var ap = window.apPending ? apPending() : []; if (ap.length) L.push('📝 결과 남길 AP ' + ap.length + '건');
-    var car = (h.cars || []).filter(function (c) { return c.d != null && c.d >= 0 && c.d <= 30; }); if (car.length) L.push('🚗 자동차 만기 30일 안 ' + car.length + '명 (가장 가까운 ' + car[0].name + '님 D-' + car[0].d + ')');
-    var rc = h.rejCert; if (rc && rc.ok < 5) L.push('📞 거절 콜 인증 ' + rc.ok + ' / 5');
-    var nt = d.nt && d.nt.unread ? d.nt.unread.length : 0; if (nt) L.push('📢 안 읽은 공지 ' + nt + '개');
+    var d = S.data, h = d.home || {}, b = h.brief || {}, nm = d.who || d.me.name, pt = typeof isPartner === 'function' && isPartner();
     var hr = new Date().getHours(), hi = hr < 11 ? '☀️ 좋은 아침이에요' : hr < 17 ? '😊 안녕하세요' : '🌙 오늘도 수고 많으셨어요';
     S.ttHist = S.ttHist || []; S.ttChat = 1;
-    S.ttHist.push({ role: 'ai', text: hi + ', ' + nm + ' ' + hon(nm) + '님!\n오늘 챙길 것을 정리해 드릴게요\n\n' + L.map(function (x) { return '· ' + x; }).join('\n') + '\n\n오늘도 제가 옆에서 도와드릴게요 💪' });
+    var msg = { role: 'ai', text: hi + ', ' + nm + ' ' + hon(nm) + '님!\n오늘 챙길 것을 정리하고 있어요 ⏳' }; S.ttHist.push(msg);
     setTimeout(function () { try { render(); } catch (e) { } }, 0);
+    var wait = function (p) { return Promise.race([p, new Promise(function (r) { setTimeout(function () { r(null); }, 6000); })]); };
+    var pf = pt ? Promise.resolve(null) : S.perf ? Promise.resolve(S.perf) : call('apiMyPerf', KEY, S.as).then(function (r) { S.perf = r; return r; }).catch(function () { return null; });
+    var sr = call('apiSupList', KEY, S.as || '').catch(function () { return null; });
+    Promise.all([wait(pf), wait(sr)]).then(function (a) {
+      var perf = a[0], sl = a[1], T = [], L = [], E = [];
+      /* 어제 칭찬 */
+      var y = b.y;
+      if (!pt && y && (y.calls || y.ap || y.pt || y.sub)) {
+        var yy = ['통화 ' + (y.calls || 0) + '통'].concat(y.ap ? ['AP ' + y.ap + '건'] : [], y.pt ? ['PT ' + y.pt + '건'] : [], y.sub ? ['청약 ' + y.sub + '건'] : []).join(' · ');
+        T.push('👏 ' + (b.prev && b.prev !== d.today ? md(b.prev) + ' ' : '어제 ') + yy + (y.sub ? ' — 청약까지, 정말 멋져요! 🎉' : y.ap ? ' — AP까지 잡으셨네요, 최고예요!' : y.calls >= 12 ? ' — 목표 통화 다 채우셨어요!' : ' — 잘하셨어요!'));
+      }
+      /* 목표 하루 몫 */
+      if (!pt) {
+        var p = d.mplan && typeof d.mplan === 'object' ? d.mplan : null, goal = p && p.goal ? Number(p.goal) : 0, mm = Number(d.today.slice(5, 7));
+        var act = perf && perf.actual, st = perf && perf.stats ? perf.stats.month : null, prem = act ? Math.round(act.conv / 10000) : st ? Math.round((st.prem || 0) / 10000) : null;
+        if (goal && prem != null) {
+          var left = typeof workLeft === 'function' ? workLeft(d.today) : 0, rest = Math.max(0, goal - prem), pct = Math.round(prem / goal * 100);
+          T.push('🎯 ' + mm + '월 목표 ' + goal + '만 중 ' + prem + '만 (' + pct + '%)' + (rest ? (left ? ' · 남은 ' + left + '일, 하루 ' + Math.ceil(rest / left) + '만씩이면 돼요' : ' · ' + rest + '만 남았어요') : ' · 목표 달성! 🏆'));
+        } else if (!goal) T.push('🎯 ' + mm + '월 목표를 아직 안 정하셨어요. 성과 탭 🎯 칸에서 정해 주세요');
+      }
+      /* 오늘 할 일 */
+      var vis = (h.calls || []).filter(function (c) { return c.visit && c.visit.date === d.today; }).sort(function (x, z) { return String(x.visit.time).localeCompare(String(z.visit.time)); });
+      if (vis.length) L.push('📅 오늘 방문 ' + vis.length + '건 (첫 일정 ' + (vis[0].visit.time || '') + ' ' + vis[0].name + '님)');
+      L.push('📞 전화 목표 12통' + (h.callTotal ? ' · 남은 TA ' + h.callTotal + '명' : ''));
+      var ap = window.apPending ? apPending() : []; if (ap.length) L.push('📝 결과 남길 AP ' + ap.length + '건');
+      var car = (h.cars || []).filter(function (c) { return c.d != null && c.d >= 0 && c.d <= 30; }); if (car.length) L.push('🚗 자동차 만기 30일 안 ' + car.length + '명 (가장 가까운 ' + car[0].name + '님 D-' + car[0].d + ')');
+      var rc = h.rejCert; if (rc && rc.ok < 5) L.push('📞 거절 콜 인증 ' + rc.ok + ' / 5');
+      var nt = d.nt && d.nt.unread ? d.nt.unread.length : 0; if (nt) L.push('📢 안 읽은 공지 ' + nt + '개');
+      /* 끝난 요청 (어제부터) */
+      var since = b.prev || d.today;
+      var dn = sl && sl.mine ? sl.mine.filter(function (r) { return r.st === '완료' && String(r.doneAt || '').slice(0, 10) >= since; }) : [];
+      if (dn.length) E.push('✅ 처리 끝난 요청 ' + dn.length + '건\n' + dn.slice(0, 3).map(function (r) { return '   - ' + (r.cust ? r.cust + ' ' : '') + (r.type || '요청') + (r.doneBy ? ' (' + r.doneBy + ')' : ''); }).join('\n'));
+      /* 먼저 걸어 볼 고객 3명 */
+      var rec = (h.calls || []).filter(function (c) { return !c.visit && c.phone; }).slice(0, 3);
+      if (rec.length) E.push('📞 오늘 먼저 걸어 볼 고객\n' + rec.map(function (c) { var why = String(c.hint || '').split(' · ')[0] || (c.prem ? '월 ' + Math.round(c.prem / 1000) / 10 + '만원 계약' : c.status || ''); return '   - ' + c.name + '님' + (why ? ' · ' + String(why).slice(0, 22) : ''); }).join('\n'));
+      /* 생일·계약 기념일 */
+      var dw = function (n) { return n === 0 ? '오늘' : n === 1 ? '내일' : n + '일 뒤'; };
+      var BD = (h.bday || []).slice(0, 3).map(function (x) { return '🎂 ' + dw(x.d) + ' ' + x.name + '님 생일' + (x.d === 0 ? ' — 축하 문자 한 통 어떠세요?' : ''); })
+        .concat((h.anniv || []).slice(0, 2).map(function (x) { return '📜 ' + dw(x.d) + ' ' + x.name + '님 계약 ' + x.yr + '주년' + (x.co ? ' (' + x.co + ')' : '') + ' — 안부 전화 좋은 날'; }));
+      if (BD.length) E.push(BD.join('\n'));
+      msg.text = hi + ', ' + nm + ' ' + hon(nm) + '님!' + (T.length ? '\n\n' + T.join('\n') : '') + '\n\n오늘 챙길 것\n' + L.map(function (x) { return '· ' + x; }).join('\n') + (E.length ? '\n\n' + E.join('\n\n') : '') + '\n\n오늘도 제가 옆에서 도와드릴게요 💪';
+      try { if (S.tab === 'talk') render(); } catch (e) { }
+    });
   };
   /* ② 계약 요약 */
   var CQ = /^(.{2,8}?)\s*(고객님?|님)?\s*(의\s*)?(계약|보험|가입)\s*(내역|현황|정보)?\s*(뭐\s*있어|뭐야|뭐\s*있지|알려\s*줘|보여\s*줘|요약|확인)?[?？!.~ ]*$/;
