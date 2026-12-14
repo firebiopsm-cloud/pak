@@ -9839,7 +9839,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12141450b3a289';
+  var BUILD = '12141455973f44';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -11150,6 +11150,22 @@ document.addEventListener('click', function (e) {
     b.disabled = true; b.textContent = '보내는 중…';
     call('apiSupSet', KEY, id, '보완 요청', msg).then(function () { (S.tdAsked = S.tdAsked || {})[id] = 1; tkDetPaint(id); toast(q.by + '님 톡으로 보완 요청을 보냈어요'); }).catch(function (m) { b.disabled = false; toast(m); });
   }, true);
+})();
+
+/* v206 · 요청 칸 원수사 로그인: 같은 보험사 줄이 여러 개면 비밀번호 있는 줄을 보여줌 (지점 공용 포함) */
+(function () {
+  var d0 = tkDetHtml;
+  tkDetHtml = function (id) {
+    var D = (S.tkDet || {})[id];
+    if (D && D.all && D.req && !D.all.__fx) {
+      var by = D.req.by, L = D.all.slice();
+      L.sort(function (a, b) { return (b.hasPw ? 1 : 0) - (a.hasPw ? 1 : 0); });
+      var withPw = {}; L.forEach(function (a) { if (a.hasPw) withPw[a.co] = 1; });
+      L = L.filter(function (a) { return a.hasPw || !withPw[a.co]; });
+      L.__fx = 1; D.all = L;
+    }
+    return d0.apply(this, arguments);
+  };
 })();
 </script>
 </body>
