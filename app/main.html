@@ -9085,11 +9085,11 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
     '계약 확인 | 기존에 {보험사}에서 {원모집자} 설계사님께 {상품} 가입하셨던 것 기억하실까요?',
     '안내 | 지금은 저희 지점 {담당자}이 고객님 계약을 맡게 되셔서, 인사 겸 계약 점검을 도와드리려고 연락드렸어요.',
     '방문 제안 | {담당자}이 {지역} 근처로 직접 찾아뵙고 보장 점검해 드리려고 하는데요, {요일} 오후나 다음 주 중 언제가 편하실까요?',
-    '서명 안내 | 방문 전에 고객님 기존 보험을 한 번에 조회해 두려고요. 잠시 후 에이플러스에셋에서 개인정보 동의 링크가 문자(카톡)로 갈 거예요. 링크 누르시고 본인 인증 후 서명만 해 주시면 돼요. 보험 가입이 아니라 조회 동의라 부담 없으세요. (통화 후 「✍ 정보동의 요청」)',
+    '서명 안내 | 찾아뵈면 {담당자}이 지금 가지고 계신 계약을 하나하나 설명드리고, 마지막에 「설명 듣고 방문 받았다」는 확인 서명만 하나 받아 가요. 보험 가입이 아니라 방문 확인이라 부담 갖지 않으셔도 돼요.',
     '거절이면 | 부담 갖지 않으셔도 돼요. 청구하시거나 보험료 바뀔 때 먼저 챙겨 드리려고 인사드리는 거예요. 다음에 편하실 때 다시 연락드려도 될까요?'].join('\n');
   var K = function () { return 'cmscr_' + (S.data ? S.data.me.name : ''); };
   var SIGN_L = DEF.split('\n').filter(function (l) { return /^서명 안내/.test(l); })[0];
-  var tpl = function () { try { var t = localStorage.getItem(K()); if (!t) return DEF; if (t.indexOf('서명 안내') < 0 && !localStorage.getItem(K() + '_sign')) { localStorage.setItem(K() + '_sign', '1'); var L = t.split('\n'), i = L.map(function (l) { return /^거절이면/.test(l); }).indexOf(true); L.splice(i >= 0 ? i : L.length, 0, SIGN_L); t = L.join('\n'); localStorage.setItem(K(), t); } return t; } catch (e) { return DEF; } };
+  var tpl = function () { try { var t = localStorage.getItem(K()); if (!t) return DEF; if (t.indexOf('서명 안내') < 0 && !localStorage.getItem(K() + '_sign')) { localStorage.setItem(K() + '_sign', '1'); var L = t.split('\n'), i = L.map(function (l) { return /^거절이면/.test(l); }).indexOf(true); L.splice(i >= 0 ? i : L.length, 0, SIGN_L); t = L.join('\n'); localStorage.setItem(K(), t); } if (/^서명 안내 \|.*개인정보 동의 링크/m.test(t)) { t = t.replace(/^서명 안내 \|.*개인정보 동의 링크.*$/m, SIGN_L); localStorage.setItem(K(), t); } return t; } catch (e) { return DEF; } };  /* v282: 서명 = 방문 때 기존 계약 설명·방문 확인 서명 */
   var cache = {}, st = { all: false, edit: false, open: null };
   var synced = false;
   var shortP = function (p) { return String(p || '').replace(/무배당|\(무\)|^무\s*/g, '').replace(/\(\d+\)|\d{4,}.*$|\s*\[.*?\]/g, '').replace(/^\s+|\s+$/g, '').slice(0, 22); };
@@ -9879,7 +9879,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12150645f36fe3';
+  var BUILD = '12150656d99197';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
