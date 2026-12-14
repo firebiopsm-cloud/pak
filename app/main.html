@@ -9838,7 +9838,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12141440c221c4';
+  var BUILD = '1214144211458a';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -10963,7 +10963,7 @@ document.addEventListener('click', function (e) {
 (function () {
   var mine = function () { return S.data && S.tab === 'talk' && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) < 0 && S.tkRoom !== '@지점' && !S.tkStat; };
   var core = function (co) { return String(co || '').replace(/\(.*\)/, '').replace(/손해보험|손보|화재|해상|생명보험|생명|라이프|연금보험/g, '').trim(); };
-  var isLife = function (co) { return /생명|라이프|AIA|ABL|메트|푸본|교보|동양|KDB|IBK|DGB|카디프|BNP|처브|미래에셋/.test(co) && !/흥국화재/.test(co); };
+  var isLife = function (co) { return /생명|라이프|AIA|ABL|메트|푸본|푸르덴|교보|동양|KDB|IBK|DGB|카디프|BNP|처브|오렌지|미래에셋/.test(co) && !/흥국화재/.test(co); };
   var allCos = function () {
     var m = {}, add = function (co) { co = String(co || '').trim(); if (co && !/세일즈|보케어|마이매니저/.test(co)) m[co] = 1; };
     try { ACC_SITES_C.forEach(function (x) { add(x[0]); }); } catch (e) { }
@@ -11032,6 +11032,40 @@ document.addEventListener('click', function (e) {
     };
     draw();
   }, true);
+})();
+
+/* v202 · PC 원수사 줄: 손해·생명 안에서 가나다순 · 맨 위 검색칸(초성 ㄱ·ㅁ 한 글자도) · 사내 칸은 세일즈플러스·보케어·마이매니저만 */
+(function () {
+  var CH = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+  var cho = function (s) { return String(s).split('').map(function (c) { var k = c.charCodeAt(0) - 0xAC00; return k >= 0 && k < 11172 ? CH.charAt(Math.floor(k / 588)) : c; }).join(''); };
+  var match = function (co, q) { q = q.replace(/\s/g, '').toUpperCase(); if (!q) return true; var n = String(co).replace(/\s/g, '').toUpperCase(); return /^[ㄱ-ㅎ]+$/.test(q) ? cho(n).indexOf(q) === 0 : n.indexOf(q) >= 0; };
+  var SITE = /세일즈|보케어|마이매니저/;
+  var LIFE = /생명|라이프|AIA|ABL|메트|푸본|푸르덴|교보|동양|KDB|IBK|DGB|카디프|BNP|처브|오렌지|미래에셋/;
+  var kindOf = function (co) { return SITE.test(co) ? 'E' : LIFE.test(co) && !/흥국화재/.test(co) ? 'L' : 'N'; };
+  var lab = function (t, c) { var d = document.createElement('div'); d.className = 'riLab'; d.style.cssText = 'font-size:10.5px;font-weight:900;color:' + c + ';text-align:center;margin:8px 0 4px;padding-top:6px;border-top:1px dashed #DCE5E2'; d.textContent = t; return d; };
+  var q = '';
+  var fix = function () {
+    var el = document.getElementById('rail'); if (!el || !S.railL) return;
+    el.querySelectorAll('.riLab').forEach(function (x) { x.remove(); });
+    var items = [].slice.call(el.querySelectorAll('.ri[data-ri]')); if (!items.length) return;
+    var co = function (d) { return String((S.railL[Number(d.dataset.ri)] || {}).co || ''); };
+    var byKo = function (a, b) { return co(a).localeCompare(co(b), 'ko'); };
+    var E = items.filter(function (d) { return kindOf(co(d)) === 'E'; }), N = items.filter(function (d) { return kindOf(co(d)) === 'N'; }).sort(byKo), L = items.filter(function (d) { return kindOf(co(d)) === 'L'; }).sort(byKo);
+    var ref = document.getElementById('railPick') || document.getElementById('railPaste'), parent = ref.parentNode;
+    var inl = el.querySelector('[data-inl]');
+    if (inl) { var dv = inl.lastElementChild; E.forEach(function (d) { inl.insertBefore(d, dv); }); }
+    /* 검색칸 */
+    var sb = document.getElementById('railQ');
+    if (!sb) { sb = document.createElement('input'); sb.id = 'railQ'; sb.type = 'search'; sb.placeholder = '🔍 ㄱ·메리'; sb.style.cssText = 'width:100%;box-sizing:border-box;border:1.5px solid #9BB8AE;border-radius:9px;padding:5px 6px;font-size:12px;margin:2px 0 4px'; sb.oninput = function () { q = sb.value.trim(); fix(); }; }
+    var first = N[0] || L[0];
+    if (first) parent.insertBefore(sb, first);
+    var put = function (d) { parent.insertBefore(d, ref); };
+    if (N.length) { put(lab('🚗 손해보험', '#1F4E96')); N.forEach(put); }
+    if (L.length) { put(lab('💗 생명보험', '#B4361E')); L.forEach(put); }
+    if (first) parent.insertBefore(sb, parent.querySelector('.riLab'));
+    if (q) { N.concat(L).forEach(function (d) { d.style.display = match(co(d), q) ? '' : 'none'; }); el.querySelectorAll('.riLab').forEach(function (lb) { var n = lb.nextElementSibling, any = false; while (n && n.classList.contains('ri')) { if (n.style.display !== 'none') any = true; n = n.nextElementSibling; } lb.style.display = any ? '' : 'none'; }); }
+  };
+  var rd = railDraw; railDraw = function () { var x = rd.apply(this, arguments); try { fix(); } catch (e) { } return x; };
 })();
 </script>
 </body>
