@@ -9840,7 +9840,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121418076c75d1';
+  var BUILD = '12141809dbb5d1';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -11892,6 +11892,37 @@ window.supFilesDl = function (id) {
     // 저장해 둔 목록으로 바로 그리고, 새 목록이 오면 바꿔 끼움
     live.then(function (d) { if (JSON.stringify(d) === JSON.stringify(old.d)) return; S[slot(fn, a)] = d; redraw(); }, function () { });
     return Promise.resolve(old.d);
+  };
+})();
+
+/* v234 · 고객 화면 문자: 이관 고객 → 담당 인사 양식(계약 내용) · 유료 DB → 상담 신청 양식 · 기계약자·가망고객 → 빈 문자 그대로 */
+(function () {
+  var srcOf = function (c) {
+    if (c.src) return c.src;
+    var L = [].concat(S.pros || [], S.myCusts || [], S.taAll || []);
+    for (var i = 0; i < L.length; i++) if (String(L[i].id) === String(c.id) && L[i].src) return L[i].src;
+    return '';
+  };
+  window.paidText = function (c) {
+    var t = smsT().paid; if (t) return smsFill(t, smsVarsOf(c));
+    var who = S.data.who || S.data.me.name;
+    return '안녕하세요 ' + c.name + ' 고객님, 에이플러스에셋 서울중앙지점 ' + who + '입니다 🙂\n' +
+      '보험 점검(보장분석) 신청해 주셔서 연락드렸어요.\n' +
+      '지금 가입하신 보험을 한 번에 정리해서 겹치거나 빠진 보장, 줄일 수 있는 보험료를 무료로 알려드려요.\n' +
+      '편하신 시간을 답장으로 알려 주시면 그때 전화드릴게요.';
+  };
+  var d0 = custDraw;
+  custDraw = function (c) {
+    d0.apply(this, arguments);
+    try {
+      if (!c || !c.phone) return;
+      var L = document.querySelector('#layer .sheet') || document;
+      var a = L.querySelector('a[href^="sms:"]:not(#greetOne)'); if (!a) return;
+      var paid = /유료\s*DB/.test(srcOf(c)), moved = c.grp === '이관 고객';
+      if (!paid && !moved) { a.innerHTML = '💬 문자 보내기'; return; }
+      a.href = smsUrl(c.phone, paid ? paidText(c) : greetText(c));
+      a.innerHTML = paid ? '💬 문자 (상담 안내)' : '💬 문자 (담당 인사)';
+    } catch (e) { }
   };
 })();
 </script>
