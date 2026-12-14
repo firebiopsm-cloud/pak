@@ -3114,7 +3114,7 @@ function drawSupDetail(r) {
   var all = [c.name, c.birth, c.phone, c.addr].filter(Boolean).join('\n');
   h += '<div class="row" style="margin-top:12px"><span class="lbl" style="margin:0">③ 고객 정보</span>' + cpBtn(all, '전체 복사') + '</div><div class="card" style="margin:6px 0 0;padding:4px 12px">' +
     kv('이름', esc(c.name), cpBtn(c.name)) + kv('생년월일', esc(c.birth || '-'), c.birth ? cpBtn(c.birth) : '') +
-    (q.rrn ? kv('주민번호', '<span id="rrnV">불러오는 중…</span>', '<button class="btn pri" style="min-height:32px;font-size:12px" id="rrnCp">복사</button>') : '') + kv('연락처', esc(c.phone || '-'), c.phone ? cpBtn(c.phone) : '') + kv('주소', esc(c.addr || '-'), c.addr ? cpBtn(c.addr) : '') +
+    (q.rrn ? kv('주민번호', '<span id="rrnV">불러오는 중…</span>', '<button class="btn pri" style="min-height:32px;font-size:12px" id="rrnCp">복사</button>') : '') + kv('연락처', esc(c.phone || '-'), c.phone ? cpBtn(c.phone) : '') + kv('주소', esc(c.addr || '-'), c.addr ? cpBtn(c.addr) : '') + kv('직업', esc(c.job || '-'), c.job ? cpBtn(c.job) : '') +
     kv('요청 내용', esc(q.where ? '[' + q.where + '] ' : '') + esc(q.text || '-')) + '</div>' +
     (q.files.length ? '<div class="note">📎 ' + q.files.map(function (u, i) { return /^https?:/.test(u) ? '<a href="' + esc(u) + '" target="_blank">자료 ' + (i + 1) + '</a>' : esc(u); }).join(' · ') + '</div>' : '') +
     (q.custId ? '<button class="btn" style="width:100%;margin-top:8px" id="srEditC">✎ 고객 정보 고치기</button>' : '') +
@@ -9839,7 +9839,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12141545a97909';
+  var BUILD = '12141559428cba';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -10699,7 +10699,7 @@ document.addEventListener('click', function (e) {
     b.querySelectorAll('[data-tapick]').forEach(function (u) { u.onclick = function () { var p = u.dataset.tapick.split('|'); u.disabled = true; u.textContent = '요청 중…'; call('apiTalkAuto', KEY, S.as, text, [], { custId: p[0], type: p[1] }).then(function (x) { show(x, text); refresh(); }).catch(toast); }; });
   };
   var refresh = function () { S.srList = null; try { if (typeof loadTalk === 'function') setTimeout(loadTalk, 600); } catch (e) { } };
-  var intent = function (v) { return /(보장\s*분석|정보\s*(제공\s*)?동의|고객\s*등록|배서)/.test(v) && /요청|부탁|해\s*주|드려|드립|해줘|넣어/.test(v); };
+  var intent = function (v) { return /(분석|동의|등록|배서|전체\s*조회|보장\s*조회)/.test(v) && /요청|부탁|해\s*주|드려|드립|해줘|넣어|좀|바랍|해요/.test(v); };  // v217: 줄임말도
   var looksNew = function (v) { return /\d{6}\s*-?\s*[1-8]\d{6}/.test(v) || (/01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}/.test(v) && (/\d{6}\s*-?\s*[1-8]/.test(v) || /(시|구|동|로|길)\s*\d/.test(v))); };
   /* ① 글: 막지 않고 그대로 보내면서 뒤에서 자동 처리 */
   window.addEventListener('click', function (e) {
@@ -11522,6 +11522,50 @@ document.addEventListener('click', function (e) {
       });
     }
   };
+})();
+
+/* v217 · 톡톡이에게 묻기: 「내 성과 어때?」 같은 질문은 보내지 않고 톡톡 안에서 글로 바로 답 · 자세히는 버튼 */
+(function () {
+  var css = document.createElement('style');
+  css.textContent = '#ttAns{margin:10px 0;background:#F3F8F6;border:1.5px solid #CFE3DB;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.6;white-space:pre-wrap}#ttAns .h{font-weight:900;color:#0F6B55;margin-bottom:4px}#ttAns button{margin:8px 6px 0 0;border:1.5px solid #0F6B55;background:#fff;color:#0F6B55;border-radius:10px;padding:5px 10px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}';
+  document.head.appendChild(css);
+  var Q = /(성과|실적|목표|시책|월초|환산|AP|PT|청약|몇\s*통|통화\s*몇)/i, ASK = /(\?|어때|어떻게|얼마|몇|알려|보여|됐|되나|나와)/;
+  var show = function (h) {
+    var old = document.getElementById('ttAns'); if (old) old.remove();
+    var list = document.getElementById('tkList') || document.getElementById('app'); if (!list) return;
+    var d = document.createElement('div'); d.id = 'ttAns'; d.innerHTML = h; list.appendChild(d);
+    try { d.scrollIntoView({ block: 'nearest' }); } catch (e) { }
+    return d;
+  };
+  window.addEventListener('click', function (e) {
+    var sd = e.target && e.target.closest && e.target.closest('#tkSend'); if (!sd || !S.data || S.tab !== 'talk' || S.tkRoom === '@지점' || S.tkStat) return;
+    var inp = document.getElementById('tkIn'), v = inp ? inp.value.trim() : '';
+    if (!v || /@\S/.test(v) || /윤혜정|방은미|실장|매니저/.test(v) || !(Q.test(v) && ASK.test(v))) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    inp.value = '';
+    show('<div class="h">🤖 톡톡이</div>확인하고 있어요…');
+    call('apiTtAsk', KEY, S.as || '', v).then(function (r) {
+      if (!r) { show('<div class="h">🤖 톡톡이</div>무슨 말씀인지 잘 모르겠어요. 「내 성과 어때?」처럼 물어봐 주세요.'); return; }
+      var d = show('<div class="h">🤖 톡톡이</div>' + esc(r.text) + (r.go ? '<div><button data-ttgo="' + esc(r.go) + '">📊 자세히 보기</button><button data-ttgo="">닫기</button></div>' : ''));
+      if (d) d.querySelectorAll('[data-ttgo]').forEach(function (b) { b.onclick = function () { d.remove(); if (b.dataset.ttgo) { S.tab = b.dataset.ttgo; render(); window.scrollTo(0, 0); } }; });
+    }).catch(function (m) { show('<div class="h">🤖 톡톡이</div>' + esc(String(m && m.message || m))); });
+  }, true);
+})();
+
+/* v218 · 지점장님이 지점원 화면을 볼 때(👀 실제 화면): 「🔄 새로고침」으로 그 사람 화면을 바로 다시 불러오기 */
+(function () {
+  var mb = mirrorBar; mirrorBar = function () {
+    var h = mb.apply(this, arguments); if (!h) return h;
+    return h.replace('id="mirBack">', 'id="mirRe" style="min-height:32px;font-size:12px;margin-right:6px" class="btn">🔄 새로고침</button><button class="btn" style="min-height:32px;font-size:12px" id="mirBack">');
+  };
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('#mirRe'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    b.disabled = true; b.textContent = '불러오는 중…';
+    try { S.srList = null; S.tk = null; S.tkRooms = null; S.cmFeed = null; S.ntList = null; } catch (x) { }
+    load().then(function () { toast('🔄 ' + (S.asSupName || S.data.who) + '님 화면을 새로 불러왔어요'); try { if (S.tab === 'talk') loadTalk(); } catch (x) { } })
+      .catch(function (m) { toast(m && m.message || m); var c = document.getElementById('mirRe'); if (c) { c.disabled = false; c.textContent = '🔄 새로고침'; } });
+  }, true);
 })();
 </script>
 </body>
