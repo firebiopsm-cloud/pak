@@ -9841,7 +9841,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12142123e849a1';
+  var BUILD = '121421296d5e3e';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12438,14 +12438,13 @@ window.supFilesDl = function (id) {
    고객: 기계약자는 이름만 · 신규는 고객 정보 붙여넣기 → 톡톡 요청으로 보냄 */
 (function () {
   var css = document.createElement('style');
-  css.textContent = '#baF .sec2{border:1.5px solid #D5E3DE;border-radius:14px;padding:10px 12px;margin-top:10px}#baF .sec2.on{border-color:#0F6B55;background:#F3FAF7}' +
-    '#baF .hd{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px}#baF .fav{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}' +
-    '#baF .fav button{border:1.5px solid #B9CCC5;background:#fff;border-radius:99px;padding:5px 11px;font-size:13px;font-weight:700;color:#33413D;margin:0;min-height:0}' +
-    '#baF .fav button.on{border-color:#0F6B55;background:#0F6B55;color:#fff}#baF .fav button i{font-style:normal;margin-right:4px}' +
-    '#baF .box{display:flex;flex-wrap:wrap;gap:6px;min-height:34px;margin-top:8px;padding:6px;border:1.5px dashed #B9CCC5;border-radius:10px;background:#fff}' +
-    '#baF .box span{background:#E6F2EE;color:#0F6B55;border-radius:99px;padding:4px 10px;font-size:13px;font-weight:800;cursor:pointer}#baF .box em{color:#9AA8A4;font-size:12.5px;font-style:normal;padding:4px}' +
-    '#baF .sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#baF .sug button{border:1px solid #D5E3DE;background:#F7FAF9;border-radius:8px;padding:4px 9px;font-size:13px;margin:0;min-height:0}#baF .sug button:first-child{border-color:#0F6B55;font-weight:800}' +
-    '#baF .tg{display:flex;gap:6px;margin-top:8px}#baF .tg button{flex:1;margin:0;min-height:36px}';
+  css.textContent = '#baF h3{font-size:17px}#baF .sec2{border:1.5px solid #D5E3DE;border-radius:12px;padding:7px 9px;margin-top:7px}#baF .sec2.on{border-color:#0F6B55;background:#F3FAF7}' +
+    '#baF .row1{display:flex;flex-wrap:wrap;align-items:center;gap:5px}#baF .row1 b{font-size:14px;min-width:58px}' +
+    '#baF .row1 button{border:1.5px solid #B9CCC5;background:#fff;border-radius:99px;padding:4px 10px;font-size:13px;font-weight:700;color:#33413D;margin:0;min-height:0;line-height:1.3}' +
+    '#baF .row1 button.on{border-color:#0F6B55;background:#0F6B55;color:#fff}#baF .row1 .sr{border-style:dashed;color:#6B7A76;font-weight:600}' +
+    '#baF .sec2 .fld{margin-top:6px;min-height:36px;padding:6px 10px;font-size:14px}' +
+    '#baF .sug{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}#baF .sug button{border:1px solid #D5E3DE;background:#F7FAF9;border-radius:8px;padding:3px 8px;font-size:12.5px;margin:0;min-height:0}#baF .sug button:first-child{border-color:#0F6B55;font-weight:800}' +
+    '#baF .tg{display:flex;gap:5px}#baF .tg button{flex:1;margin:0;min-height:32px;padding:4px;font-size:13px}#baF textarea{min-height:64px!important;font-size:14px}#baF #baName{min-height:38px;font-size:14px}#baF .tg button{border-radius:10px}#baF .tg button.pri{background:#0F6B55;color:#fff;border-color:#0F6B55}';
   document.head.appendChild(css);
   var EXTRA = ['메리츠화재', '롯데손보', 'KB손보', '삼성화재', '현대해상', 'DB손보', '한화손보', '흥국화재', '예별손보(MG손보)', 'AIG손보', '라이나손보', '농협손보', '하나손보', '캐롯손보', '삼성생명', '한화생명', '교보생명', '신한라이프', 'NH농협생명', '동양생명', 'ABL생명', '라이나생명', '메트라이프', '처브라이프', 'KB라이프', 'DB생명', '흥국생명', '미래에셋생명', '하나생명', 'iM라이프', '푸본현대생명', 'KDB생명', '카디프생명', 'AIA생명', '푸르덴셜생명', '교보라이프플래닛'];
   var allCos = function () { var a = []; try { a = supCoNames(); } catch (e) { } EXTRA.forEach(function (c) { if (a.indexOf(c) < 0) a.push(c); }); return a; };
@@ -12453,26 +12452,29 @@ window.supFilesDl = function (id) {
   var find = function (v, L) { v = v.toLowerCase(); var a = allCos().filter(function (c) { return c.toLowerCase().indexOf(v) >= 0 && (!L || L.indexOf(c) < 0); }); return a.filter(function (c) { return c.toLowerCase().indexOf(v) === 0; }).concat(a.filter(function (c) { return c.toLowerCase().indexOf(v) !== 0; })); };
   var F = null;
   var open = function (focus) {
-    F = { rg: [], ag: [], ba: [], kind: 'old', name: '', paste: '', q: { rg: '', ag: '', ba: '' }, focus: focus };
+    F = { rg: [], ag: [], ba: [], kind: 'old', name: '', paste: '', q: { rg: '', ag: '', ba: '' }, open: {}, focus: null };
     draw();
   };
   var favs = function (k) { return k === 'ag' ? ['세일즈플러스'] : k === 'rg' ? [pick(/메리츠/, '메리츠화재'), pick(/롯데/, '롯데손보'), pick(/^KB손/, 'KB손보')] : [pick(/롯데/, '롯데손보'), pick(/메리츠/, '메리츠화재'), pick(/^KB손/, 'KB손보')]; };
   var sec = function (k, title) {
-    var L = F[k], q = F.q[k], sug = q ? find(q, L).slice(0, 6) : [];
-    return '<div class="sec2' + (L.length ? ' on' : '') + '"><div class="hd">' + (L.length ? '🟢' : '⚪') + ' ' + title + '</div>' +
-      '<div class="fav">' + favs(k).map(function (c) { var on = L.indexOf(c) >= 0; return '<button data-baf="' + k + '|' + esc(c) + '"' + (on ? ' class="on"' : '') + '><i>' + (on ? '●' : '○') + '</i>' + esc(c.replace(/손보$|화재$/, function (x) { return x; })) + '</button>'; }).join('') + '</div>' +
-      '<input class="fld" data-baq="' + k + '" placeholder="🔍 보험사 검색 (예: 메리) · 엔터 치면 넣고 다음 보험사" value="' + esc(q) + '" style="margin-top:8px" autocomplete="off">' +
-      (sug.length ? '<div class="sug">' + sug.map(function (c) { return '<button data-bas="' + k + '|' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div>' : '') +
-      '<div class="box">' + (L.length ? L.map(function (c) { return '<span data-bax="' + k + '|' + esc(c) + '">' + esc(c) + ' ✕</span>'; }).join('') : '<em>고른 보험사가 여기에 담겨요</em>') + '</div></div>';
+    var L = F[k], q = F.q[k], op = F.open && F.open[k], fv = favs(k);
+    var sug = q ? find(q, L).slice(0, 5) : [];
+    var extra = L.filter(function (c) { return fv.indexOf(c) < 0; });
+    return '<div class="sec2' + (L.length ? ' on' : '') + '"><div class="row1"><b>' + title + '</b>' +
+      fv.map(function (c) { var on = L.indexOf(c) >= 0; return '<button data-baf="' + k + '|' + esc(c) + '"' + (on ? ' class="on"' : '') + '>' + esc(c.replace(/손보$|화재$/, '')) + '</button>'; }).join('') +
+      extra.map(function (c) { return '<button class="on" data-bax="' + k + '|' + esc(c) + '">' + esc(c.replace(/손보$|화재$/, '')) + ' ✕</button>'; }).join('') +
+      '<button class="sr" data-bao="' + k + '">' + (op ? '닫기' : '🔍 더보기') + '</button></div>' +
+      (op ? '<input class="fld" data-baq="' + k + '" placeholder="보험사 이름 (예: 메리) · 엔터 = 담기" value="' + esc(q) + '" autocomplete="off">' +
+        (sug.length ? '<div class="sug">' + sug.map(function (c) { return '<button data-bas="' + k + '|' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div>' : '') : '') + '</div>';
   };
   var draw = function () {
-    var h = '<div id="baF"><h3 style="margin:0">👤 고객 요청</h3><div class="mute" style="font-size:12.5px;margin-top:2px">고객등록 · 정보동의 · 보장분석을 한 번에 요청해요 · 필요한 것만 골라 주세요</div>' +
+    var h = '<div id="baF"><h3 style="margin:0">👤 고객 요청</h3><div class="mute" style="font-size:12px;margin-top:1px">필요한 보험사만 누르세요 · 한 번에 요청돼요</div>' +
       sec('rg', '고객등록') + sec('ag', '정보동의') + sec('ba', '보장분석') +
-      '<div class="sec2 on"><div class="hd">👤 고객</div><div class="tg"><button class="btn' + (F.kind === 'old' ? ' pri' : '') + '" data-bak="old">기계약자</button><button class="btn' + (F.kind === 'new' ? ' pri' : '') + '" data-bak="new">신규</button></div>' +
-      (F.kind === 'old' ? '<input class="fld" id="baName" placeholder="고객 이름만 적어 주세요" value="' + esc(F.name) + '" style="margin-top:8px">'
-        : '<div class="note" style="margin:8px 0 0;font-size:12.5px">✍ 형식 상관없이 아무렇게나 적어도 제가 다 알아볼게요.<br>📷 카톡 캡처·신분증·명함 사진을 올려도 알아서 읽어요.</div><textarea id="baPaste" style="margin-top:8px;min-height:100px" placeholder="고객 정보를 그냥 붙여 넣거나 편하게 적어 주세요 😊">' + esc(F.paste) + '</textarea>' +
-        '<label class="btn" style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:8px;min-height:42px;cursor:pointer">📷 사진·캡처 올리기' + (F.files && F.files.length ? ' <b style="color:#0F6B55">(' + F.files.length + '장 ✓)</b>' : '') + '<input type="file" id="baFile" accept="image/*,application/pdf" multiple style="display:none"></label>') + '</div>' +
-      '<button class="btn pri" style="width:100%;margin-top:12px" id="baGo">요청 보내기</button><button class="btn" style="width:100%;margin-top:8px;border-style:dashed;color:var(--mute)" id="baX">닫기</button></div>';
+      '<div class="sec2 on"><div class="row1" style="flex-wrap:nowrap"><b>고객</b><div class="tg" style="flex:1"><button class="btn' + (F.kind === 'old' ? ' pri' : '') + '" data-bak="old">기계약자</button><button class="btn' + (F.kind === 'new' ? ' pri' : '') + '" data-bak="new">신규</button></div></div>' +
+      (F.kind === 'old' ? '<input class="fld" id="baName" placeholder="고객 이름만 적어 주세요" value="' + esc(F.name) + '" style="margin-top:6px" autocomplete="off">'
+        : '<textarea id="baPaste" style="margin-top:6px" placeholder="아무렇게나 적거나 붙여 넣어도 알아서 읽어요 😊">' + esc(F.paste) + '</textarea>' +
+        '<label class="btn" style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;min-height:34px;font-size:13px;cursor:pointer">📷 사진·캡처 올리기' + (F.files && F.files.length ? ' <b style="color:#0F6B55">(' + F.files.length + '장 ✓)</b>' : '') + '<input type="file" id="baFile" accept="image/*,application/pdf" multiple style="display:none"></label>') + '</div>' +
+      '<div style="display:flex;gap:6px;margin-top:9px"><button class="btn" style="flex:1;margin:0;min-height:42px;color:var(--mute)" id="baX">닫기</button><button class="btn pri" style="flex:2;margin:0;min-height:42px" id="baGo">요청 보내기</button></div></div>';
     var sh = document.querySelector('#layer .sheet'), sc = sh ? sh.scrollTop : 0;
     openSheet(h);
     sh = document.querySelector('#layer .sheet'); if (sh) sh.scrollTop = sc;
@@ -12482,14 +12484,24 @@ window.supFilesDl = function (id) {
   var add = function (k, c) { if (c && F[k].indexOf(c) < 0) F[k].push(c); F.q[k] = ''; F.focus = k; };
   var bind = function () {
     var q = function (s) { return document.querySelectorAll('#baF ' + s); };
-    q('[data-baf]').forEach(function (b) { b.onclick = function () { keep(); var a = b.dataset.baf.split('|'), L = F[a[0]], i = L.indexOf(a[1]); if (i >= 0) L.splice(i, 1); else L.push(a[1]); draw(); }; });
+    q('[data-baf]').forEach(function (b) { b.onclick = function () { keep(); F.focus = null; var a = b.dataset.baf.split('|'), L = F[a[0]], i = L.indexOf(a[1]); if (i >= 0) L.splice(i, 1); else L.push(a[1]); draw(); }; });
     q('[data-bas]').forEach(function (b) { b.onclick = function () { keep(); var a = b.dataset.bas.split('|'); add(a[0], a[1]); draw(); }; });
-    q('[data-bax]').forEach(function (b) { b.onclick = function () { keep(); var a = b.dataset.bax.split('|'), L = F[a[0]]; L.splice(L.indexOf(a[1]), 1); draw(); }; });
+    q('[data-bax]').forEach(function (b) { b.onclick = function () { keep(); F.focus = null; var a = b.dataset.bax.split('|'), L = F[a[0]]; L.splice(L.indexOf(a[1]), 1); draw(); }; });
     var bf = document.getElementById('baFile'); if (bf) bf.onchange = function () { keep(); F.files = [].slice.call(bf.files || []); draw(); };
+    q('[data-bao]').forEach(function (b) { b.onclick = function () { keep(); var k = b.dataset.bao; F.open[k] = !F.open[k]; F.q[k] = ''; F.focus = F.open[k] ? k : null; draw(); }; });
     q('[data-bak]').forEach(function (b) { b.onclick = function () { keep(); F.kind = b.dataset.bak; draw(); }; });
     q('[data-baq]').forEach(function (inp) {
       var k = inp.dataset.baq, t = null;
-      inp.oninput = function () { F.q[k] = inp.value; clearTimeout(t); t = setTimeout(function () { keep(); F.focus = k; draw(); }, 250); };
+      inp.oninput = function () {
+        F.q[k] = inp.value; clearTimeout(t);
+        t = setTimeout(function () { /* 다시 그리지 않고 추천만 바꿈 (키보드·커서 그대로) */
+          var box = inp.nextElementSibling && inp.nextElementSibling.classList.contains('sug') ? inp.nextElementSibling : null;
+          var sg = inp.value.trim() ? find(inp.value.trim(), F[k]).slice(0, 5) : [];
+          if (!box) { box = document.createElement('div'); box.className = 'sug'; inp.after(box); }
+          box.innerHTML = sg.map(function (c) { return '<button data-bas="' + k + '|' + esc(c) + '">' + esc(c) + '</button>'; }).join('');
+          box.querySelectorAll('[data-bas]').forEach(function (b) { b.onclick = function () { keep(); var x = b.dataset.bas.split('|'); add(x[0], x[1]); draw(); }; });
+        }, 150);
+      };
       var enter = function (e) {
         e.preventDefault(); clearTimeout(t); keep(); var v = inp.value.trim(); F.q[k] = v;
         if (!v) return;
