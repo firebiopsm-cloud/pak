@@ -247,6 +247,7 @@ var WRAP = 'https://firebiopsm-cloud.github.io/pak/app/';
 var KAKAO_KEY = '';
 </script>
 <script>
+/* v258h: 보내기 버튼 맨 먼저 가로채는 자리 (내 주변 같은 바로가기 말) */ window.addEventListener('click', function (e) { try { if (window.tkPre) window.tkPre(e); } catch (x) { } }, true);
 var S = { tab: 'home', as: '', data: null, insFilter: 'mine', q: '', showAll: false, kind: 0 };
 try { S.cmView = localStorage.getItem('cmv_' + KEY) === '1'; } catch (e) { }
 var KICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4C7 4 3 7.1 3 11c0 2.5 1.7 4.7 4.2 5.9l-.9 3.3c-.1.3.3.6.6.4l3.9-2.6c.4 0 .8.1 1.2.1 5 0 9-3.1 9-7.1S17 4 12 4z"/></svg>';
@@ -9840,7 +9841,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121421038a6522';
+  var BUILD = '12142118cfc28b';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -11591,6 +11592,8 @@ document.addEventListener('click', function (e) {
     inp.value = ''; ask(v);
   }, true);
   var r0 = render; render = function () { var x = r0.apply(this, arguments); try { if (S.ttChat && S.tab === 'talk') draw(); } catch (e) { } return x; };
+  /* v258d: 대화 목록을 새로 그려도 톡톡이 말풍선이 사라지지 않게 (인사말 늦게 뜨던 문제) */
+  var tdw = talkDraw; talkDraw = function () { var x = tdw.apply(this, arguments); try { if (S.ttChat && S.tab === 'talk') draw(); } catch (e) { } return x; };
 })();
 
 /* v218 · 지점장님이 지점원 화면을 볼 때(👀 실제 화면): 「🔄 새로고침」으로 그 사람 화면을 바로 다시 불러오기 */
@@ -12099,15 +12102,17 @@ window.supFilesDl = function (id) {
   window.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('#tkSend'); if (!b) return;
     var inp = document.getElementById('tkIn'); if (!inp) return;
+    var nv = String(inp.value || '').trim().replace(/[!?.~ ]+$/, '');
+    if (/^(📍\s*)?(내\s*주변|주변\s*고객|근처\s*고객|내\s*근처)(\s*(고객|보여\s*줘|찾아\s*줘|알려\s*줘))*$/.test(nv)) { e.preventDefault(); e.stopImmediatePropagation(); inp.value = ''; S.tkDraft = ''; try { nearSheet(); } catch (x) { } return; }
     var h = hit(inp.value); if (!h) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    window.open(h[1], '_blank', 'noopener');
+    (h[2] === '애스크나우' && window.openAsk ? window.openAsk() : window.open(h[1], '_blank', 'noopener'));
     inp.value = ''; S.tkDraft = ''; toast('🔎 ' + h[2] + '을(를) 열었어요');
   }, true);
   var addChip = function () {
     var r = document.getElementById('ttRow'); if (!r || r.querySelector('[data-ask]')) return;
     var a = document.createElement('button'); a.dataset.ask = '1'; a.textContent = '🔎 애스크나우';
-    a.onclick = function (e) { e.preventDefault(); e.stopPropagation(); window.open('https://asknow.kr/', '_blank', 'noopener'); };
+    a.onclick = function (e) { e.preventDefault(); e.stopPropagation(); (window.openAsk ? window.openAsk() : window.open('https://asknow.kr/', '_blank')); };
     var first = r.querySelector('[data-tt="nt"]'); if (first) first.after(a); else r.appendChild(a);
   };
   new MutationObserver(function () { addChip(); }).observe(document.body, { childList: true, subtree: true });
@@ -12306,11 +12311,11 @@ window.supFilesDl = function (id) {
   document.head.appendChild(css);
   var T = {
     reg: ['👤 고객등록', '이름·주민번호·연락처·주소·직업·등록할 곳을 한 칸에 적어 주세요. 카톡 캡처를 ＋로 올려도 돼요.', '고객등록\n이름: \n주민번호: \n연락처: \n주소: \n직업: \n등록할 곳: '],
-    ba: ['📊 보장분석', '정보동의·보장분석은 한 번에 같이 요청돼요! 필요한 것에 ○ 표시하고, 기계약자는 이름만 적어 주세요.', '정보동의 ( )\n보장분석 ( )\n고객정보 (기계약자는 이름만) : \n고객정보 (신규는 이름·주민번호·연락처·주소) : '],
-    ag: ['✍ 정보동의', '정보동의·보장분석은 한 번에 같이 요청돼요! 필요한 것에 ○ 표시하고, 기계약자는 이름만 적어 주세요.', '정보동의 ( )\n보장분석 ( )\n고객정보 (기계약자는 이름만) : \n고객정보 (신규는 이름·주민번호·연락처·주소) : '],
+    ba: ['📊 보장분석·정보동의', '', ''],
     cl: ['💰 보험금 청구', '여기에 파일을 담아 주세요', null],
     ask: ['🔎 애스크나우', '애스크나우를 바로 열어요.', null],
-    pf: ['📈 내 성과', '', '이번 달 내 성과 어때?']
+    pf: ['📈 내 성과', '', '이번 달 내 성과 어때?'],
+    how: ['🏆 레벨업', '', null]
   };
   var row = function () { return '<div id="ttHelp">' + Object.keys(T).map(function (k) { return '<button data-tth="' + k + '">' + T[k][0] + '</button>'; }).join('') + '</div>'; };
   var paint = function () {
@@ -12324,12 +12329,15 @@ window.supFilesDl = function (id) {
     var b = e.target.closest && e.target.closest('[data-tth]'); if (!b) return;
     e.preventDefault(); e.stopPropagation();
     var k = b.dataset.tth, t = T[k];
-    if (k === 'ask') { window.open('https://asknow.kr/', '_blank', 'noopener'); return; }
+    if (k === 'ba' || k === 'ag' || k === 'cl' || k === 'reg') S.ttCtx = { k: k, t: Date.now() };
+    if ((k === 'ba' || k === 'ag') && window.baForm) { window.baForm(k); return; }
+    if (k === 'how') { if (window.ttLvShow) window.ttLvShow(); return; }
+    if (k === 'ask') { (window.openAsk ? window.openAsk() : window.open('https://asknow.kr/', '_blank')); return; }
     if (k === 'cl') {
-      var msg = '여기에 파일을 담아 주세요 📎\n보장분석표가 있다면 제가 다 알아서 어디어디 청구하는지 알려 드릴게요.\n\n🔁 기청구 고객은 서류만 주시면 돼요 (주민번호 필요 없어요)\n🆕 신규 청구 고객만 계좌번호·청구할 보험사를 적어 주세요\n\n나머지 정보는 찾아서 잘 전달하겠습니다! 😊';
+      var msg = '보험금 청구 도와드릴게요 💰\n이 고객님, 전에 청구한 적 있나요?';
       var bx = document.getElementById('ttAns');
       if (bx) { var o0 = bx.querySelector('.tip'); if (o0) o0.remove(); var dv = document.createElement('div'); dv.className = 'a tip'; dv.textContent = msg; var hp0 = bx.querySelector('#ttHelp'); if (hp0) hp0.after(dv); else bx.appendChild(dv); }
-      setTimeout(function () { try { S.srR = null; supReqSheet(null, '보험금 청구'); } catch (x) { toast('서류 사진을 ＋로 올려 주세요'); } }, 700);
+      setTimeout(function () { var tp = document.querySelector('#ttAns .tip'); if (tp && !tp.querySelector('[data-clm]')) { var w = document.createElement('div'); w.className = 'clmQ'; w.innerHTML = '<button data-clm="old">🔁 청구한 적 있어요</button><button data-clm="new">🆕 이번이 처음이에요</button>'; tp.appendChild(w); try { tp.scrollIntoView({ block: 'end' }); } catch (x) { } } }, 50);
       return;
     }
     var inp = document.getElementById('tkIn'); if (!inp) return;
@@ -12413,6 +12421,323 @@ window.supFilesDl = function (id) {
   };
   var r0 = render; render = function () { var o = r0.apply(this, arguments); try { after(); } catch (e) { } return o; };
   var t0 = talkDraw; talkDraw = function () { var o = t0.apply(this, arguments); try { after(); } catch (e) { } return o; };
+})();
+
+/* v258 · 📊 보장분석 / ✍ 정보동의 버튼 → 한 장짜리 요청 카드
+   정보동의: ○ 세일즈플러스 + 보험사 검색 · 보장분석: ○ 롯데 ○ 메리츠 ○ KB + 검색 · 검색 줄에서 엔터 = 넣고 다음 보험사
+   고객: 기계약자는 이름만 · 신규는 고객 정보 붙여넣기 → 톡톡 요청으로 보냄 */
+(function () {
+  var css = document.createElement('style');
+  css.textContent = '#baF .sec2{border:1.5px solid #D5E3DE;border-radius:14px;padding:10px 12px;margin-top:10px}#baF .sec2.on{border-color:#0F6B55;background:#F3FAF7}' +
+    '#baF .hd{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px}#baF .fav{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}' +
+    '#baF .fav button{border:1.5px solid #B9CCC5;background:#fff;border-radius:99px;padding:5px 11px;font-size:13px;font-weight:700;color:#33413D;margin:0;min-height:0}' +
+    '#baF .fav button.on{border-color:#0F6B55;background:#0F6B55;color:#fff}#baF .fav button i{font-style:normal;margin-right:4px}' +
+    '#baF .box{display:flex;flex-wrap:wrap;gap:6px;min-height:34px;margin-top:8px;padding:6px;border:1.5px dashed #B9CCC5;border-radius:10px;background:#fff}' +
+    '#baF .box span{background:#E6F2EE;color:#0F6B55;border-radius:99px;padding:4px 10px;font-size:13px;font-weight:800;cursor:pointer}#baF .box em{color:#9AA8A4;font-size:12.5px;font-style:normal;padding:4px}' +
+    '#baF .sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#baF .sug button{border:1px solid #D5E3DE;background:#F7FAF9;border-radius:8px;padding:4px 9px;font-size:13px;margin:0;min-height:0}#baF .sug button:first-child{border-color:#0F6B55;font-weight:800}' +
+    '#baF .tg{display:flex;gap:6px;margin-top:8px}#baF .tg button{flex:1;margin:0;min-height:36px}';
+  document.head.appendChild(css);
+  var EXTRA = ['메리츠화재', '롯데손보', 'KB손보', '삼성화재', '현대해상', 'DB손보', '한화손보', '흥국화재', '예별손보(MG손보)', 'AIG손보', '라이나손보', '농협손보', '하나손보', '캐롯손보', '삼성생명', '한화생명', '교보생명', '신한라이프', 'NH농협생명', '동양생명', 'ABL생명', '라이나생명', '메트라이프', '처브라이프', 'KB라이프', 'DB생명', '흥국생명', '미래에셋생명', '하나생명', 'iM라이프', '푸본현대생명', 'KDB생명', '카디프생명', 'AIA생명', '푸르덴셜생명', '교보라이프플래닛'];
+  var allCos = function () { var a = []; try { a = supCoNames(); } catch (e) { } EXTRA.forEach(function (c) { if (a.indexOf(c) < 0) a.push(c); }); return a; };
+  var pick = function (re, dflt) { var m = allCos().filter(function (c) { return re.test(c); })[0]; return m || dflt; };
+  var find = function (v, L) { v = v.toLowerCase(); var a = allCos().filter(function (c) { return c.toLowerCase().indexOf(v) >= 0 && (!L || L.indexOf(c) < 0); }); return a.filter(function (c) { return c.toLowerCase().indexOf(v) === 0; }).concat(a.filter(function (c) { return c.toLowerCase().indexOf(v) !== 0; })); };
+  var F = null;
+  var open = function (focus) {
+    F = { ag: [], ba: [], kind: 'old', name: '', paste: '', q: { ag: '', ba: '' }, focus: focus };
+    draw();
+  };
+  var favs = function (k) { return k === 'ag' ? ['세일즈플러스'] : [pick(/롯데/, '롯데손보'), pick(/메리츠/, '메리츠화재'), pick(/^KB손/, 'KB손보')]; };
+  var sec = function (k, title) {
+    var L = F[k], q = F.q[k], sug = q ? find(q, L).slice(0, 6) : [];
+    return '<div class="sec2' + (L.length ? ' on' : '') + '"><div class="hd">' + (L.length ? '🟢' : '⚪') + ' ' + title + '</div>' +
+      '<div class="fav">' + favs(k).map(function (c) { var on = L.indexOf(c) >= 0; return '<button data-baf="' + k + '|' + esc(c) + '"' + (on ? ' class="on"' : '') + '><i>' + (on ? '●' : '○') + '</i>' + esc(c.replace(/손보$|화재$/, function (x) { return x; })) + '</button>'; }).join('') + '</div>' +
+      '<input class="fld" data-baq="' + k + '" placeholder="🔍 보험사 검색 (예: 메리) · 엔터 치면 넣고 다음 보험사" value="' + esc(q) + '" style="margin-top:8px" autocomplete="off">' +
+      (sug.length ? '<div class="sug">' + sug.map(function (c) { return '<button data-bas="' + k + '|' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div>' : '') +
+      '<div class="box">' + (L.length ? L.map(function (c) { return '<span data-bax="' + k + '|' + esc(c) + '">' + esc(c) + ' ✕</span>'; }).join('') : '<em>고른 보험사가 여기에 담겨요</em>') + '</div></div>';
+  };
+  var draw = function () {
+    var h = '<div id="baF"><h3 style="margin:0">📊 보장분석 · ✍ 정보동의</h3><div class="mute" style="font-size:12.5px;margin-top:2px">둘 다 한 번에 요청돼요 · 필요한 것만 골라 주세요</div>' +
+      sec('ag', '정보동의') + sec('ba', '보장분석') +
+      '<div class="sec2 on"><div class="hd">👤 고객</div><div class="tg"><button class="btn' + (F.kind === 'old' ? ' pri' : '') + '" data-bak="old">기계약자</button><button class="btn' + (F.kind === 'new' ? ' pri' : '') + '" data-bak="new">신규</button></div>' +
+      (F.kind === 'old' ? '<input class="fld" id="baName" placeholder="고객 이름만 적어 주세요" value="' + esc(F.name) + '" style="margin-top:8px">'
+        : '<textarea id="baPaste" style="margin-top:8px;min-height:110px" placeholder="고객 정보를 여기에 붙여 주시면 알아서 읽을게요 😊">' + esc(F.paste) + '</textarea>') + '</div>' +
+      '<button class="btn pri" style="width:100%;margin-top:12px" id="baGo">요청 보내기</button><button class="btn" style="width:100%;margin-top:8px;border-style:dashed;color:var(--mute)" id="baX">닫기</button></div>';
+    var sh = document.querySelector('#layer .sheet'), sc = sh ? sh.scrollTop : 0;
+    openSheet(h);
+    sh = document.querySelector('#layer .sheet'); if (sh) sh.scrollTop = sc;
+    bind();
+  };
+  var keep = function () { var n = document.getElementById('baName'); if (n) F.name = n.value; var p = document.getElementById('baPaste'); if (p) F.paste = p.value; };
+  var add = function (k, c) { if (c && F[k].indexOf(c) < 0) F[k].push(c); F.q[k] = ''; F.focus = k; };
+  var bind = function () {
+    var q = function (s) { return document.querySelectorAll('#baF ' + s); };
+    q('[data-baf]').forEach(function (b) { b.onclick = function () { keep(); var a = b.dataset.baf.split('|'), L = F[a[0]], i = L.indexOf(a[1]); if (i >= 0) L.splice(i, 1); else L.push(a[1]); draw(); }; });
+    q('[data-bas]').forEach(function (b) { b.onclick = function () { keep(); var a = b.dataset.bas.split('|'); add(a[0], a[1]); draw(); }; });
+    q('[data-bax]').forEach(function (b) { b.onclick = function () { keep(); var a = b.dataset.bax.split('|'), L = F[a[0]]; L.splice(L.indexOf(a[1]), 1); draw(); }; });
+    q('[data-bak]').forEach(function (b) { b.onclick = function () { keep(); F.kind = b.dataset.bak; draw(); }; });
+    q('[data-baq]').forEach(function (inp) {
+      var k = inp.dataset.baq, t = null;
+      inp.oninput = function () { F.q[k] = inp.value; clearTimeout(t); t = setTimeout(function () { keep(); F.focus = k; draw(); }, 250); };
+      var enter = function (e) {
+        e.preventDefault(); clearTimeout(t); keep(); var v = inp.value.trim(); F.q[k] = v;
+        if (!v) return;
+        var m = find(v, F[k])[0];
+        add(k, m || v); draw();
+      };
+      inp.onkeydown = function (e) { if ((e.key === 'Enter' || e.keyCode === 13) && !e.isComposing) enter(e); };
+      if (F.focus === k) { inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (x) { } }
+    });
+    document.getElementById('baX').onclick = function () { F = null; closeSheet(); };
+    document.getElementById('baGo').onclick = function () {
+      keep();
+      if (!F.ag.length && !F.ba.length) { toast('정보동의나 보장분석 보험사를 골라 주세요'); return; }
+      var who = F.kind === 'old' ? F.name.trim() : F.paste.trim();
+      if (!who) { toast(F.kind === 'old' ? '고객 이름을 적어 주세요' : '고객 정보를 붙여 주세요'); return; }
+      var lines = [];
+      if (F.ag.length) lines.push('정보동의 요청: ' + F.ag.join(', '));
+      if (F.ba.length) lines.push('보장분석 요청: ' + F.ba.join(', '));
+      lines.push(F.kind === 'old' ? '고객(기계약자): ' + who : '신규 고객 정보:\n' + who);
+      var txt = lines.join('\n'); F = null; closeSheet();
+      var inp = document.getElementById('tkIn'), sd = document.getElementById('tkSend');
+      if (inp && sd) { inp.value = txt; sd.click(); } else { try { copy(txt); } catch (x) { } toast('톡톡에서 붙여넣고 보내 주세요'); }
+    };
+  };
+  window.baForm = open;
+})();
+
+/* v258b · ＋ 버튼은 지금 하던 일과 이어지게: 방금 보장분석·정보동의 → 그 카드, 보험금 청구 → 청구 화면 · 카드 아래 「다른 도구 보기」 */
+(function () {
+  var openTools = function () { S.ttCtx = null; closeSheet(); var p = document.getElementById('tkPlus'); if (p && !S.tkDr) p.click(); };
+  window.addEventListener('click', function (e) {
+    var p = e.target.closest && e.target.closest('#tkPlus'); if (!p || S.tkDr) return;
+    var c = S.ttCtx; if (!c || Date.now() - c.t > 15 * 60000) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if ((c.k === 'ba' || c.k === 'ag') && window.baForm) window.baForm(c.k);
+    else if (c.k === 'cl') { try { window.__clMode = c.m || ''; S.srR = null; supReqSheet(null, '보험금 청구'); } catch (x) { } }
+    else if (c.k === 'reg') { S.ttCtx = null; p.click(); return; }
+    setTimeout(function () {
+      var sh = document.querySelector('#layer .sheet'); if (!sh || sh.querySelector('#ttMore')) return;
+      var b = document.createElement('button'); b.id = 'ttMore'; b.className = 'btn'; b.style.cssText = 'width:100%;margin-top:8px;color:var(--mute)'; b.textContent = '🧰 다른 도구 보기';
+      b.onclick = openTools; sh.appendChild(b);
+    }, 80);
+  }, true);
+})();
+
+/* v258c · 보험금 청구: 먼저 「청구한 적 있어요 / 이번이 처음이에요」 → 거기에 맞춘 청구 화면
+   기청구 = 고객 + 서류만 · 신규 = 청구할 보험사 + 보험금 받을 계좌 */
+(function () {
+  var css = document.createElement('style');
+  css.textContent = '.clmQ{display:flex;flex-direction:column;gap:6px;margin-top:10px}.clmQ button{border:1.5px solid #0F6B55!important;background:#fff!important;color:#0F6B55!important;border-radius:12px!important;padding:9px 12px!important;font-size:14px!important;font-weight:800!important;margin:0!important;text-align:left}';
+  document.head.appendChild(css);
+  var CL = '[기청구 대상] ';
+  window.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-clm]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    window.__clMode = b.dataset.clm; S.ttCtx = { k: 'cl', t: Date.now(), m: b.dataset.clm };
+    try { S.srR = null; supReqSheet(null, '보험금 청구'); } catch (x) { toast('서류 사진을 ＋로 올려 주세요'); }
+  }, true);
+  var sr2 = supReqSheet;
+  supReqSheet = function () {
+    if (window.__clMode && S.srR && S.srR.type === '보험금 청구' && !S.srR.clMode) { S.srR.clMode = window.__clMode; window.__clMode = ''; }
+    var x = sr2.apply(this, arguments), R = S.srR;
+    if (window.__clMode && R && R.type === '보험금 청구' && !R.clMode) { R.clMode = window.__clMode; window.__clMode = ''; x = sr2.apply(this, []); R = S.srR; }
+    if (!R || R.type !== '보험금 청구' || !R.clMode || !document.getElementById('srSend')) return x;
+    var old = R.clMode === 'old', sh = document.querySelector('#layer .sheet'), tx = document.getElementById('srText');
+    if (old && String(R.text || '').indexOf(CL.trim()) < 0) { R.text = CL + (R.text || ''); if (tx) tx.value = R.text; }
+    if (!old && String(R.text || '').indexOf(CL.trim()) >= 0) { R.text = String(R.text).replace(CL, '').replace(CL.trim(), ''); if (tx) tx.value = R.text; }
+    var pre = document.querySelector('#layer [data-clpre]'); if (pre) pre.remove();
+    if (old) { var ca = document.getElementById('clCoAdd'); var bx = ca && ca.closest('div') && ca.closest('div').parentNode; if (bx && bx !== sh) bx.style.display = 'none'; }
+    var head = document.createElement('div');
+    head.innerHTML = '<div class="card" style="margin:0 0 10px;padding:10px 12px;border:2px solid ' + (old ? '#E0A800;background:#FFF8E1' : '#0F6B55;background:#F3FAF7') + '"><b>' + (old ? '🔁 청구한 적 있는 고객 · 서류만 올려 주세요' : '🆕 처음 청구 · 청구할 보험사와 계좌만 넣어 주세요') + '</b><div class="mute" style="font-size:12px;margin-top:2px">주민번호는 안 적어도 돼요 · <a href="#" id="clmSw">' + (old ? '처음 청구예요' : '청구한 적 있어요') + '</a></div></div>';
+    var first = sh && sh.querySelector('.grab'); if (first) first.after(head);
+    document.getElementById('clmSw').onclick = function (ev) { ev.preventDefault(); var t = document.getElementById('srText'); if (t) R.text = t.value; R.clMode = old ? 'new' : 'old'; supReqSheet(); };
+    if (!old && tx) {
+      var ac = document.createElement('div');
+      ac.innerHTML = '<div class="lbl" style="margin-top:8px">🏦 보험금 받을 계좌 <span class="mute" style="font-size:12px">은행 · 계좌번호 · 예금주</span></div><input class="fld" id="clmAc" autocomplete="off" placeholder="예: 국민 123456-01-234567 홍길동" value="' + esc(R.acct || '') + '">';
+      tx.parentNode.insertBefore(ac, tx);
+      document.getElementById('clmAc').oninput = function () { R.acct = this.value; };
+    }
+    return x;
+  };
+  /* 보내기 전: 신규는 계좌 붙이기 */
+  window.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('#srSend'); var R = S.srR;
+    if (!b || !R || R.type !== '보험금 청구' || R.clMode !== 'new') return;
+    var a = String(R.acct || '').trim(), t = document.getElementById('srText');
+    if (!a) { e.preventDefault(); e.stopImmediatePropagation(); toast('보험금 받을 계좌를 넣어 주세요'); return; }
+    if (!R.where || !R.where.length) { e.preventDefault(); e.stopImmediatePropagation(); toast('청구할 보험사를 골라 주세요'); return; }
+    if (t && t.value.indexOf('🏦 계좌:') < 0) t.value = '[신규 청구]\n🏦 계좌: ' + a + (t.value.trim() ? '\n' + t.value : '');
+  }, true);
+})();
+
+/* v258e · 새 공지가 오면 톡톡이가 먼저 알려 줌 「📢 새로운 공지가 왔어요!」 + 공지 보기 버튼 (한 공지에 한 번만) */
+(function () {
+  var MK = '📢 새로운 공지가 왔어요!';
+  var seen = function () { try { return JSON.parse(localStorage.getItem('ntAnn') || '[]'); } catch (e) { return []; } };
+  var check = function () {
+    if (!S.data || S.tab !== 'talk') return;
+    var nt = S.data.nt; if (!nt || nt.boss || !nt.unread || !nt.unread.length) return;
+    var sn = seen(), fresh = nt.unread.filter(function (n) { return n.id !== (typeof VER_ID !== 'undefined' ? VER_ID : '') && sn.indexOf(n.id) < 0; });
+    if (!fresh.length) return;
+    fresh.forEach(function (n) { sn.push(n.id); }); try { localStorage.setItem('ntAnn', JSON.stringify(sn.slice(-200))); } catch (e) { }
+    S.ttHist = S.ttHist || [];
+    S.ttHist.push({ role: 'ai', text: MK + '\n' + fresh.slice(0, 3).map(function (n) { return '「' + n.title + '」'; }).join('\n') + (fresh.length > 3 ? '\n외 ' + (fresh.length - 3) + '개' : '') + '\n아래 버튼을 누르면 바로 볼 수 있어요 😊' });
+    S.ttChat = 1;
+    setTimeout(function () { try { render(); } catch (e) { } }, 0);
+  };
+  var btn = function () {
+    var box = document.getElementById('ttAns'); if (!box) return;
+    box.querySelectorAll('.a').forEach(function (a) {
+      if (a.textContent.indexOf(MK) !== 0 || a.querySelector('[data-ntgo]')) return;
+      var b = document.createElement('button'); b.setAttribute('data-ntgo', '1'); b.textContent = '📢 공지 보기';
+      b.style.cssText = 'display:block;margin-top:8px;border:1.5px solid #0F6B55;background:#fff;color:#0F6B55;border-radius:99px;padding:6px 14px;font-weight:800;font-size:13px';
+      b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); try { ntSheet(); } catch (x) { } };
+      a.appendChild(b);
+    });
+  };
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { check(); btn(); } catch (e) { } return x; };
+  var td = talkDraw; talkDraw = function () { var x = td.apply(this, arguments); try { btn(); } catch (e) { } return x; };
+})();
+
+/* v258f · 애스크나우 열기: 설치한 앱에서도 바깥 브라우저로 확실히 열리게 (링크 클릭 방식) */
+window.openAsk = function () {
+  var a = document.createElement('a'); a.href = 'https://asknow.kr/'; a.target = '_blank'; a.rel = 'noopener';
+  document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 500);
+};
+
+/* v258g · 톡톡이 인사할 때 오늘 방문 일정이 있으면: 「오늘 OOO님 만나러 가는 날이에요 · 내비 연결해 드릴까요?」 + 네이버지도 · T맵 */
+(function () {
+  var MK = '🚗 오늘 ';
+  var todays = function () {
+    if (!S.data || !S.data.home || !S.data.home.calls) return [];
+    var t = S.data.today, now = new Date(), hm = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
+    return S.data.home.calls.filter(function (c) { return c.visit && c.visit.date === t && (!c.visit.time || c.visit.time >= hm || true); })
+      .sort(function (a, b) { return String(a.visit.time || '').localeCompare(String(b.visit.time || '')); });
+  };
+  var check = function () {
+    if (S.tab !== 'talk' || !S.ttChat || !S.ttHist || !S.ttHist.length) return;
+    var last = S.ttHist[S.ttHist.length - 1]; if (last.role !== 'ai' || last.vis || !/저는 톡톡이에요/.test(last.text)) return;
+    last.vis = 1;
+    var l = todays(); if (!l.length) return;
+    var names = l.slice(0, 3).map(function (c) { return (c.visit.time ? c.visit.time + ' ' : '') + c.name + '님'; }).join(', ');
+    S.ttHist.push({ role: 'ai', text: MK + names + ' 만나러 가는 날이에요 😊\n내비 연결해 드릴까요?\n\n상담 가셔서 「📍 내 주변」을 누르면 근처 고객도 제가 알아서 찾아 드려요!', navs: l.slice(0, 3).map(function (c) { return { n: c.name, a: visitDest(c), t: c.visit.time || '' }; }) });
+    setTimeout(function () { try { render(); } catch (e) { } }, 0);
+  };
+  var btn = function () {
+    var box = document.getElementById('ttAns'); if (!box || !S.ttHist) return;
+    var navMsg = S.ttHist.filter(function (m) { return m.navs; }).pop(); if (!navMsg) return;
+    box.querySelectorAll('.a').forEach(function (a) {
+      if (a.textContent.indexOf(MK) !== 0 || a.querySelector('[data-ttnav]')) return;
+      var w = document.createElement('div'); w.setAttribute('data-ttnav', '1'); w.style.marginTop = '8px';
+      w.innerHTML = navMsg.navs.filter(function (v) { return v.a; }).map(function (v) {
+        var lb = v.n + ' 고객';
+        return '<div style="font-size:12.5px;font-weight:800;margin-top:6px">' + esc((v.t ? v.t + ' · ' : '') + v.n + '님') + '</div><div style="display:flex;gap:6px;margin-top:4px">' +
+          '<a data-nav="naver" data-addr="' + esc(v.a) + '" data-label="' + esc(lb) + '" href="' + naverLink(v.a, lb) + '" target="' + EXT + '" rel="noopener" style="flex:1;text-align:center;border:1.5px solid #03C75A;color:#03A94D;border-radius:99px;padding:6px 8px;font-weight:800;font-size:13px;text-decoration:none">🗺 네이버지도</a>' +
+          '<a data-nav="tmap" data-addr="' + esc(v.a) + '" data-label="' + esc(lb) + '" href="' + tmapLink(v.a, lb) + '" target="' + EXT + '" rel="noopener" style="flex:1;text-align:center;border:1.5px solid #E5383B;color:#E5383B;border-radius:99px;padding:6px 8px;font-weight:800;font-size:13px;text-decoration:none">🚗 T맵</a></div>';
+      }).join('') + '<button data-ttnear="1" style="display:block;width:100%;margin-top:8px;border:1.5px solid #0F6B55;background:#fff;color:#0F6B55;border-radius:99px;padding:7px;font-weight:800;font-size:13px">📍 내 주변 고객 보기</button>';
+      a.appendChild(w);
+    });
+  };
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { check(); btn(); } catch (e) { } return x; };
+  var td = talkDraw; talkDraw = function () { var x = td.apply(this, arguments); try { btn(); } catch (e) { } return x; };
+})();
+
+/* v258h · 「내 주변」: 톡톡이 버튼 또는 톡톡에 「내 주변」이라고 치면 바로 내 주변 고객 목록 */
+(function () {
+  window.tkPre = function (e) {
+    var nb = e.target.closest && e.target.closest('[data-ttnear]');
+    if (nb) { e.preventDefault(); e.stopImmediatePropagation(); try { nearSheet(); } catch (x) { } return; }
+    var b = e.target.closest && e.target.closest('#tkSend'); if (!b) return;
+    var inp = document.getElementById('tkIn'); if (!inp) return;
+    var v = String(inp.value || '').trim().replace(/[!?.~ ]+$/, '');
+    if (!/^(📍\s*)?(내\s*주변|주변\s*고객|근처\s*고객|내\s*근처)(\s*(고객|보여\s*줘|찾아\s*줘|알려\s*줘))*$/.test(v)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    inp.value = ''; S.tkDraft = ''; try { nearSheet(); } catch (x) { }
+  };
+})();
+
+/* v258i · 🏆 톡톡이 레벨업 가이드: 톡톡이로 할 수 있는 일을 하나씩 해 보면 레벨이 올라가요 (휴대폰에 기록) */
+(function () {
+  var M = [
+    ['reg', '👤 고객등록 요청', '카톡 캡처나 고객 정보를 그냥 붙여넣기', 'reg'],
+    ['ba', '📊 보장분석·정보동의 요청', '버튼 눌러 보험사 고르고 보내기', 'ba'],
+    ['pf', '📈 내 성과 물어보기', '「이번 달 내 성과 어때?」', 'pf'],
+    ['pr', '📑 최근 시책 보기', '「시책」 버튼 누르기', null],
+    ['near', '📍 내 주변 고객 보기', '「내 주변」이라고 보내 보세요', null],
+    ['ask', '🔎 애스크나우 열기', '「애스크나우」라고 보내 보세요', 'ask'],
+    ['cl', '💰 보험금 청구 요청', '서류 사진 올리고 실장님께', 'cl'],
+    ['nt', '📢 공지 확인하기', '「밀린 공지」 누르기', null]
+  ];
+  var TITLE = ['🌱 새싹', '🌿 입문', '🍀 초보', '🌳 실력자', '⭐ 능숙', '🌟 고수', '💎 달인', '🏅 베테랑', '👑 톡톡 마스터'];
+  var key = function () { return 'ttLv|' + (S.data && S.data.me ? S.data.me.name : ''); };
+  var get = function () { try { return JSON.parse(localStorage.getItem(key()) || '{}'); } catch (e) { return {}; } };
+  var MK = '🏆 톡톡이 레벨업 가이드';
+  var done = function (id) {
+    if (!S.data) return; var d = get(); if (d[id]) return;
+    d[id] = 1; try { localStorage.setItem(key(), JSON.stringify(d)); } catch (e) { }
+    var n = M.filter(function (m) { return d[m[0]]; }).length, nm = (M.filter(function (m) { return m[0] === id; })[0] || [])[1] || '';
+    setTimeout(function () {
+      toast('🎉 레벨업! Lv.' + n + ' ' + TITLE[n] + ' · ' + nm + ' 완료');
+      if (S.tab === 'talk' && S.ttChat) { S.ttHist = S.ttHist || []; S.ttHist.push({ role: 'ai', text: '🎉 레벨업! 이제 Lv.' + n + ' ' + TITLE[n] + '이에요!\n「' + nm + '」 완료 👏' + (n < M.length ? '\n남은 미션은 🏆 레벨업 버튼에서 볼 수 있어요.' : '\n모든 미션 완료! 이제 톡톡이 마스터예요 👑') }); try { render(); } catch (e) { } }
+    }, 600);
+  };
+  window.ttLvDone = done;
+  window.ttLvShow = function () {
+    var d = get(), n = M.filter(function (m) { return d[m[0]]; }).length;
+    S.ttHist = S.ttHist || []; S.ttChat = 1;
+    S.ttHist.push({ role: 'ai', text: MK + '\n지금 Lv.' + n + ' ' + TITLE[n] + ' (' + n + '/' + M.length + ')\n\n' + M.map(function (m) { return (d[m[0]] ? '✅ ' : '⬜ ') + m[1] + (d[m[0]] ? '' : '\n     ' + m[2]); }).join('\n') + '\n\n하나씩 해 보면 레벨이 올라가요! 아래 버튼으로 바로 해 보세요 😊' });
+    try { render(); } catch (e) { }
+  };
+  var btn = function () {
+    var box = document.getElementById('ttAns'); if (!box) return;
+    var list = box.querySelectorAll('.a'), d = get();
+    /* 레벨 현황 줄: 톡톡이 화면 맨 위에 늘 보이게 · 못 한 미션 바로 하기 */
+    var n = M.filter(function (m) { return d[m[0]]; }).length, left = M.filter(function (m) { return !d[m[0]]; });
+    var bar = box.querySelector('#ttLvBar'), hh = box.querySelector('.h');
+    var html = '<div style="display:flex;align-items:center;gap:8px"><b style="font-size:13.5px">🏆 Lv.' + n + ' ' + TITLE[n] + '</b><span style="flex:1;height:7px;border-radius:9px;background:#E3ECE9;overflow:hidden"><i style="display:block;height:100%;width:' + Math.round(n / M.length * 100) + '%;background:#0F6B55"></i></span><small class="mute">' + n + '/' + M.length + '</small></div>' +
+      (left.length ? '<div style="font-size:12px;color:#5A6B66;margin-top:5px">아직 안 해 본 것 · 눌러서 바로 해 보세요</div><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px">' + left.map(function (m) {
+        var at = m[3] ? 'data-tth="' + m[3] + '"' : m[0] === 'near' ? 'data-ttnear="1"' : m[0] === 'nt' ? 'data-lvnt="1"' : 'data-lvpr="1"';
+        return '<button ' + at + ' style="border:1px solid #B9CCC5;background:#fff;color:#33413D;border-radius:99px;padding:3px 9px;font-size:12px;font-weight:700;margin:0">' + m[1] + '</button>'; }).join('') + '</div>' : '<div style="font-size:12px;color:#0F6B55;margin-top:4px;font-weight:800">모든 미션 완료! 👑</div>');
+    if (!bar) { bar = document.createElement('div'); bar.id = 'ttLvBar'; bar.style.cssText = 'background:#fff;border:1.5px solid #D5E3DE;border-radius:14px;padding:8px 11px;margin:6px 0 8px'; if (hh) hh.after(bar); else box.prepend(bar); }
+    if (bar.getAttribute('data-k') !== html.length + '|' + n) { bar.innerHTML = html; bar.setAttribute('data-k', html.length + '|' + n);
+      bar.querySelectorAll('[data-lvnt]').forEach(function (b) { b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); try { ntSheet(); } catch (x) { } }; });
+      bar.querySelectorAll('[data-lvpr]').forEach(function (b) { b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); try { window.ttGo('promo'); } catch (x) { } }; });
+    }
+    list.forEach(function (a) {
+      if (a.textContent.indexOf(MK) !== 0 || a.querySelector('[data-lvgo]')) return;
+      var w = document.createElement('div'); w.setAttribute('data-lvgo', '1'); w.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:8px';
+      w.innerHTML = M.filter(function (m) { return !d[m[0]]; }).map(function (m) {
+        var at = m[3] ? 'data-tth="' + m[3] + '"' : m[0] === 'near' ? 'data-ttnear="1"' : m[0] === 'nt' ? 'data-ntgo="1"' : 'data-lvpr="1"';
+        return '<button ' + at + ' style="border:1.5px solid #0F6B55;background:#fff;color:#0F6B55;border-radius:99px;padding:5px 11px;font-weight:800;font-size:12.5px">' + m[1] + '</button>';
+      }).join('');
+      a.appendChild(w);
+      w.querySelectorAll('[data-ntgo]').forEach(function (b) { b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); try { ntSheet(); } catch (x) { } }; });
+      w.querySelectorAll('[data-lvpr]').forEach(function (b) { b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); try { window.ttGo('promo'); } catch (x) { } }; });
+    });
+  };
+  /* 미션 완료 감지 */
+  var c0 = call;
+  call = function (fn) {
+    var a = arguments, p = c0.apply(this, a);
+    try {
+      var txt = '';
+      for (var i = 1; i < a.length; i++) { if (typeof a[i] === 'string' && a[i].length > 1 && a[i] !== KEY) txt += ' ' + a[i]; else if (a[i] && typeof a[i] === 'object') txt += ' ' + JSON.stringify(a[i]).slice(0, 2000); }
+      if (fn === 'apiTtChat' && /성과|실적/.test(txt)) done('pf');
+      if (fn === 'apiPromos') done('pr');
+      if (/^apiTalk(Auto|Send)$/.test(fn) || fn === 'apiSupReq') {
+        if (/보험금\s*청구/.test(txt)) done('cl');
+        if (/보장\s*분석|정보\s*동의/.test(txt)) done('ba');
+        if (/고객\s*등록|"newCust"|주민|010-?\d{4}/.test(txt) && !/보험금\s*청구|보장\s*분석|정보\s*동의/.test(txt)) done('reg');
+      }
+      if (fn === 'apiMyPerf' || fn === 'apiPerf') done('pf');
+    } catch (e) { }
+    return p;
+  };
+  var ns = nearSheet; nearSheet = function () { done('near'); return ns.apply(this, arguments); };
+  var nt0 = ntSheet; ntSheet = function () { done('nt'); return nt0.apply(this, arguments); };
+  var oa = window.openAsk; if (oa) window.openAsk = function () { done('ask'); return oa.apply(this, arguments); };
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { if (S.tab === 'perf') done('pf'); btn(); } catch (e) { } return x; };
+  var td = talkDraw; talkDraw = function () { var x = td.apply(this, arguments); try { btn(); } catch (e) { } return x; };
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
