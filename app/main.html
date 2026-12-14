@@ -3779,8 +3779,8 @@ function talkListHtml(tk) {
   return tk.list.map(function (m) {
     var mine = m.who === me, day = m.t.slice(0, 10), dh = '';
     if (day !== prev) { prev = day; dh = '<div style="text-align:center;font-size:11.5px;margin:10px 0 6px;color:#3E5266">' + esc(day.slice(5).replace('-', '/')) + '</div>'; }
-    if (m.role === '자동') return dh + '<div style="text-align:center;margin:6px 0 10px"><span style="display:inline-block;background:rgba(0,0,0,.14);border-radius:99px;padding:5px 12px;font-size:12.5px;color:#fff">' + esc(m.text) + ' <span class="mute" style="font-size:11px">' + esc(m.who + ' · ' + m.t.slice(11, 16)) + '</span></span>' + tkCancelBtn(m) + '</div>';
-    return dh + '<div style="display:flex;flex-direction:column;align-items:' + (mine ? 'flex-end' : 'flex-start') + ';margin-bottom:8px"><div class="mute" style="font-size:11px;margin:0 4px 2px">' + esc((mine ? '' : m.who + ' · ') + m.t.slice(11, 16)) + '</div>' +
+    if (m.role === '자동') return dh + '<div style="text-align:center;margin:6px 0 10px"><span style="display:inline-block;background:rgba(0,0,0,.14);border-radius:99px;padding:5px 12px;font-size:12.5px;color:#fff">' + esc(m.text) + ' <span class="mute" style="font-size:11px">' + esc(m.who + ' · ' + m.t.slice(11, 16)) + '</span>' + (mine && m.ur != null ? (m.ur ? ' <b style="color:#FFE066;font-size:11px">안 읽음</b>' : ' <span style="font-size:11px;opacity:.8">읽음</span>') : '') + '</span>' + tkCancelBtn(m) + '</div>';
+    return dh + '<div style="display:flex;flex-direction:column;align-items:' + (mine ? 'flex-end' : 'flex-start') + ';margin-bottom:8px"><div class="mute" style="font-size:11px;margin:0 4px 2px">' + (mine && m.ur ? '<b style="color:#E0A800;font-size:12px;margin-right:4px">' + m.ur + '</b>' : '') + esc((mine ? '' : m.who + ' · ') + m.t.slice(11, 16)) + '</div>' +
       (m.to ? '<div class="mute" style="font-size:11px;margin:0 4px 2px">→ ' + esc(m.to.split(',').join(' · ')) + '</div>' : '') + '<div style="max-width:82%;padding:9px 12px;border-radius:' + (mine ? '14px 4px 14px 14px' : '4px 14px 14px 14px') + ';background:' + (mine ? '#FEE500' : '#fff') + ';border:0;box-shadow:0 1px 1px rgba(0,0,0,.08);color:#191919;font-size:15.5px;line-height:1.5;white-space:pre-wrap;word-break:break-all">' + esc(m.text) + '</div>' + talkCards(m, tk.room) + '</div>';
   }).join('');
 }
@@ -9749,14 +9749,16 @@ document.addEventListener('click', function (e) {
     var sd = document.getElementById('tk2Side');
     if (!on) { if (sd) sd.remove(); return; }
     if (!sd) { sd = document.createElement('div'); sd.id = 'tk2Side'; document.body.appendChild(sd); }
-    var g = window.tk2IsG(), rr = window.tk2Rooms(), sec = tkSecName(), mgr = tkMgrName(), cur = g ? 'G' : (S.tkSup || sec);
+    var g = window.tk2IsG(), rr = window.tk2Rooms(), sec = tkSecName(), mgr = tkMgrName(), boss = S.data.me.role === '지점장', cur = g ? 'G' : boss && S.tkStat ? 'ST' : (S.tkSup || sec);
     var L = [['G', '📢', '#FFF4DE', '지점 톡', rr[1][5]], ['*', '💬', '#EEF3FB', '나의 톡톡', rr[0][5]], [sec, '🧾', '#E7F4EE', sec + '<br>실장', 0], [mgr, '🙋', '#FFF0E6', mgr + '<br>매니저', 0]];
+    if (boss) L[3] = ['ST', '📋', '#EEF3FB', '톡톡<br>현황', S.rqb ? S.rqb.people.filter(function (p) { return p.wait; }).length : 0];
     sd.innerHTML = L.map(function (r) {
       return '<button class="' + (cur === r[0] ? 'on' : '') + '" data-tk3="' + esc(r[0]) + '"><span class="av" style="background:' + r[2] + '">' + r[1] + '</span>' + r[3] + (r[4] ? '<i>' + r[4] + '</i>' : '') + '</button>';
     }).join('');
     var hb = document.querySelector('#tk2H b'), hs = document.querySelector('#tk2H small');
-    if (hb) hb.textContent = cur === 'G' ? '📢 지점 톡 (단톡방)' : cur === '*' ? '💬 나의 톡톡 (전체)' : cur === sec ? '🧾 ' + sec + ' 실장님' : '🙋 ' + mgr + ' 매니저님';
-    if (hs) hs.textContent = cur === 'G' ? '지점 모두가 봐요 · 주민번호는 자동으로 가려져요' : cur === '*' ? '실장님·매니저님과 나눈 대화 전체 · 보내면 두 분 모두 받아요' : cur === sec ? '보험금 청구 · 고객등록 · 배서 · 보장분석 · 📎 서류는 채팅창에 끌어다 놓으면 청구 요청에 붙어요' : '대신 전화 · 연락처 찾기 · 원수사 정보 확인 · 📎 서류는 끌어다 놓기';
+    if (cur === 'ST') { if (hb) hb.textContent = '📋 톡톡 현황 · 지점원 상태'; if (hs) hs.textContent = '나 포함 지점원 요청 · 처리 대기 · 톡톡 답 대기 · 이름을 누르면 그 사람 것만'; }
+    else if (hb) hb.textContent = cur === 'G' ? '📢 지점 톡 (단톡방)' : cur === '*' ? '💬 나의 톡톡 (전체)' : cur === sec ? '🧾 ' + sec + ' 실장님' : '🙋 ' + mgr + ' 매니저님';
+    if (cur !== 'ST' && hs) hs.textContent = cur === 'G' ? '지점 모두가 봐요 · 주민번호는 자동으로 가려져요' : cur === '*' ? '실장님·매니저님과 나눈 대화 전체 · 보내면 두 분 모두 받아요' : cur === sec ? '보험금 청구 · 고객등록 · 배서 · 보장분석 · 📎 서류는 채팅창에 끌어다 놓으면 청구 요청에 붙어요' : '대신 전화 · 연락처 찾기 · 원수사 정보 확인 · 📎 서류는 끌어다 놓기';
     setTimeout(place, 30); setTimeout(place, 300);
   };
   window.addEventListener('scroll', place, { passive: true }); window.addEventListener('resize', function () { draw(); });
@@ -9835,7 +9837,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12141249da8aec';
+  var BUILD = '121412581b9e26';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -9866,6 +9868,8 @@ document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-tk3]'); if (!b) return;
     e.stopPropagation(); e.preventDefault();
     var k = b.dataset.tk3;
+    if (k === 'ST') { S.tkStat = 1; S.rqWho = ''; if (window.tk2IsG()) window.tk2Go(''); else render(); setTimeout(function () { window.scrollTo(0, 0); }, 60); call('apiReqBoard', KEY).then(function (r) { S.rqb = r; if (S.tkStat && S.tab === 'talk') { render(); setTimeout(function () { window.scrollTo(0, 0); }, 60); } }).catch(toast); return; }
+    S.tkStat = 0;
     if (k === 'G') { window.tk2Go('@지점'); return; }
     S.tkSup = k; S.tkTo = k === '*' ? null : [k];
     if (window.tk2IsG()) window.tk2Go(''); else render();
@@ -9953,7 +9957,7 @@ document.addEventListener('click', function (e) {
     if (fn === 'apiTalkRooms' && p && p.then && S.data && ['서포트 실장', '콜 매니저', '서포트 매니저', '지점장'].indexOf(S.data.me.role) >= 0) p.then(function (l) {
       (l || []).filter(function (x) { return x.room && x.room !== '@지점'; }).slice(0, 14).forEach(function (x, i) {
         if (pre[x.room] && Date.now() - pre[x.room] < 60000) return; pre[x.room] = Date.now();
-        setTimeout(function () { c0('apiTalkList', KEY, x.room).then(function (r) { if (!S.tk || S.tk.room !== r.room) put(r); }).catch(function () { }); }, 300 * i);
+        setTimeout(function () { c0('apiTalkList', KEY, x.room, 1).then(function (r) { if (!S.tk || S.tk.room !== r.room) put(r); }).catch(function () { }); }, 300 * i);
       });
     }, function () { });
     return p;
@@ -9981,8 +9985,8 @@ document.addEventListener('click', function (e) {
     openSheet('<h4>🧾 지점원 업무 요청 현황</h4><div class="loading" style="padding:30px">불러오는 중…</div>');
     call('apiReqBoard', KEY).then(function (r) { S.rqb = r; draw(who); }).catch(function (m) { toast(m); closeSheet(); });
   };
-  var draw = function (who) {
-    var r = S.rqb; if (!r) return;
+  var bh = window.reqBoardHtml = function (who) {
+    var r = S.rqb; if (!r) return '';
     var tot = r.people.reduce(function (a, p) { return { m: a.m + p.month, o: a.o + p.open + p.doing + p.fix, w: a.w + (p.wait ? 1 : 0) }; }, { m: 0, o: 0, w: 0 });
     var h = '<h4>🧾 지점원 업무 요청 현황</h4><div class="sub">이번 달 요청 ' + tot.m + '건 · 처리 대기 ' + tot.o + '건 · 톡톡 답 대기 ' + tot.w + '명' + (Object.keys(r.staff).length ? ' · 담당별 대기: ' + Object.keys(r.staff).map(function (k) { return esc(k) + ' ' + r.staff[k]; }).join(' · ') : '') + '</div>';
     h += '<table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-top:10px"><tr style="background:#F3F6F5;text-align:left">' + ['이름', '오늘·이번 달', '처리 대기', '완료·평균', '톡톡'].map(function (x) { return '<th style="padding:6px 6px;white-space:nowrap">' + x + '</th>'; }).join('') + '</tr>' +
@@ -10000,6 +10004,10 @@ document.addEventListener('click', function (e) {
       var late = x.st !== '완료' && x.age >= 24;
       return '<div style="display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px solid #EEF1F0;font-size:13px">' + chip(x.st) + '<span class="chip">' + esc(srLabel(x.type)) + '</span><b>' + esc(x.cust) + '</b><span class="mute">' + esc(x.by) + ' → ' + esc(x.to || '서포트') + '</span><span style="margin-left:auto;' + (late ? 'color:#B4361E;font-weight:900' : 'color:var(--mute)') + '">' + (x.st === '완료' ? '✓ ' + esc(x.doneBy) + ' ' + esc(String(x.doneAt).slice(11, 16)) : (x.age < 1 ? '방금' : x.age < 24 ? Math.round(x.age) + '시간째' : Math.floor(x.age / 24) + '일째')) + '</span></div>';
     }).join('') : '<div class="note">처리 안 된 요청이 없어요 🎉</div>';
+    return h;
+  };
+  var draw = function (who) {
+    var h = bh(who); if (!h) return;
     h += '<div class="note" style="margin-top:10px;font-size:12px">💬 톡톡 답 대기 = 지점원이 마지막으로 보낸 글에 실장·매니저 답이 아직 없음 · 빨간 시간 = 하루 넘게 처리 안 됨</div><button class="btn" id="closeBtn" style="width:100%;margin-top:10px">닫기</button>';
     openSheet(h);
     document.getElementById('closeBtn').onclick = closeSheet;
@@ -10010,7 +10018,7 @@ document.addEventListener('click', function (e) {
   var ab1 = attBtns;
   attBtns = function () {
     var h = ab1.apply(this, arguments);
-    if (!h || !S.data || S.data.me.role !== '지점장' || mirror()) return h;
+    return h; // v191: 톡톡 왼쪽 「톡톡 현황」으로 옮김
     if (!S.rqb && !S.rqbL) { S.rqbL = 1; call('apiReqBoard', KEY).then(function (r) { S.rqb = r; S.rqbL = 0; if (S.tab === 'main') renderBehind(); }).catch(function () { S.rqbL = 0; }); }
     var r = S.rqb, o = 0, w = [], late = 0, m = 0;
     if (r) { r.people.forEach(function (p) { o += p.open + p.doing + p.fix; m += p.month; if (p.wait) w.push(p.name); }); late = r.list.filter(function (x) { return x.st !== '완료' && x.age >= 24; }).length; }
@@ -10421,6 +10429,112 @@ document.addEventListener('click', function (e) {
     } catch (e) { }
     return x;
   };
+})();
+
+/* v191 · 지점장 톡톡 「📋 톡톡 현황」: 채팅창 자리에 지점원 상태표 */
+(function () {
+  var css = document.createElement('style');
+  css.textContent = 'body.tkStat #tkBar{display:none!important}#tkStatBox{background:#fff;border-radius:16px;padding:14px 16px;margin:12px 0;box-shadow:0 1px 3px rgba(0,0,0,.08)}#tkStatBox h4{margin:0 0 4px;font-size:17px}';
+  document.head.appendChild(css);
+  var on = function () { return !!(S.data && S.data.me.role === '지점장' && S.tkStat && S.tab === 'talk' && S.tkRoom !== '@지점'); };
+  var tl = talkListHtml;
+  talkListHtml = function (tk) {
+    if (!on()) return tl.apply(this, arguments);
+    var h = window.reqBoardHtml ? window.reqBoardHtml(S.rqWho || '') : '';
+    return '<div id="tkStatBox">' + (h || '<div class="loading" style="padding:30px">지점원 상태 불러오는 중…</div>') + (h ? '<div class="note" style="margin-top:10px;font-size:12px">💬 톡톡 답 대기 = 지점원이 보낸 글에 실장·매니저 답이 아직 없음 · 빨간 시간 = 하루 넘게 처리 안 됨 · <a href="#" id="rqRe">새로고침</a></div>' : '') + '</div>';
+  };
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { document.body.classList.toggle('tkStat', on()); if (on()) { var el = document.getElementById('tkList'); if (el) { el.innerHTML = talkListHtml(S.tk || { room: '', list: [] }); } } } catch (e) { } return x; };
+  document.addEventListener('click', function (e) {
+    if (!on() || !e.target.closest) return;
+    var tr = e.target.closest('#tkStatBox [data-rqp]'), a = e.target.closest('#tkStatBox #rqAll'), re = e.target.closest('#tkStatBox #rqRe');
+    var redraw = function () { var el = document.getElementById('tkList'); if (el) el.innerHTML = talkListHtml(S.tk || { room: '', list: [] }); };
+    if (tr) { S.rqWho = S.rqWho === tr.dataset.rqp ? '' : tr.dataset.rqp; redraw(); }
+    else if (a) { e.preventDefault(); S.rqWho = ''; redraw(); }
+    else if (re) { e.preventDefault(); call('apiReqBoard', KEY).then(function (r) { S.rqb = r; redraw(); toast('새로 불러왔어요'); }).catch(toast); }
+  }, true);
+})();
+
+/* v191 · 다른 화면에 있어도 새 톡 알림 띠 (요청 완료 · 일정 잡음 등) · 톡톡 아이콘 숫자 */
+(function () {
+  var seen = '', busy = 0;
+  try { seen = localStorage.getItem('tkPingSeen') || ''; } catch (e) { }
+  var css = document.createElement('style');
+  css.textContent = '#tkPing{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:9500;max-width:min(520px,calc(100vw - 24px));background:#17211E;color:#fff;border-radius:14px;padding:10px 14px;box-shadow:0 6px 22px rgba(0,0,0,.25);font-size:14px;line-height:1.45;display:flex;gap:10px;align-items:center;cursor:pointer}#tkPing b{color:#FEE500}#tkPing .x{margin-left:auto;opacity:.6;font-size:18px;padding:0 4px}';
+  document.head.appendChild(css);
+  var show = function (m, n) {
+    var old = document.getElementById('tkPing'); if (old) old.remove();
+    var d = document.createElement('div'); d.id = 'tkPing';
+    d.innerHTML = '<span style="font-size:20px">💬</span><span><b>' + esc(m.who) + '</b> · ' + esc(m.text) + (n > 1 ? '<br><span style="opacity:.7;font-size:12px">안 읽은 톡 ' + n + '개 · 누르면 톡톡으로</span>' : '') + '</span><span class="x">×</span>';
+    d.onclick = function (e) {
+      d.remove(); if (e.target.classList.contains('x')) return;
+      try { S.tkStat = 0; var st = ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0 && m.room !== '@지점'; if (st || m.room === '@지점') S.tkRoom = m.room; S.tk = null; } catch (x) { }
+      S.tab = 'talk'; render();
+    };
+    document.body.appendChild(d);
+    setTimeout(function () { if (d.parentNode) d.remove(); }, 9000);
+  };
+  var ping = function () {
+    if (busy || document.hidden || !S.data || !KEY || S.tab === 'talk') return; busy = 1;
+    call('apiTalkPing', KEY).then(function (r) {
+      busy = 0; if (!r) return;
+      if (r.n !== S.data.talk) { S.data.talk = r.n; try { drawNav(); } catch (e) { } }
+      if (r.last && r.last.t > seen) { seen = r.last.t; try { localStorage.setItem('tkPingSeen', seen); } catch (e) { } show(r.last, r.n); }
+    }).catch(function () { busy = 0; });
+  };
+  setTimeout(ping, 6000); setInterval(ping, 60000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(ping, 800); });
+})();
+
+/* v191 · 톡톡 안 보험금 청구 칸: 원수사 로그인 빼고 청구에 필요한 것만 · 보케어 바로가기 · 서류 한 번에 내려받기 */
+(function () {
+  window.supZipDl = function (id, b, n) {
+    var lab = function (x) { return '⬇ 서류 모두 내려받기' + (x ? ' (' + x + '개 · zip)' : ' (zip)'); };
+    b.disabled = true; b.textContent = '묶는 중…';
+    call('apiSupZip', KEY, id).then(function (z) {
+      var bin = atob(z.b64), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      var url = URL.createObjectURL(new Blob([u8], { type: 'application/zip' })), a = document.createElement('a');
+      a.href = url; a.download = z.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      b.disabled = false; b.textContent = lab(z.n) + ' ✓'; toast(z.n + '개를 내려받았어요');
+    }).catch(function (e) { b.disabled = false; b.textContent = lab(n); toast(e.message || e); });
+  };
+  var d0 = tkDetHtml;
+  tkDetHtml = function (id) {
+    var D = (S.tkDet || {})[id];
+    if (!D || D.err || !D.req || D.req.type !== '보험금 청구') return d0.apply(this, arguments);
+    var q = D.req, c = D.cust || {}, isNew = /^\[신규\]/.test(String(q.text || ''));
+    var nf = (q.files || []).filter(function (u) { return /^https?:/.test(u); }).length;
+    var cp = function (v) { return v ? ' <button data-tdcp="' + esc(v) + '" style="border:1px solid #1F4E96;background:#fff;color:#1F4E96;border-radius:8px;font-size:11.5px;padding:1px 7px;font-weight:800;cursor:pointer">복사</button>' : ''; };
+    var row = function (k, v, c2) { return '<div style="display:flex;gap:6px;align-items:center;padding:3px 0"><span class="mute" style="font-size:11.5px;min-width:52px">' + k + '</span><b style="flex:1;min-width:0;word-break:break-all;font-size:13px">' + v + '</b>' + (c2 || '') + '</div>'; };
+    var big = function (attr, label, bg) { return '<button ' + attr + ' style="flex:1;border:0;background:' + bg + ';color:#fff;border-radius:10px;font-weight:900;font-size:13.5px;padding:9px 6px;cursor:pointer">' + label + '</button>'; };
+    var h = '<b>💰 보험금 청구 · ' + (isNew ? '🆕 신규 청구' : '🔁 기청구 · 보케어에서 불러오기') + '</b>' +
+      row('고객', esc(c.name || q.cust || ''), cp(c.name)) +
+      (q.rrn ? row('주민번호', '<span data-tdrrn="' + esc(id) + '">' + esc(D.rrn || '불러오는 중…') + '</span>', D.rrn ? cp(D.rrn.replace('-', '')) : '') : row('생년월일', esc(c.birth || '-'), cp(c.birth))) +
+      row('연락처', esc(c.phone || '-'), cp(c.phone)) +
+      (isNew ? row('주소', esc(c.addr || '-'), cp(c.addr)) + row('계좌', '<span data-tdac="' + esc(id) + '">' + esc((S.tdAc || {})[id] || '') + '</span>' + ((S.tdAc || {})[id] ? '' : '<button data-tdacb="' + esc(id) + '" style="border:0;background:#1F4E96;color:#fff;border-radius:8px;font-size:11.5px;padding:2px 8px;font-weight:800;cursor:pointer">보기</button>'), (S.tdAc || {})[id] ? cp((S.tdAc || {})[id]) : '') : '') +
+      row('청구할 곳', esc(q.where || '-'));
+    if (q.text) h += '<div style="margin-top:6px;padding:8px 10px;background:#F6F8FB;border-radius:10px;font-size:12.5px;line-height:1.6;white-space:pre-wrap;word-break:break-all">' + esc(String(q.text).slice(0, 600)) + '</div>';
+    h += '<div style="display:flex;gap:6px;margin-top:8px">' + big('data-tdzip="' + esc(id) + '|' + nf + '"', '⬇ 서류 모두 내려받기' + (nf ? ' (' + nf + '개 · zip)' : ''), '#0F6B55') + big('data-tdbo="1"', '🔗 보케어 바로가기', '#2563EB') + '</div>';
+    h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px"><button data-tdst=""></button></div>';  // 아래 v118이 「요청 처리로 넘어가기」로 바꿈
+    return h;
+  };
+  // v118 래퍼가 위 칸의 버튼 줄을 「요청 처리로 넘어가기」로 바꾸도록 순서 맞춤
+  var d1 = tkDetHtml;
+  tkDetHtml = function (id) {
+    var h = d1.apply(this, arguments), D = (S.tkDet || {})[id];
+    if (!D || !D.req || D.req.type !== '보험금 청구') return h;
+    var i = h.indexOf('<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px"><button data-tdst=');
+    return i < 0 ? h : h.slice(0, i) + '<button data-tdgo="' + esc(id) + '" style="width:100%;margin-top:8px;border:0;background:#1F4E96;color:#fff;border-radius:10px;font-weight:900;font-size:14px;padding:9px 0;cursor:pointer">➡ 요청 처리로 넘어가기 (완료·보완·취소)</button>';
+  };
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest) return;
+    var z = e.target.closest('[data-tdzip]'), bo = e.target.closest('[data-tdbo]'), ac = e.target.closest('[data-tdacb]');
+    if (z) { e.preventDefault(); e.stopPropagation(); var p = z.dataset.tdzip.split('|'); window.supZipDl(p[0], z, Number(p[1]) || 0); }
+    else if (bo) { e.preventDefault(); e.stopPropagation(); window.open('https://www.bocare.co.kr/', '_blank', 'noopener'); }
+    else if (ac) {
+      e.preventDefault(); e.stopPropagation(); var id = ac.dataset.tdacb; ac.disabled = true;
+      call('apiSupAcct', KEY, id).then(function (v) { (S.tdAc = S.tdAc || {})[id] = v; tkDetPaint(id); setTimeout(function () { delete S.tdAc[id]; tkDetPaint(id); }, 30000); }).catch(function (m) { ac.disabled = false; toast(m); });
+    }
+  }, true);
 })();
 </script>
 </body>
