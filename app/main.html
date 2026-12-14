@@ -9840,7 +9840,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12141949754ad5';
+  var BUILD = '121419588cde2d';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -11965,7 +11965,7 @@ window.supFilesDl = function (id) {
     for (var i = 0; i < L.length; i++) if (String(L[i].id) === String(c.id) && L[i].src) return L[i].src;
     return '';
   };
-  window.apVisitText = function (c) {
+  window.apVisitText = function (c) { if (window.moveText2) return moveText2(c, null);
     var v = c.visit || {}, who = S.data.who || S.data.me.name;
     var t = smsT().ap;
     var d = v.date ? new Date(v.date + 'T00:00:00') : null, tm = String(v.time || '').split(':'), h = Number(tm[0]), mi = Number(tm[1] || 0);
@@ -12144,7 +12144,8 @@ window.supFilesDl = function (id) {
   };
   var put = function (c) {
     try {
-      if (!c || !c.phone || c.grp !== '이관 고객') return;
+      if (!c || !c.phone) return;
+      if (c.grp !== '이관 고객' && !(c.visit && c.visit.date && c.visit.date >= S.data.today)) return;  // v247: AP 잡힌 고객은 모두 새 양식
       var L = document.querySelector('#layer .sheet') || document;
       var a = L.querySelector('a[href^="sms:"]'); if (!a || L.querySelector('#mv2Row')) return;
       a.innerHTML = '💬 문자 (계약·방문 확인)'; a.href = smsUrl(c.phone, moveText2(c, null));
