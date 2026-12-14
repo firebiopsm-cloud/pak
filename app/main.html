@@ -9055,7 +9055,7 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
   document.head.appendChild(css2);
   var unPane = function () { if (ph && ph.classList.contains('cmPane')) { ph.classList.remove('cmPane'); ph.innerHTML = PH; ph.dataset.id = ''; } };
   var mount = function () {
-    if (!S.data || !cmMode() || S.tab !== 'home') { unPane(); return; }
+    if (!S.data || ['콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) < 0 || S.asRole || !cmMode() || S.tab !== 'home') { unPane(); var ss = document.getElementById('scrSlot'); if (ss) ss.remove(); return; }
     var hb = document.querySelector('#cmNext [data-cmhist]'); if (!hb) { unPane(); return; }
     var id = hb.dataset.cmhist, nx = document.getElementById('cmNext');
     /* 고른 지원 대상 = 오른쪽 「누구 계정」 자동 전환 */
@@ -9075,6 +9075,7 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
     if (!cache[id]) call('apiCustDetail', KEY, S.as, id).then(function (c) { cache[id] = c; if (document.body.contains(slot)) draw(slot, id); }).catch(function () { slot.innerHTML = ''; });
   };
   var r0 = render; render = function () { var x = r0.apply(this, arguments); try { mount(); } catch (e) { } return x; };
+  setInterval(function () { try { if (ph && ph.classList.contains('cmPane') && !(S.data && ['콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0 && S.tab === 'home' && document.getElementById('cmNext'))) unPane(); } catch (e) { } }, 1000);
   var rb0 = renderBehind; renderBehind = function () { var x = rb0.apply(this, arguments); try { mount(); } catch (e) { } return x; };
 })();
 
