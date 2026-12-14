@@ -9841,7 +9841,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12142148ac0ec5';
+  var BUILD = '1214215781e2d0';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12826,6 +12826,31 @@ window.openAsk = function () {
   };
   var r0 = render; render = function () { var x = r0.apply(this, arguments); try { btn(); } catch (e) { } return x; };
   var td = talkDraw; talkDraw = function () { var x = td.apply(this, arguments); try { btn(); } catch (e) { } return x; };
+})();
+
+/* v262 · AP 잡은 뒤 신계약이 들어온 고객: AP 목록에서 빠졌다고 알려 주기 (지점원: 영업 화면 · 지점장: 홈에서 지점원 전체) */
+(function () {
+  var boss = function () { return S.data && S.data.me.role === '지점장' && !(typeof mirror === 'function' && mirror()); };
+  var html = function (l, all) {
+    var open = S.apDoneOpen;
+    return '<div class="card" id="apDoneCard" style="margin-top:10px;border:1.5px solid #0F6B55;background:#F3FAF7"><button id="apDoneTg" style="all:unset;display:flex;width:100%;align-items:center;gap:6px;cursor:pointer"><b style="font-size:14.5px">✅ AP 후 신계약 ' + l.length + '명</b><span class="mute" style="font-size:12px;flex:1">' + (all ? '지점원 전체 · ' : '') + 'AP 목록에서 뺐어요</span><span class="mute">' + (open ? '접기 ▲' : '보기 ▼') + '</span></button>' +
+      (open ? '<div style="margin-top:8px;font-size:13px;line-height:1.75">' + l.map(function (x) {
+        return '<div style="border-top:1px solid #DCE8E3;padding-top:3px">' + (all ? '<b>' + esc(x.who) + '</b> · ' : '') + '<b>' + esc(x.name) + '</b> <span class="mute">AP ' + esc(String(x.ap || '').slice(5).replace('-', '/') || '-') + ' → 계약 ' + esc(String(x.date || '').slice(5).replace('-', '/')) + ' · ' + esc(x.co || '') + '</span></div>';
+      }).join('') + '</div>' : '') + '</div>';
+  };
+  var paint = function () {
+    if (!S.data) return;
+    var b = boss(), tab = S.tab, l = null, all = false;
+    if (b && tab === 'main') { l = S.apAll; all = true; if (!S.apAll && !S.apAllLoading) { S.apAllLoading = 1; call('apiApDoneAll', KEY).then(function (r) { S.apAll = r.list || []; S.apAllLoading = 0; paint(); }).catch(function () { S.apAllLoading = 0; S.apAll = []; }); } }
+    else if (tab === 'home' && S.data.home && S.data.home.apDone) l = S.data.home.apDone;
+    var old = document.getElementById('apDoneCard');
+    if (!l || !l.length) { if (old) old.remove(); return; }
+    var w = document.createElement('div'); w.innerHTML = html(l, all); var c = w.firstChild;
+    if (old) old.replaceWith(c); else { var app = document.getElementById('app'); if (!app) return; var f = app.querySelector('.card'); if (f) f.parentNode.insertBefore(c, f); else app.appendChild(c); }
+    document.getElementById('apDoneTg').onclick = function () { S.apDoneOpen = !S.apDoneOpen; paint(); };
+  };
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { paint(); } catch (e) { } return x; };
+  var rb = renderBehind; renderBehind = function () { var x = rb.apply(this, arguments); try { paint(); } catch (e) { } return x; };
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
