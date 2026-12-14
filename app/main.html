@@ -2973,7 +2973,7 @@ function supReqSheet(pre, ty) {
       '<div class="mute" style="font-size:12px;margin-top:8px">무엇을 확인할까요?</div><div class="picks">' + ['연락처', '주소', '보장 내용', '납입 상태'].map(function (k) { return '<button data-srck="' + k + '"' + ((R.check || []).indexOf(k) >= 0 ? ' class="on"' : '') + '>' + k + '</button>'; }).join('') + '</div>';
   }
   if (R.type === '보험금 청구') h += '<div class="note" style="margin:0 0 8px">💊 청구 서류(영수증·진단서·처방전·통장 사본) 사진을 아래에 올려 주세요 · 보험사 제출은 실장님이 직접 해요</div>' + (R.cust && R.cust.id ? '<div id="srHist"><div class="loading" style="padding:8px">고객 히스토리 불러오는 중…</div></div>' : '');
-  if (['고객등록', '배서', '원수사 정보 확인', '고객정보 업데이트', '보험금 청구'].indexOf(R.type) >= 0) h += '<div class="lbl">주민번호 전체</div><input class="fld" id="srRrn" inputmode="numeric" autocomplete="off" placeholder="850101-1234567" value="' + esc(R.rrn || '') + '"><div class="note" style="font-size:12px;margin-top:4px">처리하는 실장님·매니저님 화면에 그대로 보여요</div>';
+  if (['고객등록', '배서', '원수사 정보 확인', '고객정보 업데이트', '보험금 청구'].indexOf(R.type) >= 0) h += '<div class="lbl">주민번호 전체</div><input class="fld" id="srRrn" inputmode="numeric" autocomplete="off" placeholder="850101-1234567" value="' + esc(R.rrn || '') + '"><div class="note" style="font-size:12px;margin-top:4px">처리하는 실장님·매니저님 화면에 그대로 보여요 · 🔒 메모 등에 보관된 주민번호가 있으면 비워 둬도 자동으로 들어가요</div>';
   h += '<textarea id="srText" style="margin-top:8px;min-height:70px" placeholder="' + ({ '배서': '예: 수익자 변경 · 자동이체 계좌 변경', '보장분석': '예: 기존 보험 전체 조회 부탁드려요', '고객등록': '예: DB 분배 고객 등록 부탁드려요', '원수사 정보 확인': '추가 메모 (선택)', '고객정보 업데이트': '예: 이관 고객 연락처·주소 확인 자료 올려요', '보험금 청구': '예: 12/3 ○○병원 통원 · 실손 청구 / 피보험자 본인 · 계좌는 기존 자동이체 계좌' }[R.type] || '') + '">' + esc(R.text || '') + '</textarea>' +
     (R.type === '고객정보 업데이트' ? '<div class="note">📎 고객 개인정보 자료(사진·PDF)를 올려 주세요 · 주민번호 뒷자리는 가리고 찍어 주세요</div>' : '') +
     '<input class="fld" id="srFile" type="file" multiple accept="image/*,application/pdf" style="margin-top:6px">' +
@@ -9560,7 +9560,7 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
     if (!m || !rb) return;
     var mLbl = m.previousElementSibling, box = rb.parentNode, rLbl = box.previousElementSibling;
     var wrap = document.createElement('div');
-    wrap.innerHTML = '<div class="lbl">📝 메모 · 먼저 적고 아래 결과를 누르세요</div>';
+    wrap.innerHTML = '<div class="lbl">📝 메모 · 먼저 적고 아래 결과를 누르세요</div><div class="mute" style="font-size:11.5px;margin:-4px 0 4px">🔒 주민번호 전체를 쓰면 메모엔 앞자리만 보이고, 전체는 따로 보관돼 원수사 등록 요청 때 자동으로 들어가요</div>';
     wrap.appendChild(m);
     var bar = document.createElement('div');
     bar.className = 'g2'; bar.style.marginTop = '6px';
@@ -9576,7 +9576,7 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
       var v = m.value.trim();
       if (!v) { if (after) after(); else toast('메모를 적어 주세요'); return; }
       if (busy) return; busy = true; var ob = document.getElementById('memoOnly'); if (ob) { ob.disabled = true; ob.textContent = '저장 중…'; }
-      call('apiAddMemo', KEY, S.as, id, v).then(function () { busy = false; if (ob) { ob.disabled = false; ob.textContent = '💾 메모만 저장'; } toast('메모를 저장했어요 · 고객 기록에서 볼 수 있어요'); m.value = ''; if (after) after(); else showHist(); })
+      call('apiAddMemo', KEY, S.as, id, v).then(function () { busy = false; if (ob) { ob.disabled = false; ob.textContent = '💾 메모만 저장'; } toast(/\d{6}\s*-?\s*[1-8]\d{6}/.test(v) ? '🔒 주민번호 전체는 따로 보관했어요 · 원수사 등록 요청 때 자동으로 들어가요' : '메모를 저장했어요 · 고객 기록에서 볼 수 있어요'); m.value = ''; if (after) after(); else showHist(); })
         .catch(function (e) { busy = false; if (ob) { ob.disabled = false; ob.textContent = '💾 메모만 저장'; } toast(e); });
     };
     document.getElementById('memoOnly').onclick = function () { save(); };
@@ -9588,7 +9588,7 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
           .concat((c.memos || []).map(function (x) { return { d: x.at, t: '메모', m: x.text, by: x.by, row: x.row, kind: x.kind }; }))
           .filter(function (x) { return x.m; })
           .sort(function (a, b) { return String(b.d).localeCompare(String(a.d)); }).slice(0, 5);
-        hist.innerHTML = '<div class="card" style="margin:8px 0 0;padding:8px 12px;background:var(--bg)">' + (h.length ? h.map(function (x) {
+        hist.innerHTML = '<div class="card" style="margin:8px 0 0;padding:8px 12px;background:var(--bg)">' + (c.rrnKept ? '<div style="font-size:12px;font-weight:800;color:#0F6B55;margin-bottom:4px">🔒 주민번호 전체 보관됨 · 원수사 등록 요청 때 자동 입력</div>' : '') + (h.length ? h.map(function (x) {
           return '<div style="font-size:12.5px;padding:5px 0;border-top:1px solid #EEF1F0"><b>' + esc(x.t || '-') + '</b> <span class="mute">' + esc(String(x.d).slice(0, 16)) + (x.by ? ' · ' + esc(x.by) : '') + '</span>' + memoDelBtn(id, x) + '<div>' + esc(x.m) + '</div></div>';
         }).join('') : '<div class="mute" style="font-size:12.5px">아직 남긴 메모가 없어요</div>') + '</div>';
       }).catch(function () { hist.innerHTML = '<div class="note" style="margin-top:6px">불러오지 못했어요</div>'; });
@@ -9781,7 +9781,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12141126d37602';
+  var BUILD = '121411328d0880';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
