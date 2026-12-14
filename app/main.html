@@ -9840,7 +9840,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121420558b755c';
+  var BUILD = '121421010e5acf';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12307,8 +12307,8 @@ window.supFilesDl = function (id) {
   document.head.appendChild(css);
   var T = {
     reg: ['👤 고객등록', '이름·주민번호·연락처·주소·직업·등록할 곳을 한 칸에 적어 주세요. 카톡 캡처를 ＋로 올려도 돼요.', '고객등록\n이름: \n주민번호: \n연락처: \n주소: \n직업: \n등록할 곳: '],
-    ba: ['📊 보장분석', '고객 이름만 적어도 돼요. 보험사를 알면 같이 적어 주세요.', '보장분석 요청\n고객: \n보험사(알면): '],
-    ag: ['✍ 정보동의', '고객 이름과 동의 받을 보험사를 적어 주세요.', '정보동의 요청\n고객: \n보험사: '],
+    ba: ['📊 보장분석', '정보동의·보장분석은 한 번에 같이 요청돼요! 필요한 것에 ○ 표시하고, 기계약자는 이름만 적어 주세요.', '정보동의 ( )\n보장분석 ( )\n고객정보 (기계약자는 이름만) : \n고객정보 (신규는 이름·주민번호·연락처·주소) : '],
+    ag: ['✍ 정보동의', '정보동의·보장분석은 한 번에 같이 요청돼요! 필요한 것에 ○ 표시하고, 기계약자는 이름만 적어 주세요.', '정보동의 ( )\n보장분석 ( )\n고객정보 (기계약자는 이름만) : \n고객정보 (신규는 이름·주민번호·연락처·주소) : '],
     cl: ['💰 보험금 청구', '여기에 파일을 담아 주세요', null],
     ask: ['🔎 애스크나우', '애스크나우를 바로 열어요.', null],
     pf: ['📈 내 성과', '', '이번 달 내 성과 어때?']
@@ -12337,7 +12337,7 @@ window.supFilesDl = function (id) {
     if (k === 'pf') { inp.value = t[2]; var sd = document.getElementById('tkSend'); if (sd) sd.click(); return; }
     inp.value = t[2]; try { if (typeof tkGrow === 'function') tkGrow(inp); } catch (x) { }
     inp.style.minHeight = '150px'; inp.focus();
-    var p = inp.value.indexOf(': ') + 2; try { inp.setSelectionRange(p, p); } catch (x) { }
+    var p = /^정보동의 \( \)/.test(inp.value) ? 6 : inp.value.indexOf(': ') + 2; try { inp.setSelectionRange(p, p); } catch (x) { }
     var tip = t[1] + '\n\n양식 무시하고 카톡에서 그냥 복사해 붙여넣으셔도 알아서 잘 알아들을게요! 😊';
     var box = document.getElementById('ttAns');
     if (box) { var old = box.querySelector('.tip'); if (old) old.remove(); var d = document.createElement('div'); d.className = 'a tip'; d.textContent = tip; var hp = box.querySelector('#ttHelp'); (hp || box).after ? (hp ? hp.after(d) : box.appendChild(d)) : box.appendChild(d); try { d.scrollIntoView({ block: 'end' }); } catch (x) { } }
@@ -12362,7 +12362,7 @@ window.supFilesDl = function (id) {
   };
   var greet = function () {
     var nm = S.data.who || S.data.me.name, t = typeof ttl === 'function' ? ttl(nm) : '';
-    return '안녕하세요 ' + nm + ' ' + t + '님 🙂 저는 톡톡이에요!\n고객등록, 보장분석, 정보동의, 보험금 청구, 애스크나우 같은 걸 도와드릴 수 있어요~\n아래 버튼을 누르거나 편하게 말 걸어 주세요.';
+    return '안녕하세요 ' + nm + ' ' + t + '님 🙂 저는 톡톡이에요!\n고객등록, 보장분석, 정보동의, 보험금 청구, 애스크나우 같은 걸 도와드릴 수 있어요~\n정보동의·보장분석은 한 번에 같이 요청하셔도 돼요.\n아래 버튼을 누르거나 편하게 말 걸어 주세요.';
   };
   var open = function () {
     S.ttHist = S.ttHist || [];
