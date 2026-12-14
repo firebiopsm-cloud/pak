@@ -3789,7 +3789,7 @@ function talkListHtml(tk) {
     if (day !== prev) { prev = day; dh = '<div style="text-align:center;font-size:11.5px;margin:10px 0 6px;color:#3E5266">' + esc(day.slice(5).replace('-', '/')) + '</div>'; }
     if (m.role === '자동') return dh + '<div style="text-align:center;margin:6px 0 10px"><span style="display:inline-block;background:rgba(0,0,0,.14);border-radius:99px;padding:5px 12px;font-size:12.5px;color:#fff">' + esc(m.text) + ' <span class="mute" style="font-size:11px">' + esc(m.who + ' · ' + m.t.slice(11, 16)) + '</span>' + (mine && m.ur != null ? (m.ur ? ' <b style="color:#FFE066;font-size:11px">안 읽음</b>' : ' <span style="font-size:11px;opacity:.8">읽음</span>') : '') + '</span>' + tkCancelBtn(m) + '</div>';
     return dh + '<div style="display:flex;flex-direction:column;align-items:' + (mine ? 'flex-end' : 'flex-start') + ';margin-bottom:8px"><div class="mute" style="font-size:11px;margin:0 4px 2px">' + (mine && m.ur ? '<b style="color:#E0A800;font-size:12px;margin-right:4px">' + m.ur + '</b>' : '') + esc((mine ? '' : m.who + ' · ') + m.t.slice(11, 16)) + '</div>' +
-      (m.to ? '<div class="mute" style="font-size:11px;margin:0 4px 2px">→ ' + esc(m.to.split(',').join(' · ')) + '</div>' : '') + '<div style="max-width:82%;padding:9px 12px;border-radius:' + (mine ? '14px 4px 14px 14px' : '4px 14px 14px 14px') + ';background:' + (mine ? '#FEE500' : '#fff') + ';border:0;box-shadow:0 1px 1px rgba(0,0,0,.08);color:#191919;font-size:15.5px;line-height:1.5;white-space:pre-wrap;word-break:break-all">' + esc(m.text) + '</div>' + talkCards(m, tk.room) + '</div>';
+      ((m.to && !(cmEff() && S.tkRoom && S.tkRoom !== '@지점')) ? '<div class="mute" style="font-size:11px;margin:0 4px 2px">→ ' + esc(m.to.split(',').join(' · ')) + '</div>' : '') + '<div style="max-width:82%;padding:9px 12px;border-radius:' + (mine ? '14px 4px 14px 14px' : '4px 14px 14px 14px') + ';background:' + (mine ? '#FEE500' : '#fff') + ';border:0;box-shadow:0 1px 1px rgba(0,0,0,.08);color:#191919;font-size:15.5px;line-height:1.5;white-space:pre-wrap;word-break:break-all">' + esc(m.text) + '</div>' + talkCards(m, tk.room) + '</div>';
   }).join('');
 }
 /* 단어 → 업무 카드 (띄우기만, 저장은 사람이 누름) */
@@ -5818,7 +5818,7 @@ drawAcc = function (r) {
 /* 요청 처리 화면 보기·복사: 비밀번호는 PC에서만 */
 var accDev = function () { return IS_PC ? 'pc' : ''; };
 /* PC 오른쪽 원수사 아이콘 줄 */
-function railOn() { return isWide() && S.data && ['TFA', '지점장', '파트너', '서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0; }
+function railOn() { return isWide() && S.data && ['TFA', '지점장', '파트너', '서포트 실장'].indexOf(S.data.me.role) >= 0 && !cmEff(); }
 function railOrder() { try { return JSON.parse(localStorage.getItem('rail_' + S.data.me.name) || '[]'); } catch (e) { return []; } }
 function railInit(force) {
   var on = railOn(), el = document.getElementById('rail');
@@ -8632,7 +8632,7 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
         (rq ? ' <small style="background:#E0A800;color:#fff;border-radius:99px;padding:0 6px;opacity:1">🙋' + rq + '</small>' : '') + '</button>';
     };
     html += '<div class="sec"><h2>지원할 사람</h2></div><div class="cmChips" id="cmChips">' + sup.map(chip).join('') +
-      (others.length ? '<button id="cmMore" style="border-style:dashed;color:var(--mute)">' + (S.cmAll ? '접기' : '+ 다른 지점원 ' + others.length) + '</button>' : '') + '</div>' +
+      (others.length && !cmEff() ? '<button id="cmMore" style="border-style:dashed;color:var(--mute)">' + (S.cmAll ? '접기' : '+ 다른 지점원 ' + others.length) + '</button>' : '') + '</div>' +
       (S.cmAll && others.length ? '<div class="cmChips" style="margin-top:7px">' + others.map(chip).join('') + '</div>' : '');
     if (!h) return html + '<div class="empty" style="margin-top:14px">위에서 지원할 사람을 고르면<br>그 사람의 다음 전화가 바로 떠요</div>' + recentHtml(cm);
     var calls = h.calls || [], pin = (S.cmPin || {})[d.who], nxt = (pin && calls.filter(function (c) { return c.phone && c.id === pin; })[0]) || calls.filter(function (c) { return c.phone; })[0];
@@ -8648,7 +8648,7 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
         '</div>';
     }
     var tab = S.cmTab || 'ta', rjn = S.rjN && S.rjN[d.who];
-    html += '<div class="cmTabs" id="cmTabs">' + [['ta', '📞 TA ' + h.callTotal], ['rej', '🔁 거절' + (rjn != null ? ' ' + rjn : '')], ['fill', '📵 연락처 ' + (h.fillTotal || 0)], ['card', '📇 명함' + (S.cardLeads && S.cardLeads[d.who] ? ' ' + S.cardLeads[d.who].length : '')]].map(function (x) {
+    html += '<div class="cmTabs" id="cmTabs">' + [['ta', '📞 TA ' + h.callTotal], ['rej', '🔁 거절' + (rjn != null ? ' ' + rjn : '')], ['fill', '📵 연락처 ' + (h.fillTotal || 0)]].concat(cmEff() ? [] : [['card', '📇 명함' + (S.cardLeads && S.cardLeads[d.who] ? ' ' + S.cardLeads[d.who].length : '')]]).map(function (x) {
       return '<button data-cmtab="' + x[0] + '"' + (tab === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>';
     }).join('') + '</div>';
     if (tab === 'card') { html += window.cardLeadsHtml ? window.cardLeadsHtml(d.who) : ''; return html + recentHtml(cm); }
@@ -9102,7 +9102,7 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
     return { '고객명': c.name, '담당자': hon(who), '보험사': shortCo(m.co || c.co || ''), '상품': shortP(m.prod), '원모집자': m.rec || c.rec || '', '피보험자': m.ins || '',
       '지역': region(c.addr), '주소': c.addr || '', '계약수': String(use.length), '보험료': m.prem ? won(m.prem) : '', '요일': nextDay() };
   };
-  var fill = function (t, f) { return esc(t).replace(/\{([가-힣]+)\}/g, function (a, k) { return f[k] === undefined ? a : f[k] ? '<mark>' + esc(f[k]) + '</mark>' : '<mark class="no">' + k + ' 없음</mark>'; }); };
+  var fill = function (t, f) { return esc(t).replace(/\{([가-힣]+)\}/g, function (a, k) { return f[k] === undefined ? a : f[k] ? '<mark>' + esc(f[k]) + '</mark>' : esc(({ '원모집자': '이전 담당', '지역': '고객님 계신 곳', '상품': '보험', '보험사': '보험사', '담당자': '담당 매니저' })[k] || ''); }).replace(/\s{2,}/g, ' '); };
   var draw = function (box, id) {
     if (!synced && S.data) { synced = true; call('apiScrGet', KEY).then(function (t) { try { if (t && t !== localStorage.getItem(K())) { localStorage.setItem(K(), t); if (!st.edit && document.body.contains(box)) draw(box, id); } } catch (e) { } }).catch(function () { }); }
     var c = cache[id], who = S.data.who;
@@ -9200,7 +9200,7 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
   talkHtml = function () {
     var h = th0.apply(this, arguments);
     var at = h.indexOf('<div style="display:flex;gap:6px"><textarea id="tkIn"');
-    if (S.data && S.data.me.role === '서포트 실장') return h;  // v204: 윤혜정 실장님은 애스크나우·시책 필요 없음
+    if (S.data && (S.data.me.role === '서포트 실장' || cmEff())) return h;  // v204 · v281 콜 매니저도 빼기: 윤혜정 실장님은 애스크나우·시책 필요 없음
     return at > 0 ? h.slice(0, at) + bar + h.slice(at) : h;
   };
   var put = function (f) {
@@ -9551,6 +9551,11 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
   var st0 = supTabHtml;
   supTabHtml = function () {
     var h = st0.apply(this, arguments);
+    if (cmEff()) {  /* v281: 콜 매니저는 요청을 처리하는 사람 → 요청 보내기용 칸 빼기 */
+      var ci = h.indexOf('<div class="sec"><h2>고객 불러오기'); if (ci > 0) h = h.slice(0, ci);
+      h = h.replace(/<button class="btn pri" id="srNewBtn"[^>]*>[^<]*<\/button>/, '').replace('<small>보장분석 · 정보동의 · 고객등록 · 배서</small><h1>서포트</h1>', '<small>지점원이 맡긴 일</small><h1>요청 처리</h1>');
+      return h;
+    }
     if (!isWide() || isSec() || !S.data || S.data.me.role === '지점장') return h;
     var i = h.indexOf('<div class="sec"><h2>고객 불러오기'); if (i < 0) return h;
     var t = h.indexOf('</h1></div>'); var top = '';
@@ -9874,7 +9879,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121506306bf9fe';
+  var BUILD = '12150645f36fe3';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -10113,7 +10118,7 @@ document.addEventListener('click', function (e) {
   };
   /* 실장·매니저 톡톡 입력줄 위에 버튼 */
   var addBtn = function () {
-    if (!isStaff() || S.tab !== 'talk') return;
+    if (!isStaff() || S.tab !== 'talk' || cmEff()) return;
     var bar = document.getElementById('tkBar'); if (!bar || document.getElementById('dsBtn')) return;
     var b = document.createElement('button'); b.id = 'dsBtn'; b.type = 'button';
     b.style.cssText = 'display:block;width:100%;margin:0 0 6px;border:1.5px solid #0F6B55;background:#F3FAF7;color:#0F6B55;border-radius:12px;padding:9px;font:inherit;font-size:13.5px;font-weight:900;cursor:pointer';
@@ -11252,7 +11257,8 @@ document.addEventListener('click', function (e) {
       ['end', '🌙', '오늘 업무 종료', '지점장님께 하루 정리', function () { typeof supEndSheet === 'function' && supEndSheet(); }],
       ['idea', '💡', '시스템 개선 제안', '지점장님께 바로', function () { window.ttIdea && window.ttIdea(); }]
     ];
-    return L.filter(Boolean);
+    var cmR = cmEff();
+    return L.filter(Boolean).filter(function (a) { return !cmR || ['doc', 'idea', 'xls'].indexOf(a[0]) < 0; });
   };
   window.ttSGo = function (k) { var a = A().filter(function (x) { return x[0] === k; })[0]; if (a) a[4](); };
   var card = function () {
@@ -11416,7 +11422,7 @@ document.addEventListener('click', function (e) {
     if (!(e.target.closest && e.target.closest('#atPick'))) close();
   }, true);
   /* 안내 문구 */
-  var ph = function () { var i = document.getElementById('tkIn'); if (i && mine()) i.placeholder = '@ 치면 받는 분 선택 · 예: @윤혜정 실장님 홍길동님 보장분석 요청드려요'; };
+  var ph = function () { var i = document.getElementById('tkIn'); if (i && mine()) i.placeholder = '말하듯 쓰세요 · @로 받는 분 선택'; };
   var r0 = render; render = function () { var x = r0.apply(this, arguments); try { ph(); } catch (e) { } return x; };
 })();
 
@@ -11446,8 +11452,8 @@ document.addEventListener('click', function (e) {
     bs.forEach(function (b) { if (MAIN.indexOf(b.dataset.tts) < 0) { b.classList.add('more'); n++; } });
     if (S.ttSOpen) c.classList.add('open');
     var g = c.querySelector('.g'); if (!g || !n) return;
-    var m = document.createElement('button'); m.id = 'ttSMore'; m.textContent = S.ttSOpen ? '▲ 접기' : '＋ 더 보기 (' + n + ') · 엑셀 · 공지 · 업무 종료 · 고객 정보 시트';
-    m.onclick = function () { S.ttSOpen = !S.ttSOpen; c.classList.toggle('open', S.ttSOpen); m.textContent = S.ttSOpen ? '▲ 접기' : '＋ 더 보기 (' + n + ') · 엑셀 · 공지 · 업무 종료 · 고객 정보 시트'; };
+    var m = document.createElement('button'); m.id = 'ttSMore'; m.textContent = S.ttSOpen ? '▲ 접기' : '＋ 더 보기 (' + n + ')' + (cmEff() ? ' · 공지 · 업무 종료' : ' · 엑셀 · 공지 · 업무 종료 · 고객 정보 시트');
+    m.onclick = function () { S.ttSOpen = !S.ttSOpen; c.classList.toggle('open', S.ttSOpen); m.textContent = S.ttSOpen ? '▲ 접기' : '＋ 더 보기 (' + n + ')' + (cmEff() ? ' · 공지 · 업무 종료' : ' · 엑셀 · 공지 · 업무 종료 · 고객 정보 시트'); };
     g.parentNode.insertBefore(m, g.nextSibling);
   };
   var r0 = render; render = function () { var x = r0.apply(this, arguments); try { fix(); } catch (e) { } return x; };
@@ -13352,6 +13358,27 @@ document.addEventListener('click', function (e) { var b = e.target.closest && e.
   var td = talkDraw; talkDraw = function () { var x = td.apply(this, arguments); try { btn(); } catch (e) { } return x; };
   /* 앱 켤 때 한 번 내 레벨 올려 두기 */
   setTimeout(function () { try { if (S.data && S.data.me.role !== '지점장' && window.ttLvSync) window.ttLvSync(); } catch (e) { } }, 8000);
+})();
+
+/* v281 · 콜 매니저 화면 정리(cmEff) + 톡 입력칸: 모든 사람 아래에 고정, PC에서는 채팅 칸 폭에 맞춤 */
+function cmEff() { var r = S.data && S.data.me ? (S.data.me.role === '지점장' && S.asRole ? S.asRole : S.data.me.role) : ''; return r === '콜 매니저' || r === '서포트 매니저'; }
+(function () {
+  var fit = function () {
+    var bar = document.getElementById('tkBar'), l = document.getElementById('tkList');
+    if (!bar || !l || S.tab !== 'talk') return;
+    bar.style.position = 'fixed';
+    if (window.innerWidth >= 1100) {
+      var r = l.getBoundingClientRect(); if (r.width < 200) return;
+      bar.style.left = Math.round(r.left) + 'px'; bar.style.right = 'auto'; bar.style.width = Math.round(r.width) + 'px';
+      bar.style.maxWidth = 'none'; bar.style.margin = '0'; bar.style.bottom = '0'; bar.style.boxSizing = 'border-box';
+    }
+    var pb = bar.offsetHeight + 16; if (parseInt(l.style.paddingBottom || '0', 10) !== pb) l.style.paddingBottom = pb + 'px';
+  };
+  var later = function () { setTimeout(fit, 0); setTimeout(fit, 300); };
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { later(); } catch (e) { } return x; };
+  if (typeof talkDraw === 'function') { var td = talkDraw; talkDraw = function () { var x = td.apply(this, arguments); try { later(); } catch (e) { } return x; }; }
+  window.addEventListener('resize', later);
+  document.addEventListener('input', function (e) { if (e.target && e.target.id === 'tkIn') fit(); }, true);
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
