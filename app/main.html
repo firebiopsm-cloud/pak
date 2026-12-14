@@ -9879,7 +9879,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121507380b0601';
+  var BUILD = '121507482280e6';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -13474,6 +13474,89 @@ function cmEff() { var r = S.data && S.data.me ? (S.data.me.role === '지점장'
   var r0 = render; render = function () { var x = r0.apply(this, arguments); try { ta(); info(); } catch (e) { } return x; };
   var rb = renderBehind; renderBehind = function () { var x = rb.apply(this, arguments); try { ta(); info(); } catch (e) { } return x; };
   if (typeof talkDraw === 'function') { var td = talkDraw; talkDraw = function () { var x = td.apply(this, arguments); try { info(); } catch (e) { } return x; }; }
+})();
+
+/* v285 · 방은미 매니저 TA 지원 보완: ① 오늘 목표 통화수(직접 정함) + 진행 막대 ② 오늘 재통화 약속 줄(누르면 그 고객을 카드로)
+   ③ PC 키보드 1~5로 결과 누르기 ④ 근무일지 「저장」 버튼을 위에도 */
+(function () {
+  var css = document.createElement('style');
+  css.textContent = '#cmGoalB{display:block;width:calc(100% - 40px);margin:8px 20px 0;border:0;background:#fff;border-radius:12px;padding:10px 14px;font:inherit;text-align:left;cursor:pointer}' +
+    '#cmGoalB .bar{height:7px;background:#E6ECE9;border-radius:99px;margin-top:6px;overflow:hidden}#cmGoalB .bar i{display:block;height:100%;background:#0F6B55;border-radius:99px}' +
+    '#cmRecall{margin:8px 20px 0;background:#E3ECF8;color:#1F4E96;border-radius:12px;padding:9px 12px;font-size:13.5px}#cmRecall b{font-weight:900}#cmRecall button{border:0;background:#1F4E96;color:#fff;border-radius:8px;padding:4px 9px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;margin-left:6px}' +
+    '#cmRecall .r{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:5px}#cmRecall .r.now span{font-weight:900}.cmKey{display:block;text-align:center;font-size:11.5px;opacity:.75;margin-top:6px;color:#fff}';
+  document.head.appendChild(css);
+  var on = function () { return S.data && cmEff() && S.tab === 'home'; };
+  var gk = function () { return 'cmGoal|' + (S.asSupName || S.data.me.name); };
+  var goal = function () { try { return Number(localStorage.getItem(gk())) || 0; } catch (e) { return 0; } };
+  var hourOf = function (t) { var m = String(t || '').match(/(오전|오후|저녁|아침)?\s*(\d{1,2})\s*시/); if (!m) return null; var h = Number(m[2]); if ((m[1] === '오후' || m[1] === '저녁' || (!m[1] && h >= 1 && h <= 7)) && h < 12) h += 12; return h; };
+  var paint = function () {
+    if (!on()) return;
+    var cm = S.data.cm || {}, nx = document.getElementById('cmNext');
+    /* ① 목표 */
+    if (!document.getElementById('cmGoalB')) {
+      var top = document.querySelector('#app > .top'); var g = goal(), n = cm.today || 0;
+      if (top) {
+        var b = document.createElement('button'); b.id = 'cmGoalB'; b.type = 'button';
+        b.innerHTML = g ? '<div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:15px">오늘 ' + n + ' / ' + g + '통</b><span style="font-size:12.5px;color:#5B6B66">' + (n >= g ? '목표 달성! 👏' : (g - n) + '통 남았어요') + ' · ✏️</span></div><div class="bar"><i style="width:' + Math.min(100, Math.round(n / g * 100)) + '%"></i></div>'
+          : '<b style="font-size:14px">🎯 오늘 목표 통화수 정하기</b> <span style="font-size:12.5px;color:#5B6B66">· 지금 ' + n + '통</span>';
+        b.onclick = function () {
+          openSheet('<h4>🎯 오늘 목표 통화수</h4><div class="sub">정한 숫자는 이 기기에 기억돼요 · 매일 바꿔도 돼요</div><input class="fld" id="cmGoalIn" type="number" inputmode="numeric" min="1" max="200" value="' + (goal() || 40) + '" style="margin-top:10px;font-size:20px;font-weight:900"><div class="g2" style="margin-top:12px"><button class="btn" id="closeBtn">닫기</button><button class="btn pri" id="cmGoalOk">저장</button></div>');
+          document.getElementById('closeBtn').onclick = closeSheet;
+          document.getElementById('cmGoalOk').onclick = function () { var v = Math.max(0, Math.min(200, Number(document.getElementById('cmGoalIn').value) || 0)); try { localStorage.setItem(gk(), String(v)); } catch (e) { } closeSheet(); render(); };
+        };
+        top.after(b);
+      }
+    }
+    /* ② 오늘 재통화 약속 */
+    if (nx && !document.getElementById('cmRecall')) {
+      var hr = new Date().getHours();
+      var l = (cm.recent || []).filter(function (r) { return r.res === '재컨택'; }).map(function (r) { return { r: r, h: hourOf(r.memo) }; })
+        .sort(function (a, c) { return (a.h == null ? 99 : a.h) - (c.h == null ? 99 : c.h); });
+      if (l.length) {
+        var w = document.createElement('div'); w.id = 'cmRecall';
+        w.innerHTML = '<b>📞 오늘 재통화 약속 ' + l.length + '</b>' + l.slice(0, 4).map(function (x, i) {
+          var now = x.h != null && x.h <= hr;
+          return '<div class="r' + (now ? ' now' : '') + '"><span>' + (now ? '⏰ 지금 · ' : '') + esc(x.r.name) + '님 <small>(' + esc(x.r.who) + ')</small>' + (x.r.memo ? ' · ' + esc(String(x.r.memo).slice(0, 24)) : '') + '</span><button data-cmrc="' + i + '">이 고객 먼저</button></div>';
+        }).join('');
+        nx.parentNode.insertBefore(w, nx);
+        w.querySelectorAll('[data-cmrc]').forEach(function (bt) { bt.onclick = function () {
+          var r = l[Number(bt.dataset.cmrc)].r; S.cmPin = S.cmPin || {}; S.cmPin[r.who] = r.id;
+          if (S.data.who === r.who) { render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+          var c = document.querySelector('[data-cm="' + r.who + '"]'); if (c) c.click(); else toast(r.who + ' 매니저님을 지원할 사람에서 골라 주세요');
+        }; });
+      }
+    }
+    /* ③ 키보드 안내 */
+    var rs = document.getElementById('cmRes');
+    if (rs && isWide() && !document.getElementById('cmKeyT')) { var k = document.createElement('span'); k.id = 'cmKeyT'; k.className = 'cmKey'; k.textContent = '키보드 1 부재 · 2 번호X · 3 거절 · 4 재통화 · 5 AP'; rs.after(k); }
+  };
+  document.addEventListener('keydown', function (e) {
+    if (!on() || !isWide() || e.ctrlKey || e.metaKey || e.altKey) return;
+    var t = e.target, tag = t && t.tagName; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+    if (document.querySelector('#layer .sheet')) return;
+    var n = Number(e.key); if (!(n >= 1 && n <= 5)) return;
+    var b = document.querySelectorAll('#cmRes [data-cmres]')[n - 1]; if (b && !b.disabled) { e.preventDefault(); b.click(); }
+  });
+  /* ④ 근무일지: 위에도 저장 버튼 */
+  if (typeof wlSheet === 'function') {
+    var ws = wlSheet;
+    window.wlSheet = wlSheet = function () {
+      var x = ws.apply(this, arguments), n = 0;
+      var iv = setInterval(function () {
+        var sv = document.getElementById('wlSave'), h4 = document.querySelector('#layer .sheet h4');
+        if (sv && h4 && !document.getElementById('wlSaveTop')) {
+          var b = document.createElement('button'); b.id = 'wlSaveTop'; b.className = 'btn pri'; b.type = 'button'; b.textContent = '💾 저장';
+          b.style.cssText = 'float:right;min-height:34px;padding:0 14px;font-size:13.5px;margin-top:-4px';
+          b.onclick = function () { var s2 = document.getElementById('wlSave'); if (s2) s2.click(); };
+          h4.insertBefore(b, h4.firstChild); clearInterval(iv);
+        }
+        if (++n > 40) clearInterval(iv);
+      }, 150);
+      return x;
+    };
+  }
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { paint(); } catch (e) { } return x; };
+  var rb = renderBehind; renderBehind = function () { var x = rb.apply(this, arguments); try { paint(); } catch (e) { } return x; };
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
