@@ -9840,7 +9840,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12141851efca6e';
+  var BUILD = '12141856ef92cd';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12105,6 +12105,64 @@ window.supFilesDl = function (id) {
     var first = r.querySelector('[data-tt="nt"]'); if (first) first.after(a); else r.appendChild(a);
   };
   new MutationObserver(function () { addChip(); }).observe(document.body, { childList: true, subtree: true });
+})();
+
+/* v242 · 이관 고객 문자 버전 2 (담당 계약·방문 주소 확인) + 리포트 예시 이미지 같이 보내기 (휴대폰 공유 → 카톡·문자) */
+(function () {
+  var prodClean = function (p) { return String(p || '').replace(/\(무\)|무배당|\(무배당\)|\(갱신형\)|\d{4,}$/g, '').replace(/\s+/g, ' ').trim(); };
+  window.moveText2 = function (c, d) {
+    var who = S.data.who || S.data.me.name, v = c.visit || {};
+    var when = '';
+    if (v.date) { var dd = new Date(v.date + 'T00:00:00'), tm = String(v.time || '').split(':'), h = Number(tm[0]), mi = Number(tm[1] || 0); when = (dd.getMonth() + 1) + '월 ' + dd.getDate() + '일' + (isNaN(h) ? '' : ' ' + (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + '시' + (mi ? ' ' + mi + '분' : '')); }
+    var live = ((d && d.contracts) || []).filter(function (x) { return x.live === '유지'; });
+    var L = ['안녕하세요, ' + c.name + ' 고객님.', '담당 설계사 ' + who + '입니다.', '', '담당 계약 내용과 방문 주소지 확인차 연락드립니다.', '',
+      '■ 방문 주소: ' + (v.place || (d && d.addr) || c.addr || ''), '■ 방문 일정: ' + when, '', '[담당 중인 계약]'];
+    if (live.length) live.slice(0, 8).forEach(function (x) { L.push('· ' + shortCo(x.co) + ' ' + prodClean(x.prod) + (x.prem ? ' (월 ' + Math.round(x.prem).toLocaleString('ko-KR') + '원)' : '')); });
+    else L.push('· ' + (shortCo(String(c.co || '').split(',')[0]) || '보험사') + ' 계약');
+    L.push('', '위 계약 건으로 담당자가 직접 방문드릴 예정입니다.', '', '방문 시 고객님께서 정보동의하에, 담당 상품 외 가입하신 전체 보험을 기준으로 아래 리포트를 준비해 안내드리겠습니다.', '',
+      '✔ 예상 환급금 정보', '✔ 미수령 보험금 조회', '✔ 보험료 납입 흐름 분석', '', '주소와 일정에 변경이 없는지 확인 후 답장 부탁드립니다.', '감사합니다.');
+    return L.join('\n');
+  };
+  var getD = function (c) { return call('apiCustDetail', KEY, S.as, c.id).catch(function () { return null; }); };
+  var sampleFile = null;
+  var getSample = function () {
+    if (sampleFile) return Promise.resolve(sampleFile);
+    return fetch('report_sample.jpg').then(function (r) { return r.blob(); }).then(function (b) { sampleFile = new File([b], '보험 점검 리포트 예시.jpg', { type: 'image/jpeg' }); return sampleFile; });
+  };
+  var row = function (c) {
+    return '<div class="g2" id="mv2Row" style="margin-top:8px"><button class="btn" data-mv2="sms" style="font-size:13px;border-color:#1F4E96;color:#1F4E96">✉️ 문자 버전 2 (계약 확인)</button>' +
+      '<button class="btn" data-mv2="img" style="font-size:13px;border-color:#0F6B55;color:#0F6B55">🖼 버전 2 + 리포트 예시 이미지</button></div>';
+  };
+  var put = function (c) {
+    try {
+      if (!c || !c.phone || c.grp !== '이관 고객') return;
+      var L = document.querySelector('#layer .sheet') || document;
+      var a = L.querySelector('a[href^="sms:"]'); if (!a || L.querySelector('#mv2Row')) return;
+      if (/방문 안내/.test(a.textContent)) a.innerHTML = '💬 문자 버전 1 (방문 안내)'; else if (/담당 인사/.test(a.textContent)) a.innerHTML = '💬 문자 버전 1 (담당 인사)';
+      var host = a.parentNode; host.insertAdjacentHTML('afterend', row(c));
+      L.querySelectorAll('[data-mv2]').forEach(function (b) {
+        b.onclick = function () {
+          var k = b.dataset.mv2; b.disabled = true;
+          var pD = getD(c), pS = k === 'img' ? getSample().catch(function () { return null; }) : Promise.resolve(null);
+          Promise.all([pD, pS]).then(function (r) {
+            var txt = moveText2(c, r[0]); b.disabled = false;
+            if (k === 'sms') { location.href = smsUrl(c.phone, txt); return; }
+            try { copy(txt); } catch (e) { }
+            var f = r[1];
+            if (f && navigator.canShare && navigator.canShare({ files: [f] })) {
+              navigator.share({ files: [f], text: txt, title: '보험 점검 리포트 예시' }).then(function () { toast('보냈어요 · 문구가 빠졌으면 붙여넣기 하세요 (복사돼 있어요)'); }).catch(function () { });
+              toast('📋 문구는 복사해 뒀어요 · 받는 사람 고르고 붙여넣기도 돼요');
+            } else {
+              var x = document.createElement('a'); x.href = 'report_sample.jpg'; x.download = '보험 점검 리포트 예시.jpg'; document.body.appendChild(x); x.click(); x.remove();
+              toast('🖼 예시 이미지를 저장하고 문구를 복사했어요 · 카톡에 이미지와 문구를 같이 보내세요');
+            }
+          }).catch(function (m) { b.disabled = false; toast(String(m && m.message || m)); });
+        };
+      });
+    } catch (e) { }
+  };
+  var s0 = callSheet; callSheet = function (id) { var r = s0.apply(this, arguments); try { put(findCall(id)); } catch (e) { } return r; };
+  var d0 = custDraw; custDraw = function (c) { d0.apply(this, arguments); put(c); };
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
