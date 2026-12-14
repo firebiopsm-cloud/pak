@@ -9879,7 +9879,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12150656d99197';
+  var BUILD = '121507336f90d8';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12915,7 +12915,7 @@ window.openAsk = function () {
     if (!S.data) return;
     var b = boss(), tab = S.tab, l = null, all = false;
     /* v263: 지점장 홈에서는 안 보여 줌 */
-    if (tab === 'home' && S.data.home && S.data.home.apDone) l = S.data.home.apDone;
+    if (tab === 'home' && S.data.home && S.data.home.apDone && !cmEff()) l = S.data.home.apDone;  /* v283: 콜 매니저 화면에선 안 보임 */
     var old = document.getElementById('apDoneCard');
     if (!l || !l.length) { if (old) old.remove(); return; }
     var w = document.createElement('div'); w.innerHTML = html(l, all); var c = w.firstChild;
