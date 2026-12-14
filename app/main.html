@@ -9117,6 +9117,187 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
   };
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('#tkPromo'); if (b) { e.preventDefault(); sheet(); } });
 })();
+
+/* ---------- v168 서포트 실장 PC 대시보드: 핵심 숫자 · 요청 보드(접수 → 진행 → 완료) · 끌어서 상태 바꾸기 · 파일 끌어다 놓기 ---------- */
+(function () {
+  var css = document.createElement('style');
+  css.textContent = '.sbK{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:8px 20px 0}.sbK button{border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:10px 6px;text-align:center;font:inherit;cursor:pointer}' +
+    '.sbK button.on{border-color:#0F6B55;box-shadow:0 0 0 2px #0F6B5533}.sbK b{display:block;font-size:24px;font-weight:900}.sbK span{font-size:12px;color:var(--mute);font-weight:700}' +
+    '.sbB{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 20px 0;align-items:start}.sbC{background:#EEF2F1;border-radius:16px;padding:10px;min-height:340px;border:2px dashed transparent}.sbC.ov{border-color:#0F6B55;background:#E3F1EB}' +
+    '.sbC h3{font-size:15px;margin:2px 4px 8px;display:flex;align-items:center;gap:6px}.sbC h3 i{font-style:normal;margin-left:auto;background:#fff;border-radius:99px;padding:1px 9px;font-size:12.5px}' +
+    '.sbI{background:#fff;border-radius:12px;padding:10px 11px;margin-bottom:8px;cursor:grab;border:2px solid transparent;box-shadow:0 1px 3px #0001;position:relative}.sbI:hover{border-color:#B9D7CF}.sbI.fo{border-color:#2F6BC0;background:#F2F7FF}' +
+    '.sbI .a{display:flex;gap:5px;align-items:center;flex-wrap:wrap}.sbI .tp{font-size:11.5px;font-weight:900;border-radius:7px;padding:2px 7px}.sbI b.n{font-size:15px}.sbI .m{font-size:12px;color:var(--mute);margin-top:4px}' +
+    '.sbI .late{color:#C0392B;font-weight:900}.sbI .res{font-size:12px;margin-top:4px;color:#3A4A46;background:#F4F6F5;border-radius:7px;padding:4px 7px}.sbV{display:flex;gap:6px;margin:10px 20px 0;align-items:center}' +
+    '.sbV button{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:6px 13px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}.sbV button.on{background:#0F6B55;border-color:#0F6B55;color:#fff}';
+  document.head.appendChild(css);
+  var TC = { '보장분석': ['#EAF1FB', '#1F4E96', '📊'], '정보동의': ['#FFF3E0', '#B4540A', '✍'], '고객등록': ['#E7F4EE', '#0F6B55', '📝'], '배서': ['#F3E8FF', '#6B21A8', '🔄'], '원수사 정보 확인': ['#FFF8E1', '#8A5A00', '🔎'], '고객정보 업데이트': ['#FDECEC', '#B23A3A', '🪪'] };
+  var COLS = [['in', '📥 새 요청', function (x) { return x.st === '접수'; }], ['run', '⏳ 진행 중 · 보완', function (x) { return x.st === '진행 중' || x.st === '보완 요청'; }], ['done', '✅ 오늘 완료', function (x) { return x.st === '완료'; }]];
+  var on = function () { return isWide() && isSec() && S.srList; };
+  var ago = function (at) { var t = new Date(String(at).replace(' ', 'T')); var m = Math.round((Date.now() - t) / 60000); return isNaN(m) ? '' : m < 60 ? m + '분 전' : m < 1440 ? Math.floor(m / 60) + '시간 전' : Math.floor(m / 1440) + '일 전'; };
+  var card = function (x, today) {
+    var c = TC[x.type] || ['#F4F6F5', '#3A4A46', '•'], late = x.st !== '완료' && x.due && x.due <= today;
+    return '<div class="sbI" draggable="true" data-sbid="' + esc(x.id) + '" data-srgo="' + esc(x.id) + '"><div class="a"><span class="tp" style="background:' + c[0] + ';color:' + c[1] + '">' + c[2] + ' ' + esc(srLabel(x.type)) + '</span>' +
+      (x.st === '보완 요청' ? '<span class="chip c-red">보완 요청</span>' : '') + '<b class="n">' + esc(x.cust) + '</b></div>' +
+      '<div class="m">' + esc(x.by) + ' · ' + esc(ago(x.at)) + (x.due ? ' · <span class="' + (late ? 'late' : '') + '">' + (late ? '⏰ ' : '') + '희망 ' + esc(x.due.slice(5)) + '</span>' : '') + '</div>' +
+      (x.st === '완료' && x.result ? '<div class="res">' + esc(String(x.result).slice(0, 60)) + '</div>' : '') + '</div>';
+  };
+  var st0 = supTabHtml;
+  supTabHtml = function () {
+    if (!on() || S.sbView === 'table') {
+      var h0 = st0.apply(this, arguments);
+      if (on()) h0 = h0.replace(/(<div class="top">[\s\S]*?<\/div><\/div>)/, '$1' + viewSw());
+      return h0;
+    }
+    var L = S.srList, today = S.data.today, W = L.work, f = S.sbF || '';
+    var open = W.filter(function (x) { return x.st !== '완료'; });
+    var n = { in: W.filter(COLS[0][2]).length, run: W.filter(function (x) { return x.st === '진행 중'; }).length, fix: W.filter(function (x) { return x.st === '보완 요청'; }).length, done: W.filter(COLS[2][2]).length, due: open.filter(function (x) { return x.due && x.due <= today; }).length };
+    var kp = [['', '남은 요청', open.length], ['in', '새 요청', n.in], ['due', '⏰ 오늘까지', n.due], ['fix', '보완 요청', n.fix], ['done', '오늘 완료', n.done]];
+    var by = {}; open.forEach(function (x) { by[x.by] = (by[x.by] || 0) + 1; });
+    var pass = function (x) { return !f || (f === 'due' ? x.due && x.due <= today && x.st !== '완료' : f === 'fix' ? x.st === '보완 요청' : f === 'in' ? x.st === '접수' : f === 'done' ? x.st === '완료' : f.indexOf('by:') === 0 ? x.by === f.slice(3) : true); };
+    var acc = (S.data.sup && S.data.sup.acc || []).length;
+    var h = mirrorBar() + '<div class="top"><div><small>' + esc(S.asSupName || S.data.me.name) + ' 실장님 · ' + esc(today) + '</small><h1>🧾 요청 보드</h1></div><button class="pill" style="border:0" id="srReload">새로고침</button></div>' +
+      (acc ? '<button class="btn" data-sup="accAlert" style="width:calc(100% - 40px);margin:6px 20px 0;border:1.5px solid #E9C29F;background:var(--warnbg);color:var(--warn)">🔔 로그인 정보 변경 ' + acc + '건 · 확인</button>' : '') +
+      '<div class="sbK">' + kp.map(function (k) { return '<button data-sbf="' + k[0] + '"' + (f === k[0] ? ' class="on"' : '') + '><b' + (k[0] === 'due' && k[2] ? ' style="color:#C0392B"' : '') + '>' + k[2] + '</b><span>' + k[1] + '</span></button>'; }).join('') + '</div>' +
+      viewSw() + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 20px 0">' + Object.keys(by).sort(function (a, b) { return by[b] - by[a]; }).map(function (p) { return '<button class="chip' + (f === 'by:' + p ? ' c-teal' : '') + '" style="border:0;cursor:pointer;font-size:12.5px;padding:5px 10px" data-sbf="by:' + esc(p) + '">' + esc(p) + ' ' + by[p] + '</button>'; }).join('') + '</div>' +
+      '<div class="sbB">' + COLS.map(function (c) {
+        var l = W.filter(c[2]).filter(pass);
+        return '<div class="sbC" data-sbcol="' + c[0] + '"><h3>' + c[1] + '<i>' + l.length + '</i></h3>' + (l.length ? l.map(function (x) { return card(x, today); }).join('') : '<div class="mute" style="font-size:12.5px;text-align:center;padding:24px 0">' + (c[0] === 'in' ? '새 요청이 없어요' : c[0] === 'run' ? '카드를 여기로 끌면 진행 중' : '카드를 끌면 처리 창이 열려요') + '</div>') + '</div>';
+      }).join('') + '</div>' +
+      '<div class="note" style="margin:10px 20px 0">카드를 누르면 오른쪽에 처리 창 · 옆 칸으로 끌면 상태 변경 · <b>결과 파일을 카드 위에 끌어다 놓으면</b> 처리 창에 바로 붙어요</div>' +
+      '<div class="g2" style="margin:12px 20px 0"><button class="btn" data-sup="acc">🔑 원수사 로그인 정보</button><button class="btn pri" id="seBtn2">🌙 오늘 업무 종료</button></div>';
+    return h;
+  };
+  var viewSw = function () { var t = S.sbView === 'table'; return '<div class="sbV"><button data-sbv="board"' + (!t ? ' class="on"' : '') + '>🗂 보드</button><button data-sbv="table"' + (t ? ' class="on"' : '') + '>📋 표</button><span class="mute" style="font-size:12px;margin-left:6px">PC 화면 · 오른쪽에 처리 창</span></div>'; };
+  var redraw = function () { document.getElementById('app').innerHTML = supTabHtml(); bind(); };
+  var openWithFiles = function (id, files) {
+    supDetail(id);
+    var tries = 0, t = setInterval(function () {
+      var inp = document.getElementById('srRf'); tries++;
+      if (inp && S.srCur && S.srCur.req.id === id) {
+        clearInterval(t);
+        try { var dt = new DataTransfer(); for (var i = 0; i < files.length; i++) dt.items.add(files[i]); inp.files = dt.files; } catch (e) { }
+        toast('📎 파일 ' + files.length + '개를 붙였어요 · 결과 한 줄 쓰고 「완료하고 알리기」');
+        var r = document.getElementById('srRes'); if (r) r.focus();
+      } else if (tries > 40) clearInterval(t);
+    }, 150);
+  };
+  var b0 = bind;
+  bind = function () {
+    b0.apply(this, arguments);
+    if (S.tab !== 'sup' || !isSec() || !isWide()) return;
+    document.querySelectorAll('[data-sbv]').forEach(function (b) { b.onclick = function () { S.sbView = b.dataset.sbv; redraw(); }; });
+    document.querySelectorAll('[data-sbf]').forEach(function (b) { b.onclick = function () { S.sbF = S.sbF === b.dataset.sbf ? '' : b.dataset.sbf; redraw(); }; });
+    var drag = null;
+    document.querySelectorAll('.sbI').forEach(function (c) {
+      c.ondragstart = function (e) { drag = c.dataset.sbid; c.style.opacity = '.45'; try { e.dataTransfer.setData('text/plain', drag); } catch (x) { } };
+      c.ondragend = function () { c.style.opacity = ''; };
+      c.ondragover = function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) { e.preventDefault(); e.stopPropagation(); c.classList.add('fo'); } };
+      c.ondragleave = function () { c.classList.remove('fo'); };
+      c.ondrop = function (e) { var fs = e.dataTransfer && e.dataTransfer.files; if (fs && fs.length) { e.preventDefault(); e.stopPropagation(); c.classList.remove('fo'); openWithFiles(c.dataset.sbid, fs); } };
+    });
+    document.querySelectorAll('[data-sbcol]').forEach(function (col) {
+      col.ondragover = function (e) { if (!drag) return; e.preventDefault(); col.classList.add('ov'); };
+      col.ondragleave = function () { col.classList.remove('ov'); };
+      col.ondrop = function (e) {
+        col.classList.remove('ov'); if (!drag) return; e.preventDefault();
+        var id = drag, to = col.dataset.sbcol, x = S.srList.work.filter(function (w) { return w.id === id; })[0]; drag = null;
+        if (!x) return;
+        if (to === 'done') { if (x.st !== '완료') { supDetail(id); toast('처리 결과를 한 줄 쓰고 「완료하고 알리기」를 눌러 주세요'); } return; }
+        if (to === 'run' && x.st === '접수') {
+          call('apiSupSet', KEY, id, '진행 중', '', []).then(function (l) { S.srList = l; redraw(); toast(x.cust + ' 고객님 · 진행 중으로 옮겼어요'); }).catch(toast);
+        } else if (to === 'in' && x.st !== '접수') toast('새 요청 칸으로는 되돌릴 수 없어요');
+      };
+    });
+  };
+})();
+
+/* ---------- v169 지점원 PC 대시보드: 핵심 숫자 · 오늘 할 일 표(체크 → 한 번에 요청) · 번호 복사 → 결과 · 오른쪽 기존 카드 ---------- */
+(function () {
+  var css = document.createElement('style');
+  css.textContent = '.tfK{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:8px 20px 12px}.tfK div{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:10px 8px;text-align:center}.tfK b{display:block;font-size:24px;font-weight:900}.tfK span{font-size:12px;color:var(--mute);font-weight:700}' +
+    '.tfG{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(340px,1fr);gap:14px;margin:0 20px;align-items:start}.tfG .tfR>*{margin-left:0!important;margin-right:0!important;width:auto!important}' +
+    '.tfT{background:#fff;border-radius:16px;padding:12px 14px}.tfT h3{font-size:17px;margin:0 0 8px;display:flex;align-items:center;gap:8px}.tfT h3 small{margin-left:auto;font-size:12px;color:var(--mute);font-weight:600}' +
+    'body:not(.wide) .tfG{grid-template-columns:minmax(0,1fr)}' +
+    '.tfRow{display:grid;grid-template-columns:26px 92px minmax(80px,1fr) minmax(100px,1.3fr) auto;gap:8px;align-items:center;padding:8px 4px;border-top:1px solid #EEF2F1;font-size:13px}.tfRow:hover{background:#F7FAF9}' +
+    '.tfRow .nm{font-weight:900;font-size:14px;cursor:pointer}.tfRow .bt{display:flex;gap:4px;justify-content:flex-end}.tfRow .bt button{border:1.5px solid #0F6B55;background:#fff;color:#0F6B55;border-radius:8px;padding:5px 8px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}' +
+    '.tfRow .bt button.p{background:#0F6B55;color:#fff}.tfRow input{width:17px;height:17px;accent-color:#0F6B55}.tfHd{font-size:11.5px;color:var(--mute);font-weight:800;border-top:0}' +
+    '.tfBulk{position:sticky;top:0;z-index:3;display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#0F3D33;color:#fff;border-radius:12px;padding:9px 12px;margin-bottom:8px;font-size:13.5px}.tfBulk button{border:0;border-radius:9px;padding:7px 11px;font:inherit;font-size:12.5px;font-weight:900;cursor:pointer;background:#fff;color:#0F3D33}' +
+    '.tfF{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px}.tfF button{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:4px 10px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}.tfF button.on{background:#0F6B55;border-color:#0F6B55;color:#fff}';
+  document.head.appendChild(css);
+  var on = function () { return isWide() && S.data && S.data.me.role === 'TFA' && !mirror() && S.tab === 'main' && S.data.home; };
+  var sel = {}, F = '';
+  var num = function (v) { return Array.isArray(v) ? v.length : Number(v) || 0; };
+  var stCls = function (s) { return /부재/.test(s) ? 'c-gray' : /거절/.test(s) ? 'c-or' : /AP|PT|방문/.test(s) ? 'c-blue' : 'c-teal'; };
+  var rows = function () {
+    var h = S.data.home, L = (h.calls || []).slice();
+    var md = function (x) { return String(x || '').slice(5).replace('-', '/'); };
+    var cats = {}; L.forEach(function (c) { var k = c.status.replace(/^\d\s*/, ''); cats[k] = (cats[k] || 0) + 1; });
+    var fl = L.filter(function (c) { return !F || c.status.replace(/^\d\s*/, '') === F; });
+    var n = Object.keys(sel).length;
+    return '<div class="tfT" id="tfTodo"><h3>📋 오늘 할 일 <span class="chip c-teal">' + L.length + '명</span><small>체크하면 한 번에 요청 · 이름을 누르면 오른쪽에 고객</small></h3>' +
+      (n ? '<div class="tfBulk"><b>' + n + '명 선택</b><button data-tfb="정보동의">✍ 정보동의 요청</button><button data-tfb="보장분석">📊 보장분석 요청</button><button data-tfb="대신 전화">🙋 매니저 대신 전화</button><button data-tfb="x" style="background:transparent;color:#fff;border:1px solid #fff6">선택 해제</button></div>' : '') +
+      '<div class="tfF">' + [['', '전체 ' + L.length]].concat(Object.keys(cats).map(function (k) { return [k, k + ' ' + cats[k]]; })).map(function (x) { return '<button data-tff="' + esc(x[0]) + '"' + (F === x[0] ? ' class="on"' : '') + '>' + esc(x[1]) + '</button>'; }).join('') + '</div>' +
+      '<div class="tfRow tfHd"><input type="checkbox" id="tfAll"' + (n && n === fl.length ? ' checked' : '') + '><span>구분</span><span>고객</span><span>계약 · 최근</span><span style="text-align:right">버튼 하나</span></div>' +
+      (fl.length ? fl.slice(0, S.tfMore ? 999 : 15).map(function (c) {
+        return '<div class="tfRow"><input type="checkbox" data-tfc="' + esc(c.id) + '"' + (sel[c.id] ? ' checked' : '') + '><span><span class="chip ' + stCls(c.status) + '" style="font-size:11px">' + esc(c.status.replace(/^\d\s*/, '')) + '</span></span>' +
+          '<span class="nm" data-call="' + esc(c.id) + '">' + esc(c.name) + '</span><span class="mute" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc([c.co, c.prem ? won(c.prem) : '', c.last ? md(c.lastDate) + ' ' + c.last : ''].filter(Boolean).join(' · ')) + '</span>' +
+          '<span class="bt">' + (c.phone ? '<button data-tfcp="' + esc(c.id) + '">📋 번호</button>' : '<button disabled style="opacity:.4">번호 없음</button>') + '<button class="p" data-call="' + esc(c.id) + '">결과 ›</button></span></div>';
+      }).join('') + (fl.length > 15 ? '<button class="btn" id="tfMore" style="width:100%;margin-top:8px;min-height:38px">' + (S.tfMore ? '접기' : '나머지 ' + (fl.length - 15) + '명 더 보기') + '</button>' : '') : '<div class="empty">오늘 할 일이 없어요</div>') +
+      (h.callTotal > L.length ? '<div class="mute" style="font-size:12px;margin-top:8px">위 ' + L.length + '명을 마치면 다음 고객이 이어서 떠요 (남은 ' + h.callTotal + '명)</div>' : '') + '</div>';
+  };
+  var kpi = function () {
+    var h = S.data.home;
+    var k = [['오늘 통화', num(h.doneToday)], ['남은 TA 대상', num(h.callTotal)], ['연락처 채우기', num(h.fillTotal)], ['자동차 만기', num(h.cars)], ['이번 달 거절', num(h.rejectMonth)]];
+    return '<div class="tfK">' + k.map(function (x) { return '<div><b>' + x[1] + '</b><span>' + x[0] + '</span></div>'; }).join('') + '</div>';
+  };
+  var m0 = mainHtml;
+  mainHtml = function () {
+    if (!on()) return m0.apply(this, arguments);
+    var h = m0.apply(this, arguments);
+    var i = h.indexOf('</h1></div></div>'); i = i < 0 ? 0 : i + 17;
+    return h.slice(0, i) + kpi() + '<div class="tfG"><div class="tfL">' + rows() + '</div><div class="tfR">' + h.slice(i) + '</div></div>';
+  };
+  var repaint = function () { var t = document.getElementById('tfTodo'); if (!t) return; var d = document.createElement('div'); d.innerHTML = rows(); t.replaceWith(d.firstChild); bindT(); };
+  var send = function (type) {
+    var L = (S.data.home.calls || []).filter(function (c) { return sel[c.id]; });
+    if (!L.length) return;
+    if (type === '대신 전화') { mgrSendMany('대신 전화', L, function () { sel = {}; repaint(); }); return; }
+    var ag = type === '보장분석';
+    openSheet('<span class="chip c-blue">한 번에 요청</span><h4 style="margin-top:6px">' + (ag ? '📊 보장분석' : '✍ 정보동의') + ' · ' + L.length + '명</h4><div class="sub">' + esc(L.map(function (c) { return c.name; }).join(', ')) + '</div>' +
+      '<div class="note" style="margin-top:10px">생년월일 · 계약 · 보험사는 앱이 자동으로 채워서 실장님·매니저님께 보내요 · 보험사는 「전체 조회」로 들어가요</div>' +
+      (ag ? '<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:800"><input type="checkbox" id="tfAg" style="width:18px;height:18px"> 이 고객들에게 보장분석 동의를 받았어요 (필수)</label>' : '') +
+      '<textarea id="tfMemo" style="min-height:56px;margin-top:10px" placeholder="한 줄 메모 (선택)"></textarea>' +
+      '<div class="g2" style="margin-top:10px"><button class="btn" id="closeBtn">취소</button><button class="btn pri" id="tfGo">' + L.length + '명 요청 보내기</button></div>');
+    document.getElementById('closeBtn').onclick = closeSheet;
+    document.getElementById('tfGo').onclick = function () {
+      if (ag && !document.getElementById('tfAg').checked) { toast('보장분석은 고객 동의를 받은 뒤 요청해 주세요'); return; }
+      var memo = document.getElementById('tfMemo').value.trim(), i = 0, ok = 0, bad = [], btn = this; btn.disabled = true;
+      var next = function () {
+        if (i >= L.length) { closeSheet(); toast('📨 ' + ok + '명 ' + type + ' 요청했어요' + (bad.length ? ' · 안 된 분: ' + bad.join(', ') : '')); sel = {}; call('apiSupList', KEY, S.as).then(function (l) { S.srList = l; }); repaint(); return; }
+        var c = L[i++]; btn.textContent = '보내는 중… ' + i + ' / ' + L.length;
+        var body = { to: 'any', type: type, where: '전체 조회', due: S.data.today, agree: ag, text: 'PC 할 일에서 한 번에 요청' + (memo ? ' · ' + memo : ''), custId: c.id };
+        call('apiSupReq', KEY, S.as, body, []).then(function () { ok++; next(); }).catch(function (e) { bad.push(c.name + '(' + String(e.message || e).slice(0, 20) + ')'); next(); });
+      };
+      next();
+    };
+  };
+  var bindT = function () {
+    var t = document.getElementById('tfTodo'); if (!t) return;
+    t.querySelectorAll('[data-tfc]').forEach(function (b) { b.onchange = function () { if (b.checked) sel[b.dataset.tfc] = 1; else delete sel[b.dataset.tfc]; repaint(); }; });
+    var all = document.getElementById('tfAll'); if (all) all.onchange = function () { var L = (S.data.home.calls || []).filter(function (c) { return !F || c.status.replace(/^\d\s*/, '') === F; }); sel = {}; if (all.checked) L.forEach(function (c) { sel[c.id] = 1; }); repaint(); };
+    var mo = document.getElementById('tfMore'); if (mo) mo.onclick = function () { S.tfMore = !S.tfMore; repaint(); };
+    t.querySelectorAll('[data-tff]').forEach(function (b) { b.onclick = function () { F = b.dataset.tff; repaint(); }; });
+    t.querySelectorAll('[data-tfb]').forEach(function (b) { b.onclick = function () { if (b.dataset.tfb === 'x') { sel = {}; repaint(); } else send(b.dataset.tfb); }; });
+    t.querySelectorAll('[data-tfcp]').forEach(function (b) { b.onclick = function () { var c = findCall(b.dataset.tfcp); if (!c) return; toast(copy(c.phone) ? '📋 ' + c.name + ' 번호 복사 · 휴대폰으로 통화한 뒤 「결과 ›」' : c.phone); }; });
+    t.querySelectorAll('[data-call]').forEach(function (b) { b.onclick = function () { callSheet(b.dataset.call); }; });
+  };
+  var b0 = bind;
+  bind = function () { b0.apply(this, arguments); if (on()) bindT(); };
+  var sw0 = setWide;
+  setWide = function () { sw0.apply(this, arguments); if (on() && !document.querySelector('#layer .sheet')) document.body.classList.add('wide'); };  /* 지점장 PC 홈: 「👀 지점원 실제 화면으로 보기」를 오른쪽 맨 위에 다시 */
+  var m1 = mainHtml;
+  mainHtml = function () { var h = m1.apply(this, arguments); try { if (pcBoss() && h.indexOf('data-viewas') < 0) h = h.replace('<div class="pcR">', '<div class="pcR">' + viewAsCard()); } catch (e) { } return h; };
+})();
 </script>
 </body>
 </html>
