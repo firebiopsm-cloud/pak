@@ -9840,7 +9840,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121419390b7129';
+  var BUILD = '12141949754ad5';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12131,13 +12131,16 @@ window.supFilesDl = function (id) {
     return L.join('\n');
   };
   var getD = function (c) { return call('apiCustDetail', KEY, S.as, c.id).catch(function () { return null; }); };
-  var sampleFile = null;
+  var CARDS = { '박세민': 'card_park.jpg' };  // 담당자 명함 이미지 (있는 사람만)
+  var fileOf = function (url, name) { return fetch(url).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) { return new File([b], name, { type: 'image/jpeg' }); }); };
   var getSample = function () {
-    if (sampleFile) return Promise.resolve(sampleFile);
-    return fetch('report_sample.jpg').then(function (r) { return r.blob(); }).then(function (b) { sampleFile = new File([b], '보험 점검 리포트 예시.jpg', { type: 'image/jpeg' }); return sampleFile; });
+    var who = S.data.who || S.data.me.name, list = [];
+    if (CARDS[who]) list.push(fileOf(CARDS[who], who + ' 명함.jpg').catch(function () { return null; }));
+    list.push(fileOf('report_sample.jpg', '보험 점검 리포트 예시.jpg').catch(function () { return null; }));
+    return Promise.all(list).then(function (a) { return a.filter(Boolean); });
   };
   var row = function (c) {
-    return '<button class="btn" id="mv2Row" data-mv2="img" style="width:100%;margin-top:8px;font-size:13.5px;border-color:#0F6B55;color:#0F6B55">🖼 같은 문자 + 리포트 예시 이미지 보내기 (카톡·문자)</button>';
+    return '<button class="btn" id="mv2Row" data-mv2="img" style="width:100%;margin-top:8px;font-size:13.5px;border-color:#0F6B55;color:#0F6B55">🖼 같은 문자 + 고객용 리포트 · 명함 · 리포트 예시 (카톡·문자)</button>';
   };
   var put = function (c) {
     try {
@@ -12152,16 +12155,23 @@ window.supFilesDl = function (id) {
           var k = b.dataset.mv2; b.disabled = true;
           var pD = getD(c), pS = k === 'img' ? getSample().catch(function () { return null; }) : Promise.resolve(null);
           Promise.all([pD, pS]).then(function (r) {
+            if (k !== 'img' || !r[0] || !window.rpPageA) return r;
+            // 이 고객의 고객용 리포트(방문 일정 및 계약관리 안내)도 이미지로 만들어 같이
+            var box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;background:#fff'; box.innerHTML = rpPageA(r[0], c.visit || null); document.body.appendChild(box);
+            var ld = window.html2canvas ? Promise.resolve() : (function () { var src = document.getElementById('h2cSrc'); try { (0, eval)(src.textContent); } catch (e) { } return Promise.resolve(); })();
+            return ld.then(function () { return window.html2canvas(box, { scale: 2, backgroundColor: '#ffffff' }); }).then(function (cv) { return new Promise(function (ok) { cv.toBlob(ok, 'image/jpeg', 0.9); }); })
+              .then(function (bl) { box.remove(); r[1] = [new File([bl], c.name + ' 고객용 리포트.jpg', { type: 'image/jpeg' })].concat(r[1] || []); return r; }, function () { box.remove(); return r; });
+          }).then(function (r) {
             var txt = moveText2(c, r[0]); b.disabled = false;
             if (k === 'sms') { location.href = smsUrl(c.phone, txt); return; }
             try { copy(txt); } catch (e) { }
-            var f = r[1];
-            if (f && navigator.canShare && navigator.canShare({ files: [f] })) {
-              navigator.share({ files: [f], text: txt, title: '보험 점검 리포트 예시' }).then(function () { toast('보냈어요 · 문구가 빠졌으면 붙여넣기 하세요 (복사돼 있어요)'); }).catch(function () { });
+            var fs = r[1] || [];
+            if (fs.length && navigator.canShare && navigator.canShare({ files: fs })) {
+              navigator.share({ files: fs, text: txt, title: '보험 점검 리포트 예시' }).then(function () { toast('보냈어요 · 문구가 빠졌으면 붙여넣기 하세요 (복사돼 있어요)'); }).catch(function () { });
               toast('📋 문구는 복사해 뒀어요 · 받는 사람 고르고 붙여넣기도 돼요');
             } else {
-              var x = document.createElement('a'); x.href = 'report_sample.jpg'; x.download = '보험 점검 리포트 예시.jpg'; document.body.appendChild(x); x.click(); x.remove();
-              toast('🖼 예시 이미지를 저장하고 문구를 복사했어요 · 카톡에 이미지와 문구를 같이 보내세요');
+              fs.forEach(function (f, i) { setTimeout(function () { var x = document.createElement('a'); x.href = URL.createObjectURL(f); x.download = f.name; document.body.appendChild(x); x.click(); x.remove(); }, i * 600); });
+              toast('🖼 고객용 리포트·명함·리포트 예시를 저장하고 문구를 복사했어요 · 카톡에 같이 보내세요');
             }
           }).catch(function (m) { b.disabled = false; toast(String(m && m.message || m)); });
         };
