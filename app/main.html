@@ -308,7 +308,7 @@ function load() {
   }
   return call('apiBootstrap', KEY, S.as).then(function (d) {
     if (first && !cached && d.me.role === '지점장') S.tab = 'boss';
-    if (first && d.me.role === '파트너' && S.tab === 'home' && !S.partnerLanded) { S.partnerLanded = true; S.tab = 'sup'; }
+    if (first && d.me.role === '파트너' && S.tab === 'home' && !S.partnerLanded) { S.partnerLanded = true; S.tab = 'main'; }
     S.data = d; S.stale = false;
     if (d.me.role === '파트너') try { var ml = document.querySelector('link[rel=manifest]'); if (ml && ml.getAttribute('href').indexOf('partner') < 0) ml.setAttribute('href', 'manifest-partner.webmanifest'); var at = document.querySelector('meta[name=apple-mobile-web-app-title]'); if (at) at.setAttribute('content', '서울중앙지점 파트너'); document.title = '서울중앙지점 파트너'; } catch (e) { }
     if (document.getElementById('layer').innerHTML) renderBehind(); else render();
@@ -3646,7 +3646,7 @@ function navTabs() {
   var me = S.data.me, r = me.role;
   if (isSec()) return [['sup', '🏠', '홈'], ['talk', '💬', '톡톡'], ['ins', '🔑', '원수사']];
   if (cmMode()) return [['home', '☎', 'TA 지원'], ['sup', '🧾', '요청'], ['talk', '💬', '톡톡'], ['ins', '🔑', '원수사']];
-  if (isPartner()) return [['home', '👥', '내 고객'], ['sup', '🧾', '요청'], ['talk', '💬', '톡톡']];
+  if (isPartner()) return [['main', '🏠', '홈'], ['home', '👥', '내 고객'], ['sup', '🧾', '요청'], ['talk', '💬', '톡톡']];  /* v277: 파트너도 홈 */
   if (r === '지점장' && !mirror()) return [['main', '🏠', '홈'], ['talk', '💬', '톡톡'], ['home', '📞', '영업'], ['sup', '🧾', '서포트'], ['perf', '📈', '현황'], ['staff', '👥', '지점원']];
   return [['main', '🏠', '홈'], ['talk', '💬', '톡톡'], ['home', '📞', '영업'], ['sup', '🧾', '서포트'], ['perf', '📈', '현황']];
 }
@@ -9874,7 +9874,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '1215055356fe90';
+  var BUILD = '12150556d50770';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12042,13 +12042,13 @@ window.supFilesDl = function (id) {
 (function () {
   var lite = function () { return S.data && S.tab === 'main' && !isSec() && !cmMode() && !isPartner() && (S.data.me.role !== '지점장' || mirror()); };  /* v266: 파트너(한창완 팀장) 홈은 원래대로 */
   var css = document.createElement('style');
-  css.textContent = 'body.hmLite #prGo,body.hmLite #siCard,body.hmLite #ipCard,body.hmLite #arriveOn,body.hmLite #fbBtn,body.hmLite #ciBanner,body.hmLite #greetGo,body.hmLite #rjBtn,body.hmLite #kpiBox,body.hmLite #goalTile .gtLine,body.hmLite:not(.hmMirror) #app button.pcPrev{display:none!important}' +
+  css.textContent = 'body.ptHome #arriveOn,body.ptHome #ciBanner,body.hmLite #prGo,body.hmLite #siCard,body.hmLite #ipCard,body.hmLite #arriveOn,body.hmLite #fbBtn,body.hmLite #ciBanner,body.hmLite #greetGo,body.hmLite #rjBtn,body.hmLite #kpiBox,body.hmLite #goalTile .gtLine,body.hmLite:not(.hmMirror) #app button.pcPrev{display:none!important}' +
     '#hmTt{display:flex;gap:10px;align-items:center;width:calc(100% - 40px);margin:10px 20px 0;border:1.5px solid #B9D7CF;background:#F3FAF7;border-radius:16px;padding:12px 14px;font:inherit;text-align:left;cursor:pointer}' +
     '#hmTt b{font-size:15px}#hmTt small{display:block;color:#5B6B66;font-size:12.5px;margin-top:2px}#hmTt i{font-style:normal;background:#E0533B;color:#fff;border-radius:99px;font-size:11.5px;padding:1px 7px;margin-left:4px}';
   document.head.appendChild(css);
   var apply = function () {
     try {
-      var on = lite(); document.body.classList.toggle('hmLite', on); document.body.classList.toggle('hmMirror', !!(S.data && mirror()));  /* v267: 지점장이 지점원 화면 볼 때 PC 미리보기 버튼 살림 */
+      var on = lite(); document.body.classList.toggle('hmLite', on); document.body.classList.toggle('ptHome', !!(S.data && isPartner() && S.tab === 'main')); document.body.classList.toggle('hmMirror', !!(S.data && mirror()));  /* v267: 지점장이 지점원 화면 볼 때 PC 미리보기 버튼 살림 */
       var old = document.getElementById('hmTt'); if (old) old.remove();
       if (!on) return;
       document.querySelectorAll('#app button').forEach(function (b) { if (/PC 화면 미리보기/.test(b.textContent)) b.classList.add('pcPrev'); });
