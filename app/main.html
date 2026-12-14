@@ -9603,6 +9603,7 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
   var cs1 = callSheet; callSheet = function (id) { var r = cs1.apply(this, arguments); if (P && id === 'P1' && !P.done.open) { P.done.open = 1; toast('✅ 고객 열기 완료 · 이제 통화 결과를 하나 눌러 보세요'); bar(); } return r; };
   window.practiceStart = function () {
     if (!S.data || !S.data.home) { toast('홈이 다 불러와진 뒤에 눌러 주세요'); return; }
+    if (isPartner()) return;
     P = { done: {} }; S.tab = S.data.me.role === '파트너' ? 'home' : 'home';
     S.data.home.calls = [FAKE].concat((S.data.home.calls || []).filter(function (c) { return c.id !== 'P1'; }));
     closeSheet(); render(); bar();
@@ -9613,7 +9614,7 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
   var m0 = mainHtml;
   mainHtml = function () {
     var h = m0.apply(this, arguments);
-    if (!S.data || mirror() || ['TFA', '파트너'].indexOf(S.data.me.role) < 0 || done() || P) return h;
+    if (!S.data || mirror() || ['TFA'].indexOf(S.data.me.role) < 0 || done() || P) return h;  /* v287: 파트너(한창완 팀장) 연습 모드 없음 */
     var card = '<button class="card" id="prGo" style="width:calc(100% - 40px);display:flex;gap:12px;align-items:center;text-align:left;cursor:pointer;border:2px dashed #7A4FB0;background:#F5EFFC;margin-top:10px"><span style="font-size:26px">🎓</span><span style="flex:1"><b style="font-size:15px">1분 연습 · 가상 고객 홍길동</b><div class="mute" style="font-size:12px">고객 열기 → 결과 → 요청 → 명함 · 실제 기록은 안 남아요</div></span><span class="chip c-pur">시작 ›</span></button>';
     var i = h.indexOf('</h1></div></div>'); i = i < 0 ? 0 : i + 17;
     return h.slice(0, i) + card + h.slice(i);
@@ -9879,7 +9880,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121507514f02b0';
+  var BUILD = '12150806e77aad';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12048,7 +12049,7 @@ window.supFilesDl = function (id) {
 (function () {
   var lite = function () { return S.data && S.tab === 'main' && !isSec() && !cmMode() && !isPartner() && (S.data.me.role !== '지점장' || mirror()); };  /* v266: 파트너(한창완 팀장) 홈은 원래대로 */
   var css = document.createElement('style');
-  css.textContent = 'body.ptHome #arriveOn,body.ptHome #ciBanner,body.hmLite #prGo,body.hmLite #siCard,body.hmLite #ipCard,body.hmLite #arriveOn,body.hmLite #fbBtn,body.hmLite #ciBanner,body.hmLite #greetGo,body.hmLite #rjBtn,body.hmLite #kpiBox,body.hmLite #goalTile .gtLine,body.hmLite:not(.hmMirror) #app button.pcPrev{display:none!important}' +
+  css.textContent = 'body.ptHome #prGo,body.ptHome [data-prstart],body.ptHome #arriveOn,body.ptHome #ciBanner,body.hmLite #prGo,body.hmLite #siCard,body.hmLite #ipCard,body.hmLite #arriveOn,body.hmLite #fbBtn,body.hmLite #ciBanner,body.hmLite #greetGo,body.hmLite #rjBtn,body.hmLite #kpiBox,body.hmLite #goalTile .gtLine,body.hmLite:not(.hmMirror) #app button.pcPrev{display:none!important}' +
     '#hmTt{display:flex;gap:10px;align-items:center;width:calc(100% - 40px);margin:10px 20px 0;border:1.5px solid #B9D7CF;background:#F3FAF7;border-radius:16px;padding:12px 14px;font:inherit;text-align:left;cursor:pointer}' +
     '#hmTt b{font-size:15px}#hmTt small{display:block;color:#5B6B66;font-size:12.5px;margin-top:2px}#hmTt i{font-style:normal;background:#E0533B;color:#fff;border-radius:99px;font-size:11.5px;padding:1px 7px;margin-left:4px}';
   document.head.appendChild(css);
