@@ -9841,7 +9841,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121421296d5e3e';
+  var BUILD = '12142148ac0ec5';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12315,6 +12315,7 @@ window.supFilesDl = function (id) {
     ask: ['🔎 애스크나우', '애스크나우를 바로 열어요.', null],
     pf: ['📈 내 성과', '', '이번 달 내 성과 어때?'],
     si: ['💰 시책 분석', '', null],
+    insf: ['🏢 원수사 바로가기', '', null],
     how: ['🏆 레벨업', '', null]
   };
   var row = function () { return '<div id="ttHelp">' + Object.keys(T).map(function (k) { return '<button data-tth="' + k + '">' + T[k][0] + '</button>'; }).join('') + '</div>'; };
@@ -12338,6 +12339,7 @@ window.supFilesDl = function (id) {
       window.baForm(k); return;
     }
     if (k === 'how') { if (window.ttLvShow) window.ttLvShow(); return; }
+    if (k === 'insf') { try { window.ttGo('insf'); } catch (x) { } return; }
     if (k === 'si') { if (window.ttSiAns) window.ttSiAns('이번 달 시책 분석 보여줘'); return; }
     if (k === 'ask') { (window.openAsk ? window.openAsk() : window.open('https://asknow.kr/', '_blank')); return; }
     if (k === 'cl') {
@@ -12452,7 +12454,7 @@ window.supFilesDl = function (id) {
   var find = function (v, L) { v = v.toLowerCase(); var a = allCos().filter(function (c) { return c.toLowerCase().indexOf(v) >= 0 && (!L || L.indexOf(c) < 0); }); return a.filter(function (c) { return c.toLowerCase().indexOf(v) === 0; }).concat(a.filter(function (c) { return c.toLowerCase().indexOf(v) !== 0; })); };
   var F = null;
   var open = function (focus) {
-    F = { rg: [], ag: [], ba: [], kind: 'old', name: '', paste: '', q: { rg: '', ag: '', ba: '' }, open: {}, focus: null };
+    F = { rg: [], ag: [], ba: [], kind: '', name: '', paste: '', q: { rg: '', ag: '', ba: '' }, open: {}, focus: null };
     draw();
   };
   var favs = function (k) { return k === 'ag' ? ['세일즈플러스'] : k === 'rg' ? [pick(/메리츠/, '메리츠화재'), pick(/롯데/, '롯데손보'), pick(/^KB손/, 'KB손보')] : [pick(/롯데/, '롯데손보'), pick(/메리츠/, '메리츠화재'), pick(/^KB손/, 'KB손보')]; };
@@ -12468,13 +12470,24 @@ window.supFilesDl = function (id) {
         (sug.length ? '<div class="sug">' + sug.map(function (c) { return '<button data-bas="' + k + '|' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div>' : '') : '') + '</div>';
   };
   var draw = function () {
-    var h = '<div id="baF"><h3 style="margin:0">👤 고객 요청</h3><div class="mute" style="font-size:12px;margin-top:1px">필요한 보험사만 누르세요 · 한 번에 요청돼요</div>' +
-      sec('rg', '고객등록') + sec('ag', '정보동의') + sec('ba', '보장분석') +
-      '<div class="sec2 on"><div class="row1" style="flex-wrap:nowrap"><b>고객</b><div class="tg" style="flex:1"><button class="btn' + (F.kind === 'old' ? ' pri' : '') + '" data-bak="old">기계약자</button><button class="btn' + (F.kind === 'new' ? ' pri' : '') + '" data-bak="new">신규</button></div></div>' +
-      (F.kind === 'old' ? '<input class="fld" id="baName" placeholder="고객 이름만 적어 주세요" value="' + esc(F.name) + '" style="margin-top:6px" autocomplete="off">'
-        : '<textarea id="baPaste" style="margin-top:6px" placeholder="아무렇게나 적거나 붙여 넣어도 알아서 읽어요 😊">' + esc(F.paste) + '</textarea>' +
-        '<label class="btn" style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;min-height:34px;font-size:13px;cursor:pointer">📷 사진·캡처 올리기' + (F.files && F.files.length ? ' <b style="color:#0F6B55">(' + F.files.length + '장 ✓)</b>' : '') + '<input type="file" id="baFile" accept="image/*,application/pdf" multiple style="display:none"></label>') + '</div>' +
-      '<div style="display:flex;gap:6px;margin-top:9px"><button class="btn" style="flex:1;margin:0;min-height:42px;color:var(--mute)" id="baX">닫기</button><button class="btn pri" style="flex:2;margin:0;min-height:42px" id="baGo">요청 보내기</button></div></div>';
+    var h;
+    if (!F.kind) {
+      /* 1단계: 신규인가요 · 기존인가요 → 필요한 칸만 */
+      h = '<div id="baF"><h3 style="margin:0">👤 고객 요청</h3><div class="mute" style="font-size:12.5px;margin-top:2px">어떤 고객인가요?</div>' +
+        '<button class="btn pri" data-bak="new" style="width:100%;margin-top:12px;min-height:58px;font-size:16px;text-align:left;padding:10px 14px">🆕 신규 고객이에요<br><small style="opacity:.85;font-weight:600">세일즈플러스 정보동의 · 고객등록 · 보장분석</small></button>' +
+        '<button class="btn" data-bak="old" style="width:100%;margin-top:8px;min-height:58px;font-size:16px;text-align:left;padding:10px 14px">🔁 기존(기계약) 고객이에요<br><small class="mute" style="font-weight:600">이름만 적고 보장분석</small></button>' +
+        '<button class="btn" style="width:100%;margin-top:10px;min-height:40px;color:var(--mute)" id="baX">닫기</button></div>';
+    } else {
+      var nw = F.kind === 'new';
+      h = '<div id="baF"><h3 style="margin:0">' + (nw ? '🆕 신규 고객 요청' : '🔁 기존 고객 요청') + ' <a href="#" data-bak="" style="font-size:12px;font-weight:600;color:var(--mute)">바꾸기</a></h3>' +
+        '<div class="mute" style="font-size:12px;margin-top:1px">' + (nw ? '세일즈플러스 정보동의는 자동으로 들어가요 · 필요한 보험사만 누르세요' : '보장분석 보험사만 누르고 이름만 적으면 돼요') + '</div>' +
+        (nw ? sec('ag', '정보동의') + sec('rg', '고객등록') + sec('ba', '보장분석') : sec('ba', '보장분석') + (F.more ? sec('rg', '고객등록') + sec('ag', '정보동의') : '<a href="#" id="baMore" style="display:block;font-size:12px;margin-top:6px;color:var(--mute)">＋ 고객등록·정보동의도 필요해요</a>')) +
+        '<div class="sec2 on"><div class="row1"><b>고객</b><span class="mute" style="font-size:12px">' + (nw ? '아무렇게나 적거나 사진을 올려도 알아서 읽어요' : '이름만 적어 주세요') + '</span></div>' +
+        (!nw ? '<input class="fld" id="baName" placeholder="고객 이름" value="' + esc(F.name) + '" style="margin-top:6px" autocomplete="off">'
+          : '<textarea id="baPaste" style="margin-top:6px" placeholder="이름·주민번호·연락처·주소 등 편하게 😊">' + esc(F.paste) + '</textarea>' +
+          '<label class="btn" style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;min-height:34px;font-size:13px;cursor:pointer">📷 사진·캡처 올리기' + (F.files && F.files.length ? ' <b style="color:#0F6B55">(' + F.files.length + '장 ✓)</b>' : '') + '<input type="file" id="baFile" accept="image/*,application/pdf" multiple style="display:none"></label>') + '</div>' +
+        '<div style="display:flex;gap:6px;margin-top:9px"><button class="btn" style="flex:1;margin:0;min-height:42px;color:var(--mute)" id="baX">닫기</button><button class="btn pri" style="flex:2;margin:0;min-height:42px" id="baGo">요청 보내기</button></div></div>';
+    }
     var sh = document.querySelector('#layer .sheet'), sc = sh ? sh.scrollTop : 0;
     openSheet(h);
     sh = document.querySelector('#layer .sheet'); if (sh) sh.scrollTop = sc;
@@ -12489,7 +12502,8 @@ window.supFilesDl = function (id) {
     q('[data-bax]').forEach(function (b) { b.onclick = function () { keep(); F.focus = null; var a = b.dataset.bax.split('|'), L = F[a[0]]; L.splice(L.indexOf(a[1]), 1); draw(); }; });
     var bf = document.getElementById('baFile'); if (bf) bf.onchange = function () { keep(); F.files = [].slice.call(bf.files || []); draw(); };
     q('[data-bao]').forEach(function (b) { b.onclick = function () { keep(); var k = b.dataset.bao; F.open[k] = !F.open[k]; F.q[k] = ''; F.focus = F.open[k] ? k : null; draw(); }; });
-    q('[data-bak]').forEach(function (b) { b.onclick = function () { keep(); F.kind = b.dataset.bak; draw(); }; });
+    q('[data-bak]').forEach(function (b) { b.onclick = function (e) { if (e) e.preventDefault(); keep(); F.kind = b.dataset.bak; if (F.kind === 'new' && F.ag.indexOf('세일즈플러스') < 0) F.ag.unshift('세일즈플러스'); if (F.kind === 'old') F.ag = F.ag.filter(function (c) { return c !== '세일즈플러스'; }); draw(); }; });
+    var bm = document.getElementById('baMore'); if (bm) bm.onclick = function (e) { e.preventDefault(); keep(); F.more = 1; draw(); };
     q('[data-baq]').forEach(function (inp) {
       var k = inp.dataset.baq, t = null;
       inp.oninput = function () {
@@ -12512,6 +12526,7 @@ window.supFilesDl = function (id) {
       if (F.focus === k) { inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (x) { } }
     });
     document.getElementById('baX').onclick = function () { F = null; closeSheet(); };
+    if (!document.getElementById('baGo')) return;
     document.getElementById('baGo').onclick = function () {
       keep();
       if (!F.rg.length && !F.ag.length && !F.ba.length) { toast('고객등록·정보동의·보장분석 중 보험사를 골라 주세요'); return; }
