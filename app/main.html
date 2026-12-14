@@ -1293,7 +1293,7 @@ function loadPros() {
   call('apiProspects', KEY, S.as).then(function (l) { S.pros = l; if (S.tab === 'cust') renderBehind(); }).catch(toast);
 }
 function custHtml() {
-  var html = '<div class="top"><div><small><button class="link" style="border:0;background:none;padding:0;color:var(--g);font-weight:700;font-size:13px" data-tab-go="soon">‹ 더보기</button></small><h1>고객</h1></div>' +
+  var html = (!isPartner() && !cmMode() && !isSec() ? salesSeg() : '') + '<div class="top"><div><small><button class="link" style="border:0;background:none;padding:0;color:var(--g);font-weight:700;font-size:13px" data-tab-go="soon">‹ 더보기</button></small><h1>고객</h1></div>' +
     '<button class="pill" style="border:0" id="prosAdd">＋ 가망고객</button></div>' +
     '<div class="search"><input id="cq" type="search" placeholder="이름 또는 전화 뒷자리 4자리 (계약·가망 모두)" value="' + esc(S.cq || '') + '"></div>';
   if (S.cq && S.cres) {
@@ -5111,9 +5111,9 @@ var BANG_T = [['대신 전화', '📞', '미터치·부재 고객에게 대신 �
 var TA_ST = [['1 미터치', '미터치'], ['2 재컨택', '재컨택'], ['3 부재 재통화', '부재'], ['4 거절 재접촉', '거절'], ['AP확보', 'AP']];
 function salesOn() { return S.tab === 'home' && !isPartner() && !cmMode() && !isSec(); }
 function salesSeg() {
-  var cur = S.sTab || 'today';
-  return '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin:10px 14px 4px;background:#E4EBE8;border-radius:12px;padding:4px;position:sticky;top:0;z-index:4">' +
-    [['today', '오늘'], ['ta', 'TA'], ['ap', 'AP'], ['ct', '기계약자'], ['req', '🙋 요청']].map(function (x) {
+  var cur = S.tab === 'cust' ? 'cust' : (S.sTab || 'today');
+  return '<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin:10px 14px 4px;background:#E4EBE8;border-radius:12px;padding:4px;position:sticky;top:0;z-index:4">' +
+    [['today', '오늘'], ['ta', 'TA'], ['ap', 'AP'], ['ct', '기계약자'], ['cust', '👥 고객'], ['req', '🙋 요청']].map(function (x) {
       var on = cur === x[0];
       return '<button data-stab="' + x[0] + '" style="border:0;border-radius:9px;padding:9px 0;font-weight:900;font-size:13px;background:' + (on ? (x[0] === 'req' ? '#FFF3C4' : '#fff') : 'transparent') + ';color:' + (on ? (x[0] === 'req' ? '#7A5A00' : 'var(--g)') : '#5F6F6B') + (on ? ';box-shadow:0 1px 3px #0002' : '') + '">' + x[1] + '</button>';
     }).join('') + '</div>';
@@ -5249,7 +5249,7 @@ var bind95 = bind;
 bind = function () {
   bind95.apply(this, arguments);
   if (!salesOn()) return;
-  document.querySelectorAll('[data-stab]').forEach(function (b) { b.onclick = function () { S.sTab = b.dataset.stab; renderBehind(); window.scrollTo(0, 0); }; });
+  document.querySelectorAll('[data-stab]').forEach(function (b) { b.onclick = function () { if (b.dataset.stab === 'cust') { S.tab = 'cust'; S.pros = null; render(); } else { S.sTab = b.dataset.stab; renderBehind(); } window.scrollTo(0, 0); }; });
   var q = document.getElementById('taQ'); if (q) q.oninput = function () { S.taQ = q.value; renderBehind(); };
   document.querySelectorAll('[data-tag]').forEach(function (b) { b.onclick = function () { S.taG = b.dataset.tag; S.taSt = ''; renderBehind(); }; });
   document.querySelectorAll('[data-tst]').forEach(function (b) { b.onclick = function () { S.taSt = b.dataset.tst; renderBehind(); }; });
@@ -9839,7 +9839,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12141608a41f9b';
+  var BUILD = '12141617f13d78';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -11524,32 +11524,47 @@ document.addEventListener('click', function (e) {
   };
 })();
 
-/* v217 · 톡톡이에게 묻기: 「내 성과 어때?」 같은 질문은 보내지 않고 톡톡 안에서 글로 바로 답 · 자세히는 버튼 */
+/* v217→v221 · 톡톡이와 대화: 질문하면 보내지 않고 톡톡 안에서 AI 비서가 앞 대화를 기억하며 답 · 「대화 끝내기」 전까지 이어서 대화 */
 (function () {
   var css = document.createElement('style');
-  css.textContent = '#ttAns{margin:10px 0;background:#F3F8F6;border:1.5px solid #CFE3DB;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.6;white-space:pre-wrap}#ttAns .h{font-weight:900;color:#0F6B55;margin-bottom:4px}#ttAns button{margin:8px 6px 0 0;border:1.5px solid #0F6B55;background:#fff;color:#0F6B55;border-radius:10px;padding:5px 10px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}';
+  css.textContent = '#ttAns{margin:10px 0;background:#F3F8F6;border:1.5px solid #CFE3DB;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.6}#ttAns .h{display:flex;justify-content:space-between;align-items:center;font-weight:900;color:#0F6B55;margin-bottom:6px}#ttAns .q,#ttAns .a{white-space:pre-wrap;border-radius:12px;padding:7px 10px;margin:5px 0;max-width:88%}#ttAns .q{background:#0F6B55;color:#fff;margin-left:auto}#ttAns .a{background:#fff;border:1px solid #DCE5E2}#ttAns button{margin:6px 6px 0 0;border:1.5px solid #0F6B55;background:#fff;color:#0F6B55;border-radius:10px;padding:4px 10px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}#ttAns .h button{margin:0;border-color:#B9CBC4;color:#55706A}';
   document.head.appendChild(css);
-  var Q = /(성과|실적|목표|시책|월초|환산|AP|PT|청약|몇\s*통|통화\s*몇)/i, ASK = /(\?|어때|어떻게|얼마|몇|알려|보여|됐|되나|나와)/;
-  var show = function (h) {
-    var old = document.getElementById('ttAns'); if (old) old.remove();
+  var ASK = /(\?|？|어때|어떻게|얼마|몇|알려|보여|됐|되나|나와|뭐|무엇|왜|할까|추천|방법|궁금|맞아|가능|있어|없어)/;
+  var REQ = /(분석|동의|등록|배서|청구|전체\s*조회)/, STAFF = /@\S|윤혜정|방은미|실장|매니저/;
+  var H = function () { return S.ttHist || (S.ttHist = []); };
+  var draw = function (busy) {
+    var old = document.getElementById('ttAns'); if (!S.ttChat) { if (old) old.remove(); return; }
     var list = document.getElementById('tkList') || document.getElementById('app'); if (!list) return;
-    var d = document.createElement('div'); d.id = 'ttAns'; d.innerHTML = h; list.appendChild(d);
-    try { d.scrollIntoView({ block: 'nearest' }); } catch (e) { }
-    return d;
+    var perf = H().some(function (m) { return m.role === 'user' && /(성과|실적|목표|시책|AP|청약)/i.test(m.text); });
+    var h = '<div class="h"><span>🤖 톡톡이와 대화 중 · 이어서 입력하면 톡톡이가 답해요</span><button data-ttx="end">대화 끝내기</button></div>' +
+      H().map(function (m) { return '<div class="' + (m.role === 'user' ? 'q' : 'a') + '">' + esc(m.text) + '</div>'; }).join('') +
+      (busy ? '<div class="a">생각하는 중…</div>' : '') +
+      '<div>' + (perf ? '<button data-ttx="perf">📊 자세히 보기 (현황)</button>' : '') + '<button data-ttx="send">📨 마지막 질문 실장님·매니저님께 보내기</button></div>';
+    if (!old) { old = document.createElement('div'); old.id = 'ttAns'; list.appendChild(old); }
+    old.innerHTML = h; try { old.scrollIntoView({ block: 'end' }); } catch (e) { }
+  };
+  var ask = function (v) {
+    H().push({ role: 'user', text: v }); S.ttChat = 1; draw(true);
+    call('apiTtChat', KEY, S.as || '', H().slice(-12)).then(function (r) { H().push({ role: 'ai', text: r && r.text || '잘 모르겠어요.' }); draw(); })
+      .catch(function (m) { H().push({ role: 'ai', text: String(m && m.message || m) }); draw(); });
   };
   window.addEventListener('click', function (e) {
-    var sd = e.target && e.target.closest && e.target.closest('#tkSend'); if (!sd || !S.data || S.tab !== 'talk' || S.tkRoom === '@지점' || S.tkStat) return;
+    var x = e.target.closest && e.target.closest('[data-ttx]');
+    if (x) {
+      e.preventDefault(); e.stopPropagation(); var k = x.dataset.ttx;
+      if (k === 'end') { S.ttChat = 0; S.ttHist = []; draw(); }
+      else if (k === 'perf') { S.ttChat = 0; draw(); S.tab = 'perf'; render(); window.scrollTo(0, 0); }
+      else if (k === 'send') { var q = H().filter(function (m) { return m.role === 'user'; }).pop(); S.ttChat = 0; draw(); var inp = document.getElementById('tkIn'); if (q && inp) { inp.value = q.text; var sd = document.getElementById('tkSend'); S.ttBypass = 1; if (sd) sd.click(); S.ttBypass = 0; } }
+      return;
+    }
+    var sd = e.target && e.target.closest && e.target.closest('#tkSend'); if (!sd || S.ttBypass || !S.data || S.tab !== 'talk' || S.tkRoom === '@지점' || S.tkStat) return;
     var inp = document.getElementById('tkIn'), v = inp ? inp.value.trim() : '';
-    if (!v || /@\S/.test(v) || /윤혜정|방은미|실장|매니저/.test(v) || !(Q.test(v) && ASK.test(v))) return;
+    if (!v || STAFF.test(v) || (REQ.test(v) && /요청|부탁|해\s*주|드려|해줘|좀/.test(v))) return;  // 요청은 원래대로 자동 요청
+    if (!S.ttChat && !ASK.test(v)) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    inp.value = '';
-    show('<div class="h">🤖 톡톡이</div>확인하고 있어요…');
-    call('apiTtAsk', KEY, S.as || '', v).then(function (r) {
-      if (!r) { show('<div class="h">🤖 톡톡이</div>무슨 말씀인지 잘 모르겠어요. 「내 성과 어때?」처럼 물어봐 주세요.'); return; }
-      var d = show('<div class="h">🤖 톡톡이</div>' + esc(r.text) + (r.go ? '<div><button data-ttgo="' + esc(r.go) + '">📊 자세히 보기</button><button data-ttgo="">닫기</button></div>' : ''));
-      if (d) d.querySelectorAll('[data-ttgo]').forEach(function (b) { b.onclick = function () { d.remove(); if (b.dataset.ttgo) { S.tab = b.dataset.ttgo; render(); window.scrollTo(0, 0); } }; });
-    }).catch(function (m) { show('<div class="h">🤖 톡톡이</div>' + esc(String(m && m.message || m))); });
+    inp.value = ''; ask(v);
   }, true);
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { if (S.ttChat && S.tab === 'talk') draw(); } catch (e) { } return x; };
 })();
 
 /* v218 · 지점장님이 지점원 화면을 볼 때(👀 실제 화면): 「🔄 새로고침」으로 그 사람 화면을 바로 다시 불러오기 */
@@ -11586,6 +11601,36 @@ document.addEventListener('click', function (e) {
     return p;
   };
 })();
+
+/* v220 · 톡톡 현황 · 방 목록 · 요청 목록도 지난번 내용을 먼저 보여 주고 뒤에서 새로 받기 (기다림 줄이기) */
+(function () {
+  var M = { apiReqBoard: 'rqb', apiTalkRooms: 'tkRooms', apiSupList: 'srList' };
+  var LK = function (f) { return 'swr_' + KEY + '_' + f; };
+  var warm = function () {
+    if (!S || !S.data) return;
+    Object.keys(M).forEach(function (f) {
+      if (S[M[f]]) return;
+      try { var v = JSON.parse(localStorage.getItem(LK(f)) || 'null'); if (v && v.who === (S.as || '') + '|' + S.data.me.name) {
+        S[M[f]] = v.d;
+        // 기억해 둔 걸 먼저 보여 주고, 바로 한 번 새로 받아 바꿔 끼움
+        (f === 'apiSupList' ? call(f, KEY, '') : call(f, KEY)).then(function (d) { S[M[f]] = d; try { if (typeof renderBehind === 'function' && document.querySelector('#layer .sheet')) renderBehind(); else render(); } catch (e) { } }, function () { });
+      } } catch (e) { }
+    });
+  };
+  var c0 = call; call = function (fn, k, a1) {
+    var p = c0.apply(this, arguments);
+    if (M[fn] && !(fn === 'apiSupList' && a1)) p.then(function (d) { try { localStorage.setItem(LK(fn), JSON.stringify({ who: (S.as || '') + '|' + (S.data && S.data.me.name), d: d })); } catch (e) { } }, function () { });
+    return p;
+  };
+  var r0 = render; render = function () { try { warm(); } catch (e) { } return r0.apply(this, arguments); };
+})();
+
+/* v222 · 영업 탭에 「👥 고객」: 가망·신규 고객 목록(단계·다음 할 일 날짜) + 계약·가망 모두 이름 검색 */
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('[data-stab]'); if (!b || S.tab !== 'cust') return;
+  e.preventDefault(); e.stopPropagation();
+  if (b.dataset.stab !== 'cust') { S.sTab = b.dataset.stab; S.tab = 'home'; render(); window.scrollTo(0, 0); }
+}, true);
 </script>
 </body>
 </html>
