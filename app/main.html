@@ -9840,7 +9840,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121420069fc5d9';
+  var BUILD = '12142014b25bcc';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12247,6 +12247,37 @@ window.supFilesDl = function (id) {
     if (/Android/i.test(navigator.userAgent)) return 'intent://' + path + '#Intent;scheme=tmap;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.skt.tmap.ku;S.browser_fallback_url=' + encodeURIComponent('https://play.google.com/store/apps/details?id=com.skt.tmap.ku') + ';end';
     return 'tmap://' + path;
   };
+})();
+
+/* v249 · 고객 화면 「📇 연락처 저장」: 휴대폰 주소록에 바로 저장 (vCard) · 이름 + 번호 + 메모(AP 일정·주소)만 */
+(function () {
+  var vEsc = function (x) { return String(x || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/[,;]/g, function (m) { return '\\' + m; }); };
+  window.saveContact = function (c) {
+    var ph = digits(c.phone || ''); if (!ph) { toast('연락처가 없어요'); return; }
+    var v = c.visit || {}, grp = c.grp || '';
+    var tag = v.date ? 'AP ' + v.date.slice(5).replace('-', '/') : (grp === '이관 고객' ? '이관' : grp === '가망고객' ? '가망' : 'TA');
+    var full = c.name + ' 고객 (' + tag + ')';
+    var note = ['A+에셋 서울중앙지점 고객', grp, v.date ? '방문 ' + v.date + ' ' + (v.time || '') + (v.place ? ' · ' + v.place : '') : '', c.co ? '보험사 ' + c.co : ''].filter(Boolean).join(' / ');
+    var tel = ph.replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3');
+    var card = ['BEGIN:VCARD', 'VERSION:3.0', 'N:' + vEsc(full) + ';;;;', 'FN:' + vEsc(full), 'TEL;TYPE=CELL:' + tel, 'NOTE:' + vEsc(note), 'CATEGORIES:A+에셋 고객', 'END:VCARD'].join('\r\n');
+    var blob = new Blob([card], { type: 'text/vcard;charset=utf-8' }), name = c.name + '.vcf';
+    var f = null; try { f = new File([blob], name, { type: 'text/vcard' }); } catch (e) { }
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    toast('📇 위 알림의 「열기」(또는 다운로드에서 ' + name + ')를 누르면 주소록에 「' + full + '」로 저장돼요');
+  };
+  var put = function (c) {
+    try {
+      if (!c || !c.phone) return;
+      var L = document.querySelector('#layer .sheet') || document;
+      if (L.querySelector('#ctSave')) return;
+      var a = L.querySelector('a[href^="tel:"]'); if (!a) return;
+      var b = document.createElement('button'); b.id = 'ctSave'; b.className = 'btn'; b.style.cssText = 'width:100%;margin-top:8px;min-height:40px;font-size:13.5px';
+      b.textContent = '📇 휴대폰 연락처에 저장 (' + c.name + ' 고객)'; b.onclick = function () { saveContact(c); };
+      var row = a.parentNode; (L.querySelector('#mv2Row') || row).after(b);
+    } catch (e) { }
+  };
+  var s0 = callSheet; callSheet = function (id) { var r = s0.apply(this, arguments); try { put(findCall(id)); } catch (e) { } return r; };
+  var d0 = custDraw; custDraw = function (c) { d0.apply(this, arguments); put(c); };
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
