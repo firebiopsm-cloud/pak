@@ -8649,7 +8649,7 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
   });
 
   /* ---- 따라하기 (콜 매니저 · 휴대폰/PC 같은 순서) ---- */
-  var NID = 'cm163';
+  var NID = 'cm164';
   var isCm = function () { return S.data && ['콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0; };
   var key = function () { return 'cmg_' + NID + '_' + S.data.me.name; };
   var STEPS = [
@@ -8659,8 +8659,9 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
     { sel: '[data-cmres$="|AP확보"]', t: '④ AP면 일정까지', b: '<b>AP</b>를 누르면 날짜 · 시간을 고르는 창이 떠요. 저장하면 담당자 캘린더에 들어가고 톡톡으로 알려요.' },
     { sel: '[data-cmhist]', t: '⑤ 지난 기록 보기', b: '전화 전에 한 번 보세요. <b>5월부터 콜 시트에 적은 기록</b>이 다 들어 있어요.<br>이제 콜 시트에는 적지 않고 <b>앱에만</b> 남기면 돼요.' },
     { sel: '#cmTabs', t: '⑥ 거절 · 연락처 탭', b: '<b>🔁 거절</b>: 90일 지난 거절 고객 다시 연락 (한 달 5명).<br><b>📵 연락처</b>: 번호 없는 고객 → 원수사에서 찾아 입력.' },
-    { sel: '#toRecent', t: '⑦ 잘못 눌렀으면', b: '오른쪽 위 「오늘 N통」을 누르면 오늘 기록이 나와요. 눌러서 고치거나 지울 수 있어요.' },
-    { sel: '#pgHelp', t: '⑧ 다시 보기', b: '❓ 버튼을 누르면 이 따라하기를 언제든 다시 볼 수 있어요.' }
+    { sel: '#crCoach', t: '⑦ 🎙 녹음 올리기 · 🎯 콜 코칭', b: '결과를 누르면 위에 <b>「🎙 방금 통화 · 녹음 올리기」</b>가 떠요. 의미 있는 통화(AP · 재통화 약속 · 긴 거절)만 골라 올리면 돼요.<br>AI가 <b>요약 3줄 · 고객 관심사 · 다음 약속</b>을 고객 메모에 넣고, AP면 담당자에게 톡톡으로 보내요.<br><b>코칭 보기</b>: 잘한 점 · 고칠 점 · 써볼 멘트 · 이번 주 점수.' },
+    { sel: '#toRecent', t: '⑧ 잘못 눌렀으면', b: '오른쪽 위 「오늘 N통」을 누르면 오늘 기록이 나와요. 눌러서 고치거나 지울 수 있어요.' },
+    { sel: '#pgHelp', t: '⑨ 다시 보기', b: '❓ 버튼을 누르면 이 따라하기를 언제든 다시 볼 수 있어요.' }
   ];
   var close = function () { ['pgDim', 'pgHole', 'pgCard'].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); }); };
   var find = function (sel) { var l = document.querySelectorAll(sel); for (var i = 0; i < l.length; i++) { var r = l[i].getBoundingClientRect(); if (r.width > 10 && r.height > 10) return l[i]; } return null; };
@@ -8671,7 +8672,7 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
     close();
     if (i < 0) {
       var o = mk('<span class="chip" style="background:#FFF4E0;color:#8A5A00;font-weight:900">콜 매니저</span><h3>☎ TA 지원 따라하기 (1분)</h3>' +
-        '<div>새 화면이에요. <b>사람 고르기 → 전화 → 결과 한 번</b>이면 끝!<br>여덟 군데만 같이 볼게요.</div>' +
+        '<div>새 화면이에요. <b>사람 고르기 → 전화 → 결과 한 번</b>이면 끝!<br>아홉 군데만 같이 볼게요. 새로 생긴 <b>🎙 녹음 → AI 요약 · 콜 코칭</b>도 있어요.</div>' +
         '<div style="background:#F6F8F7;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:13.5px">📌 예전 콜 시트 기록은 앱에 모두 옮겨 두었어요. 이제 기록은 <b>앱에서만</b> 해 주세요.</div>' +
         '<div class="pgb"><button id="pgLater">나중에</button><button class="pri" id="pgGo">▶ 따라 하기</button></div>');
       if (isWide()) center(o.c); else o.c.style.top = '25%';
@@ -8735,6 +8736,149 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
     show(-1);
   };
   setTimeout(auto, 7000);
+})();
+
+/* ---------- v164 통화 녹음 → AI 통화 요약 (지점원 상담 준비) · 콜 코칭 (콜 매니저) · 상담 리포트 사용 안내 ---------- */
+(function () {
+  var css = document.createElement('style');
+  css.textContent = '.crBox{background:#F4F8FF;border:1.5px solid #C9D8F0;border-radius:14px;padding:12px 14px;margin:10px 0;font-size:13.5px;line-height:1.6}.crBox h5{margin:0 0 4px;font-size:14.5px;color:#1F4E96}' +
+    '.crBox .k{color:#5B6B80;font-size:12px;font-weight:800;margin-top:6px}.crUp{width:100%;margin-top:8px;border:1.5px dashed #2F6BC0;color:#2F6BC0;background:#fff;border-radius:12px;padding:10px;font:inherit;font-weight:800;cursor:pointer}' +
+    '.cmStrip{display:flex;gap:8px;margin:10px 20px 0;align-items:center;background:#FFF8E6;border:1.5px solid #F0D48A;border-radius:14px;padding:10px 12px;font-size:13.5px}.cmStrip b{flex:1;min-width:0}' +
+    '.cmStrip button{border:0;border-radius:10px;padding:8px 12px;font:inherit;font-weight:800;cursor:pointer;background:#0F6B55;color:#fff;white-space:nowrap}.cmStrip button.sub{background:#fff;color:#0F6B55;border:1.5px solid #0F6B55}' +
+    '.rpTip{background:#FFF8E6;border:1.5px solid #F0D48A;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.7;margin-bottom:10px}';
+  document.head.appendChild(css);
+  var isCm = function () { return S.data && ['콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0 && !S.asRole; };
+
+  /* 녹음 파일 고르기 → 업로드 → 결과 */
+  var pick = function (c, res) {
+    var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'audio/*,.m4a,.mp3,.amr,.wav,.aac,.ogg';
+    inp.onchange = function () {
+      var f = inp.files && inp.files[0]; if (!f) return;
+      if (f.size > 12 * 1024 * 1024) { toast('녹음 파일이 너무 커요 (12MB까지 · 약 10분)'); return; }
+      openSheet('<span class="chip c-blue">통화 요약</span><h4 style="margin-top:6px">' + esc(c.name) + ' 고객님</h4><div class="loading" style="padding:34px 0">🎧 AI가 통화를 듣는 중… (1분 정도)<br><span class="mute" style="font-size:12px">창을 닫지 말고 기다려 주세요</span></div>');
+      var rd = new FileReader();
+      rd.onload = function () {
+        var b64 = String(rd.result).split(',')[1];
+        call('apiCallRec', KEY, S.as, c.id, res || c.last || c.status || '', f.name, f.type, b64).then(function (r) { S.crCache = S.crCache || {}; S.crCache[c.id] = [r]; showRec(c, r); })
+          .catch(function (m) { toast(m); closeSheet(); });
+      };
+      rd.readAsDataURL(f);
+    };
+    inp.click();
+  };
+  var li = function (a) { return (a || []).map(function (x) { return '· ' + esc(x); }).join('<br>'); };
+  var recHtml = function (r, full) {
+    if (!r) return '';
+    var co = r.coach || {};
+    return '<div class="crBox"><h5>📞 통화 요약 <span class="mute" style="font-size:11.5px;font-weight:700">' + esc(String(r.at).slice(5, 16)) + ' · ' + esc(r.by) + '</span></h5>' +
+      '<div style="white-space:pre-line">' + esc(r.sum) + '</div>' +
+      (r.react ? '<div class="k">고객 반응</div>' + esc(r.react) : '') + (r.interest ? '<div class="k">관심사 · 걱정</div>' + esc(r.interest) : '') + (r.next ? '<div class="k">다음 약속</div>' + esc(r.next) : '') +
+      (full && (co.good || co.fix) ? '<div style="border-top:1px dashed #C9D8F0;margin-top:10px;padding-top:8px"><h5>🎯 콜 코칭' + (r.score ? ' · ' + esc(r.score) + '점' : '') + '</h5>' +
+        (co.good && co.good.length ? '<div class="k">👍 잘한 점</div>' + li(co.good) : '') + (co.fix && co.fix.length ? '<div class="k">🔧 고칠 점</div>' + li(co.fix) : '') +
+        (co.tryLine ? '<div class="k">💬 다음에 써볼 멘트</div>「' + esc(co.tryLine) + '」' : '') + (co.objection ? '<div class="k">거절·망설인 이유</div>' + esc(co.objection) : '') + '</div>' : '') + '</div>';
+  };
+  var showRec = function (c, r) {
+    openSheet('<span class="chip c-blue">통화 요약 완료</span><h4 style="margin-top:6px">' + esc(c.name) + ' 고객님</h4>' + recHtml(r, isCm() || S.data.me.name === r.by) +
+      '<div class="note" style="font-size:12px">고객 메모와 상담 리포트(상담용)에 자동으로 들어갔어요' + (isCm() && /AP/.test(r.res) ? ' · 담당자에게 톡톡으로도 보냈어요' : '') + '</div>' +
+      '<button class="btn pri" style="width:100%;margin-top:10px" id="closeBtn">확인</button>');
+    document.getElementById('closeBtn').onclick = function () { closeSheet(); if (isCm()) { S.cmLast = null; renderBehind(); } };
+  };
+  window.crPick = pick;
+
+  /* 콜 매니저: 결과 누른 직후 「방금 통화 녹음 올리기」 · 콜 코칭 */
+  var call0 = call;
+  call = function (fn) {
+    var a = arguments, p = call0.apply(this, a);
+    if (fn === 'apiLogTA' && isCm()) { var c = findCall(a[3]); if (c) S.cmLast = { id: c.id, name: c.name, res: a[4], c: c }; }
+    return p;
+  };
+  var cm0 = cmHtml;
+  cmHtml = function () {
+    var h = cm0.apply(this, arguments);
+    if (!isCm()) return h;
+    var l = S.cmLast;
+    var strip = (l ? '<div class="cmStrip"><b>🎙 방금 통화 · ' + esc(l.name) + ' (' + esc(l.res) + ')</b><button data-crlast="1">녹음 올리기</button></div>' : '') +
+      '<div class="cmStrip" style="background:#EEF3FB;border-color:#C9D8F0"><b>🎯 콜 코칭 · 녹음을 올리면 AI가 잘한 점 · 고칠 점을 알려 줘요</b><button class="sub" id="crCoach">코칭 보기</button></div>';
+    var k = h.indexOf('<div class="sec"><h2>지원할 사람');
+    return k >= 0 ? h.slice(0, k) + strip + h.slice(k) : h + strip;
+  };
+  var coachSheet = function () {
+    openSheet('<span class="chip c-blue">콜 코칭</span><div class="loading" style="padding:34px 0">불러오는 중…</div>');
+    call0('apiCallCoach', KEY, S.asSupName || '').then(function (r) {
+      var tl = function (a) { return a && a.length ? a.map(function (x) { return '· ' + esc(x.t) + (x.n > 1 ? ' <span class="mute">(' + x.n + '번)</span>' : ''); }).join('<br>') : '<span class="mute">아직 없어요</span>'; };
+      openSheet('<span class="chip c-blue">콜 코칭</span><h4 style="margin-top:6px">🎯 ' + esc(r.name) + '님 콜 코칭</h4>' +
+        '<div class="g2" style="margin-top:8px"><div class="card" style="margin:0;text-align:center"><div class="mute" style="font-size:12px">이번 주 분석</div><b style="font-size:22px">' + r.week + '통</b><div class="mute" style="font-size:12px">평균 ' + (r.avgWeek || '-') + '점</div></div>' +
+        '<div class="card" style="margin:0;text-align:center"><div class="mute" style="font-size:12px">최근 4주</div><b style="font-size:22px">' + r.month + '통</b><div class="mute" style="font-size:12px">평균 ' + (r.avgMonth || '-') + '점</div></div></div>' +
+        (r.month ? '<div class="crBox"><h5>🔧 자주 나온 고칠 점</h5>' + tl(r.fix) + '<h5 style="margin-top:10px">👍 잘하고 있는 점</h5>' + tl(r.good) + '<h5 style="margin-top:10px">🚫 고객 거절 이유</h5>' + tl(r.obj) + '</div>' +
+          '<div class="lbl">최근 분석한 통화</div><div class="list" style="margin:0">' + r.list.map(function (x, i) {
+            return '<button class="item" data-crx="' + i + '"><span class="t"><span class="l1"><span class="chip c-blue">' + (x.score ? esc(x.score) + '점' : '요약') + '</span><span class="nm">' + esc(x.name) + ' 고객님</span></span><span class="l2">' + esc([String(x.at).slice(5, 10), x.who, x.res].filter(Boolean).join(' · ')) + '</span></span>' + CHEV + '</button>';
+          }).join('') + '</div>'
+          : '<div class="empty">아직 분석한 통화가 없어요<br>통화 결과를 누른 뒤 「🎙 녹음 올리기」를 눌러 보세요</div>') +
+        '<button class="btn" style="width:100%;margin-top:12px" id="closeBtn">닫기</button>');
+      document.getElementById('closeBtn').onclick = closeSheet;
+      document.querySelectorAll('[data-crx]').forEach(function (b) { b.onclick = function () { var x = r.list[Number(b.dataset.crx)]; openSheet('<span class="chip c-blue">통화 코칭</span><h4 style="margin-top:6px">' + esc(x.name) + ' 고객님</h4>' + recHtml({ at: x.at, by: r.name, sum: x.sum, coach: x.coach, score: x.score }, true) + '<button class="btn" style="width:100%" id="cb2">‹ 코칭으로</button>'); document.getElementById('cb2').onclick = coachSheet; }; });
+    }).catch(function (m) { toast(m); closeSheet(); });
+  };
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('[data-crlast],#crCoach,[data-crup]');
+    if (!t) return;
+    if (t.dataset.crlast && S.cmLast) pick(S.cmLast.c, S.cmLast.res);
+    else if (t.id === 'crCoach') coachSheet();
+    else if (t.dataset.crup) { var c = findCall(t.dataset.crup) || (S.rp && S.rp.c && S.rp.c.id === t.dataset.crup ? { id: S.rp.c.id, name: S.rp.c.name, status: 'AP확보' } : null); if (c) pick(c, t.dataset.res || ''); }
+  });
+
+  /* 고객 창: 상담 잡힌 고객(AP·PT·재방문)과 콜 매니저 화면에 통화 요약 + 녹음 올리기 */
+  var cs0 = callSheet;
+  callSheet = function (id, mode) {
+    cs0.apply(this, arguments);
+    var c = findCall(id); if (!c) return;
+    var ap = ['AP확보', 'PT완료', '재방문'].indexOf(c.status) >= 0 || /AP/.test(c.status);
+    if (!ap && !isCm()) return;
+    var sh = document.querySelector('#layer .sheet'); if (!sh) return;
+    var box = document.createElement('div'); box.id = 'crSlot';
+    box.innerHTML = '<div class="mute" style="font-size:12px;margin-top:8px">📞 통화 요약 불러오는 중…</div>';
+    var h4 = sh.querySelector('h4'); var anchor = h4 && h4.nextElementSibling && h4.nextElementSibling.nextElementSibling;
+    if (anchor) anchor.after(box); else sh.appendChild(box);
+    var draw = function (l) {
+      var r = l && l[0];
+      box.innerHTML = (r ? recHtml(r, isCm() || S.data.me.name === r.by) : '') +
+        '<button class="crUp" data-crup="' + esc(c.id) + '">🎙 ' + (r ? '다른 통화 녹음 올리기' : (ap ? '상담 잡은 통화 녹음 올리기 → AI 요약' : '이 고객 통화 녹음 올리기 → 요약 · 코칭')) + '</button>';
+    };
+    if (S.crCache && S.crCache[id]) draw(S.crCache[id]);
+    call0('apiCallRecs', KEY, S.as, id).then(function (l) { S.crCache = S.crCache || {}; S.crCache[id] = l; if (document.body.contains(box)) draw(l); }).catch(function () { draw([]); });
+  };
+
+  /* 상담 리포트: 처음 열 때 사용 안내 · 상담용 메모 맨 위에 통화 요약 */
+  var tipKey = function () { return 'rptip_' + (S.data ? S.data.me.name : ''); };
+  var TIP = '<div class="rpTip no-print" id="rpTip"><b>📄 상담 리포트 사용법</b><br>① <b>고객용 리포트</b>: 고객에게 보여 주는 1장 (보유 계약 정리)<br>② <b>상담용 메모</b>: 나만 봐요 · 먼저 확인할 것 · 통화 요약<br>③ <b>PDF 저장</b>: 리포트 + 방문동의서 2장 → 현장에서 서명 받기' +
+    '<div style="text-align:right;margin-top:4px"><button class="link" id="rpTipOk" style="font-weight:800">알겠어요 ✕</button></div></div>';
+  var dr0 = drawReport;
+  drawReport = function () {
+    dr0.apply(this, arguments);
+    var sh = document.querySelector('#layer .sheet'); if (!sh || !S.rp) return;
+    var seen = false; try { seen = !!localStorage.getItem(tipKey()); } catch (e) { }
+    var picks = sh.querySelector('.picks');
+    if (picks) {
+      if (!seen || S.rpTipOn) picks.insertAdjacentHTML('beforebegin', TIP);
+      else picks.insertAdjacentHTML('beforeend', '<button id="rpHow" style="margin-left:auto">❓ 사용법</button>');
+      var ok = document.getElementById('rpTipOk'); if (ok) ok.onclick = function () { try { localStorage.setItem(tipKey(), '1'); } catch (e) { } S.rpTipOn = false; drawReport(); };
+      var how = document.getElementById('rpHow'); if (how) how.onclick = function () { S.rpTipOn = true; drawReport(); };
+    }
+    var c = S.rp.c;
+    if (S.rp.tab === 'memo') {
+      var h4 = sh.querySelector('h4'), recs = c.recs || [];
+      var html = recs.length ? recHtml(recs[0], false) : '<div class="crBox"><h5>📞 통화 요약</h5><span class="mute">상담 잡은 통화 녹음을 올리면 여기에 요약이 떠요</span></div>';
+      html += '<button class="crUp no-print" data-crup="' + esc(c.id) + '" data-res="AP확보">🎙 통화 녹음 올리기 → AI 요약</button>';
+      if (h4) { var sub = h4.nextElementSibling; (sub && sub.classList.contains('sub') ? sub : h4).insertAdjacentHTML('afterend', html); }
+    }
+  };
+  /* 홈 리포트 카드: 한 줄 안내 */
+  var vb0 = visitBanner;
+  visitBanner = function () {
+    var h = vb0.apply(this, arguments);
+    if (!h) return h;
+    return h.replace('방문 전에 한 번 보고 가세요', '방문 전에 보고 · 「PDF 저장」으로 동의서까지 챙겨 가세요 · 통화 녹음을 올리면 요약도 붙어요');
+  };
 })();
 </script>
 </body>
