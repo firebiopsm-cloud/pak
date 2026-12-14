@@ -9752,6 +9752,7 @@ document.addEventListener('click', function (e) {
     var g = window.tk2IsG(), rr = window.tk2Rooms(), sec = tkSecName(), mgr = tkMgrName(), boss = S.data.me.role === '지점장', cur = g ? 'G' : boss && S.tkStat ? 'ST' : (S.tkSup || sec);
     var L = [['G', '📢', '#FFF4DE', '지점 톡', rr[1][5]], ['*', '💬', '#EEF3FB', '나의 톡톡', rr[0][5]], [sec, '🧾', '#E7F4EE', sec + '<br>실장', 0], [mgr, '🙋', '#FFF0E6', mgr + '<br>매니저', 0]];
     if (boss) L[3] = ['ST', '📋', '#EEF3FB', '톡톡<br>현황', S.rqb ? S.rqb.people.filter(function (p) { return p.wait; }).length : 0];
+    else if (S.tk && S.tk.room === S.data.me.name && S.tk.sups && S.tk.sups.length && S.tk.sups.indexOf(mgr) < 0) L.pop();  // v192: 방은미 매니저 지원 대상만 매니저 방
     sd.innerHTML = L.map(function (r) {
       return '<button class="' + (cur === r[0] ? 'on' : '') + '" data-tk3="' + esc(r[0]) + '"><span class="av" style="background:' + r[2] + '">' + r[1] + '</span>' + r[3] + (r[4] ? '<i>' + r[4] + '</i>' : '') + '</button>';
     }).join('');
@@ -9837,7 +9838,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121412581b9e26';
+  var BUILD = '121413035a3130';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
