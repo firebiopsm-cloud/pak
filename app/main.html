@@ -9841,7 +9841,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '1214215781e2d0';
+  var BUILD = '12142234e3b2ce';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12841,8 +12841,8 @@ window.openAsk = function () {
   var paint = function () {
     if (!S.data) return;
     var b = boss(), tab = S.tab, l = null, all = false;
-    if (b && tab === 'main') { l = S.apAll; all = true; if (!S.apAll && !S.apAllLoading) { S.apAllLoading = 1; call('apiApDoneAll', KEY).then(function (r) { S.apAll = r.list || []; S.apAllLoading = 0; paint(); }).catch(function () { S.apAllLoading = 0; S.apAll = []; }); } }
-    else if (tab === 'home' && S.data.home && S.data.home.apDone) l = S.data.home.apDone;
+    /* v263: 지점장 홈에서는 안 보여 줌 */
+    if (tab === 'home' && S.data.home && S.data.home.apDone) l = S.data.home.apDone;
     var old = document.getElementById('apDoneCard');
     if (!l || !l.length) { if (old) old.remove(); return; }
     var w = document.createElement('div'); w.innerHTML = html(l, all); var c = w.firstChild;
