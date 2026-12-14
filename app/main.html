@@ -9847,7 +9847,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12150534f2c3e6';
+  var BUILD = '1215053698e97c';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12373,9 +12373,9 @@ window.supFilesDl = function (id) {
 /* v253 · 화면 안의 톡톡이: 오른쪽 아래 🤖 + 「눌러주세요」 말풍선 → 누르면 인사말 + 도와줄 수 있는 버튼 */
 (function () {
   var css = document.createElement('style');
-  css.textContent = '#ttBot{position:fixed;right:14px;bottom:250px;z-index:60;display:flex;align-items:center;gap:6px;border:0;background:none;padding:0;cursor:pointer}' +
-    '#ttBot .av{width:58px;height:58px;border-radius:20px;background:#fff;border:2.5px solid #0F6B55;box-shadow:0 6px 18px #0F6B5540;display:flex;align-items:center;justify-content:center;font-size:32px;animation:ttBob 2.4s ease-in-out infinite}' +
-    '#ttBot .bb{background:#0F6B55;color:#fff;font-weight:900;font-size:13px;padding:7px 11px;border-radius:14px 14px 4px 14px;box-shadow:0 4px 12px #0003;white-space:nowrap}' +
+  css.textContent = '#ttBot{display:flex;align-items:flex-end;gap:8px;border:0;background:none;padding:6px 4px 10px;margin:4px 0;cursor:pointer;text-align:left;font:inherit}' +
+    '#ttBot .av{width:44px;height:44px;flex:none;border-radius:16px;background:#fff;border:2px solid #0F6B55;display:flex;align-items:center;justify-content:center;font-size:26px;animation:ttBob 2.4s ease-in-out infinite}' +
+    '#ttBot .bb{background:#fff;color:#1C2B27;font-weight:800;font-size:14.5px;padding:10px 13px;border-radius:4px 16px 16px 16px;box-shadow:0 1px 2px #0002;white-space:nowrap}' +
     '@keyframes ttBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}body.ttOn #ttBot{display:none}';
   document.head.appendChild(css);
   var where = function () {
@@ -12383,7 +12383,7 @@ window.supFilesDl = function (id) {
     var staff = ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0;
     if (staff) return false;
     if (S.tab === 'talk') return typeof talkOwner === 'function' && talkOwner() && S.tkRoom !== '@지점' && !S.tkStat;
-    return S.tab === 'main';
+    return false;  /* v270: 홈에서는 안 보이고 톡톡에서만 */
   };
   var greet = function () {
     var nm = S.data.who || S.data.me.name, t = typeof ttl === 'function' ? ttl(nm) : '';
@@ -12401,10 +12401,12 @@ window.supFilesDl = function (id) {
     var b = document.getElementById('ttBot'), on = where();
     document.body.classList.toggle('ttOn', !!S.ttChat && S.tab === 'talk');
     if (!on) { if (b) b.remove(); return; }
-    if (b) return;
-    b = document.createElement('button'); b.id = 'ttBot'; b.setAttribute('aria-label', '톡톡이 부르기');
-    b.innerHTML = '<span class="bb">눌러주세요 👋</span><span class="av">🤖</span>';
-    b.onclick = open; document.body.appendChild(b);
+    /* v270: 떠 있는 버튼 대신 채팅창 안 맨 아래에 톡톡이가 말 거는 모양 */
+    var list = document.getElementById('tkList'); if (!list) { if (b) b.remove(); return; }
+    if (b && b.parentNode === list && list.lastElementChild === b) return;
+    if (!b) { b = document.createElement('button'); b.id = 'ttBot'; b.setAttribute('aria-label', '톡톡이 부르기');
+      b.innerHTML = '<span class="av">🤖</span><span class="bb">톡톡이예요! 저를 눌러주세요 👋</span>'; b.onclick = open; }
+    list.appendChild(b);
   };
   var r0 = render; render = function () { var o = r0.apply(this, arguments); try { paint(); } catch (e) { } return o; };
   /* v258j: 홈·톡톡이 말고 다른 화면(영업 등)에서는 확실히 숨김 */
