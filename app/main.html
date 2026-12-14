@@ -9165,6 +9165,7 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
   talkHtml = function () {
     var h = th0.apply(this, arguments);
     var at = h.indexOf('<div style="display:flex;gap:6px"><textarea id="tkIn"');
+    if (S.data && S.data.me.role === '서포트 실장') return h;  // v204: 윤혜정 실장님은 애스크나우·시책 필요 없음
     return at > 0 ? h.slice(0, at) + bar + h.slice(at) : h;
   };
   var put = function (f) {
@@ -9838,7 +9839,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121414447696f6';
+  var BUILD = '121414495953db';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -11056,16 +11057,22 @@ document.addEventListener('click', function (e) {
     if (inl) { var dv = inl.lastElementChild; E.forEach(function (d) { inl.insertBefore(d, dv); }); }
     /* 검색칸 */
     var sb = document.getElementById('railQ');
-    if (!sb) { sb = document.createElement('input'); sb.id = 'railQ'; sb.type = 'search'; sb.placeholder = '🔍 ㄱ·메리'; sb.style.cssText = 'width:100%;box-sizing:border-box;border:1.5px solid #9BB8AE;border-radius:9px;padding:5px 6px;font-size:12px;margin:2px 0 4px'; sb.oninput = function () { q = sb.value.trim(); fix(); }; }
+    if (!sb) { sb = document.createElement('input'); sb.id = 'railQ'; sb.type = 'search'; sb.placeholder = '🔍 ㄱ·메리'; sb.style.cssText = 'width:100%;box-sizing:border-box;border:1.5px solid #9BB8AE;border-radius:9px;padding:5px 6px;font-size:12px;margin:2px 0 4px'; var st = document.createElement('style'); st.textContent = '#railQ:focus{position:relative;z-index:50;width:200px!important;margin-left:-116px!important;font-size:14px!important;padding:7px 9px!important;box-shadow:0 4px 14px #0003;outline:2px solid #0F6B55}'; document.head.appendChild(st); sb.placeholder = '🔍 검색'; sb.oninput = function () { q = sb.value.trim(); filt(); }; }
     var first = N[0] || L[0];
     if (first) parent.insertBefore(sb, first);
     var put = function (d) { parent.insertBefore(d, ref); };
     if (N.length) { put(lab('🚗 손해보험', '#1F4E96')); N.forEach(put); }
     if (L.length) { put(lab('💗 생명보험', '#B4361E')); L.forEach(put); }
     if (first) parent.insertBefore(sb, parent.querySelector('.riLab'));
-    if (q) { N.concat(L).forEach(function (d) { d.style.display = match(co(d), q) ? '' : 'none'; }); el.querySelectorAll('.riLab').forEach(function (lb) { var n = lb.nextElementSibling, any = false; while (n && n.classList.contains('ri')) { if (n.style.display !== 'none') any = true; n = n.nextElementSibling; } lb.style.display = any ? '' : 'none'; }); }
+    filt();
   };
-  var rd = railDraw; railDraw = function () { var x = rd.apply(this, arguments); try { fix(); } catch (e) { } return x; };
+  var filt = function () {  // v204: 글자 칠 때는 줄을 다시 그리지 않고 보이기·숨기기만 (입력 끊김 막기)
+    var el = document.getElementById('rail'); if (!el || !S.railL) return;
+    var hid = []; try { hid = JSON.parse(localStorage.getItem('railHide_' + S.data.me.name) || '[]'); } catch (e) { }
+    el.querySelectorAll('.ri[data-ri]').forEach(function (d) { if (d.closest('[data-inl]')) return; var c = String((S.railL[Number(d.dataset.ri)] || {}).co || ''); d.style.display = (q ? match(c, q) : hid.indexOf(c) < 0) ? '' : 'none'; });
+    el.querySelectorAll('.riLab').forEach(function (lb) { var n = lb.nextElementSibling, any = false; while (n && n.classList.contains('ri')) { if (n.style.display !== 'none') any = true; n = n.nextElementSibling; } lb.style.display = any ? '' : 'none'; });
+  };
+  var rd = railDraw; railDraw = function () { var sb = document.getElementById('railQ'); if (sb && document.activeElement === sb) { try { filt(); } catch (e) { } return; } var x = rd.apply(this, arguments); try { fix(); } catch (e) { } return x; };
 })();
 
 /* v203 · 원수사 정보 엑셀로 내려받기 (담당자 연락처 · 사이트 · 내 아이디 / 비밀번호·핀은 빼요) */
