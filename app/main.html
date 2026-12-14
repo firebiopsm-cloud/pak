@@ -9838,7 +9838,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121413595cd338';
+  var BUILD = '1214141325dbe4';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -10864,6 +10864,53 @@ document.addEventListener('click', function (e) {
   }, true);
   var td = talkDraw; talkDraw = function () { var x = td.apply(this, arguments); try { deco(); } catch (e) { } return x; };
   var r1 = render; render = function () { var x = r1.apply(this, arguments); try { deco(); } catch (e) { } return x; };
+})();
+
+/* v197 · PC 원수사 줄: 손해보험 · 생명보험 나눠 보기 (김재현 제안) · 톡톡이 바로가기 줄 PC에서는 줄바꿈 · 붙여넣기 자동 채움을 AI로 */
+(function () {
+  var LIFE = /생명|라이프|AIA|ABL|메트|푸본|교보|동양|KDB|IBK|DGB|카디프|BNP|처브|오렌지|미래에셋/;
+  var NON = /손보|손해|화재|해상|캐롯|하나손|AXA|악사|에이스|ACE|MG|롯데|흥국화재|DB|KB손/;
+  var lab = function (t, c) { var d = document.createElement('div'); d.className = 'riLab'; d.style.cssText = 'font-size:10.5px;font-weight:900;color:' + c + ';text-align:center;margin:8px 0 4px;padding-top:6px;border-top:1px dashed #DCE5E2'; d.textContent = t; return d; };
+  var split = function () {
+    var el = document.getElementById('rail'); if (!el || !S.railL) return;
+    el.querySelectorAll('.riLab').forEach(function (x) { x.remove(); });
+    var items = [].slice.call(el.querySelectorAll('.ri[data-ri]')); if (!items.length) return;
+    var kind = function (d) { var x = S.railL[Number(d.dataset.ri)] || {}, co = String(x.co || ''); return LIFE.test(co) && !/흥국화재/.test(co) ? 'L' : NON.test(co) ? 'N' : 'E'; };
+    var E = items.filter(function (d) { return kind(d) === 'E'; }), N = items.filter(function (d) { return kind(d) === 'N'; }), L = items.filter(function (d) { return kind(d) === 'L'; });
+    var anchor = items[0], parent = anchor.parentNode, ref = document.getElementById('railPaste');
+    var put = function (d) { parent.insertBefore(d, ref); };
+    E.forEach(put);
+    if (N.length) { put(lab('🚗 손해보험', '#1F4E96')); N.forEach(put); }
+    if (L.length) { put(lab('💗 생명보험', '#B4361E')); L.forEach(put); }
+  };
+  var rd = railDraw; railDraw = function () { var x = rd.apply(this, arguments); try { split(); } catch (e) { } return x; };
+  /* 바로가기 줄: PC에서는 여러 줄로 (옆으로 안 넘어가는 문제) */
+  var css = document.createElement('style'); css.textContent = '@media (min-width:1100px){#ttRow{flex-wrap:wrap;overflow:visible}}'; document.head.appendChild(css);
+  /* 요청 화면 「붙여넣으면 저절로 채워져요」: 글자 규칙 대신 AI가 읽어서 채움 (주민번호만 글에서 그대로) */
+  var sr0 = supReqSheet;
+  supReqSheet = function () {
+    var x = sr0.apply(this, arguments);
+    try {
+      var np = document.getElementById('ncPaste'); if (!np || np.dataset.ai) return x; np.dataset.ai = 1;
+      var tmr = null, last = '';
+      np.oninput = function () {
+        clearTimeout(tmr); var v = np.value.trim(); if (v.length < 8 || v === last) return;
+        tmr = setTimeout(function () {
+          last = v; toast('🔎 톡톡이가 읽고 있어요…');
+          var m = v.match(/(\d{6})\s*-?\s*([1-8]\d{6})/), R = S.srR || {};
+          if (m) { R.rrn = m[1] + m[2]; var rr = document.getElementById('srRrn'); if (rr) rr.value = m[1] + '-' + m[2]; }
+          call('apiCustRead', KEY, [], v).then(function (r) {
+            var p = (r.people || [])[0]; if (!p) { toast('고객 정보를 찾지 못했어요 · 직접 넣어 주세요'); return; }
+            var set = function (id, val) { var e = document.getElementById(id); if (e) { e.value = val || ''; e.style.background = val ? '#F0F8F5' : ''; } };
+            set('ncName', p.name); set('ncBirth', p.birth); set('ncPhone', p.phone); set('ncAddr', p.addr);
+            var tx = document.getElementById('srText'); if (tx && !tx.value && (p.job || p.memo)) tx.value = [p.job ? '직업: ' + p.job : '', p.memo].filter(Boolean).join(' · ');
+            toast('✅ ' + ['name', 'birth', 'phone', 'addr'].filter(function (k) { return p[k]; }).length + '칸 채웠어요 · 맞는지 한 번 봐 주세요' + ((r.people || []).length > 1 ? ' (첫 번째 분)' : ''));
+          }).catch(function (e) { toast(e.message || e); });
+        }, 900);
+      };
+    } catch (e) { }
+    return x;
+  };
 })();
 </script>
 </body>
