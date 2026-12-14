@@ -9838,7 +9838,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '1214144211458a';
+  var BUILD = '121414447696f6';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -11066,6 +11066,52 @@ document.addEventListener('click', function (e) {
     if (q) { N.concat(L).forEach(function (d) { d.style.display = match(co(d), q) ? '' : 'none'; }); el.querySelectorAll('.riLab').forEach(function (lb) { var n = lb.nextElementSibling, any = false; while (n && n.classList.contains('ri')) { if (n.style.display !== 'none') any = true; n = n.nextElementSibling; } lb.style.display = any ? '' : 'none'; }); }
   };
   var rd = railDraw; railDraw = function () { var x = rd.apply(this, arguments); try { fix(); } catch (e) { } return x; };
+})();
+
+/* v203 · 원수사 정보 엑셀로 내려받기 (담당자 연락처 · 사이트 · 내 아이디 / 비밀번호·핀은 빼요) */
+(function () {
+  var LIFE = /생명|라이프|AIA|ABL|메트|푸본|푸르덴|교보|동양|KDB|IBK|DGB|카디프|BNP|처브|오렌지|미래에셋/;
+  var kind = function (co) { return LIFE.test(co) && !/흥국화재/.test(co) ? '생명보험' : '손해보험'; };
+  var core = function (co) { return String(co || '').replace(/\(.*\)/, '').replace(/손해보험|손보|화재|해상|생명보험|생명|라이프|연금보험/g, '').trim(); };
+  var rows = function () {
+    var R = typeof railItems === 'function' ? railItems() : [], out = [];
+    var siteOf = function (co) { var x = R.filter(function (r) { return r.co === co || core(r.co) === core(co) && kind(r.co) === kind(co); })[0]; return x || {}; };
+    (S.data.ins && S.data.ins.contacts || []).forEach(function (c) {
+      var x = siteOf(c.co);
+      out.push({ '구분': c.kind || kind(c.co), '보험사': c.co, '담당자': c.name || '', '직책': c.title || '', '역할': c.role || '', '연락처': c.phone || '', '종류': c.type || '', '사이트': x.site || '', '내 아이디': x.acc && x.acc.id ? x.acc.id : '' });
+    });
+    R.forEach(function (x) { if (/세일즈|보케어|마이매니저/.test(x.co)) return; if (!out.some(function (o) { return o['보험사'] === x.co; })) out.push({ '구분': kind(x.co), '보험사': x.co, '담당자': '', '직책': '', '역할': '', '연락처': '', '종류': '', '사이트': x.site || '', '내 아이디': x.acc && x.acc.id ? x.acc.id : '' }); });
+    out.sort(function (a, b) { return a['구분'].localeCompare(b['구분'], 'ko') || a['보험사'].localeCompare(b['보험사'], 'ko'); });
+    return out;
+  };
+  var csv = function (l, name) {
+    var H = Object.keys(l[0] || { '보험사': '' }), q = function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var t = '﻿' + [H.join(',')].concat(l.map(function (r) { return H.map(function (h) { return q(r[h]); }).join(','); })).join('\r\n');
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/csv;charset=utf-8' })); a.download = name + '.csv'; document.body.appendChild(a); a.click(); a.remove();
+  };
+  window.insXlsx = function () {
+    var l = rows(); if (!l.length) { toast('원수사 정보가 아직 안 불러와졌어요'); return; }
+    var name = '원수사정보_' + S.data.today;
+    var go = function () {
+      try {
+        var ws = XLSX.utils.json_to_sheet(l); ws['!cols'] = [8, 14, 10, 10, 10, 16, 8, 40, 14].map(function (w) { return { wch: w }; });
+        var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, '원수사');
+        XLSX.writeFile(wb, name + '.xlsx'); toast('엑셀로 내려받았어요 · ' + l.length + '줄 (비밀번호는 빼요)');
+      } catch (e) { csv(l, name); toast('엑셀에서 열 수 있는 CSV로 내려받았어요'); }
+    };
+    if (window.XLSX) return go();
+    var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    s.onload = go; s.onerror = function () { csv(l, name); toast('엑셀에서 열 수 있는 CSV로 내려받았어요'); }; document.head.appendChild(s);
+  };
+  /* PC 원수사 줄 ⚙ 아래 ⬇ · 원수사 연락처 화면 위 · 톡톡이 원수사 찾기 창 */
+  var addRail = function () {
+    var p = document.getElementById('railPick'); if (!p || document.getElementById('railXls')) return;
+    var b = document.createElement('button'); b.id = 'railXls'; b.title = '원수사 정보 엑셀로 내려받기'; b.textContent = '⬇ 엑셀'; b.style.cssText = 'display:block;width:100%;margin-top:6px;border:1.5px solid #0F6B55;background:#fff;color:#0F6B55;border-radius:10px;font-size:11.5px;font-weight:900;padding:5px 0;cursor:pointer';
+    b.onclick = window.insXlsx; p.parentNode.insertBefore(b, p.nextSibling);
+  };
+  var rd = railDraw; railDraw = function () { var x = rd.apply(this, arguments); try { addRail(); } catch (e) { } return x; };
+  var ih = insHtml; insHtml = function () { var h = ih.apply(this, arguments); return h.replace('<h1>원수사 연락처</h1></div>', '<h1>원수사 연락처</h1></div><button class="btn" onclick="insXlsx()" style="min-height:36px;font-size:13px">⬇ 엑셀로 받기</button>'); };
+  var ask = window.ttInsAsk; window.ttInsAsk = function () { ask.apply(this, arguments); var g = document.getElementById('ttInsGo'); if (g && !document.getElementById('ttInsX')) { var b = document.createElement('button'); b.id = 'ttInsX'; b.className = 'btn'; b.style.cssText = 'width:100%;margin-top:6px'; b.textContent = '⬇ 원수사 정보 전체 엑셀로 받기'; b.onclick = window.insXlsx; g.parentNode.insertBefore(b, g.nextSibling); } };
 })();
 </script>
 </body>
