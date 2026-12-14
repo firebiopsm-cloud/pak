@@ -9838,7 +9838,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '1214141325dbe4';
+  var BUILD = '121414231b89f9';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -9848,7 +9848,7 @@ document.addEventListener('click', function (e) {
       shown = true;
       var b = document.createElement('button');
       b.style.cssText = 'position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:9999;background:#0F6B55;color:#fff;border:0;border-radius:99px;padding:11px 18px;font:inherit;font-size:14px;font-weight:900;box-shadow:0 6px 20px #0004;cursor:pointer';
-      b.textContent = '🔄 새 버전이 나왔어요 · 눌러서 새로고침';
+      b.id = 'nvBanner'; b.textContent = '🔄 새 버전이 나왔어요 · 눌러서 새로고침';
       b.onclick = function () { var u = location.href.replace(/([?&])nv=\d+/, '$1').replace(/[?&]$/, ''); location.replace(u + (u.indexOf('?') >= 0 ? '&' : '?') + 'nv=' + Date.now()); };
       document.body.appendChild(b);
     }).catch(function () { });
@@ -10524,6 +10524,8 @@ document.addEventListener('click', function (e) {
     var h = d1.apply(this, arguments), D = (S.tkDet || {})[id];
     if (!D || !D.req || D.req.type !== '보험금 청구') return h;
     var i = h.indexOf('<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px"><button data-tdst=');
+    var st = D.stDone || D.req.st;
+    if (i >= 0 && (st === '완료' || st === '취소')) return h.slice(0, i) + '<div style="margin-top:8px;font-weight:900;color:' + (st === '취소' ? '#C0392B' : '#0F6B55') + '">' + (st === '취소' ? '🚫 취소 처리됨' : '✅ 완료 처리됨 · 병원 서류는 휴지통으로 옮겼어요') + '</div>';
     return i < 0 ? h : h.slice(0, i) + '<button data-tdgo="' + esc(id) + '" style="width:100%;margin-top:8px;border:0;background:#1F4E96;color:#fff;border-radius:10px;font-weight:900;font-size:14px;padding:9px 0;cursor:pointer">➡ 요청 처리로 넘어가기 (완료·보완·취소)</button>';
   };
   document.addEventListener('click', function (e) {
@@ -10911,6 +10913,17 @@ document.addEventListener('click', function (e) {
     } catch (e) { }
     return x;
   };
+})();
+
+/* v198 · 새 버전이면 쓰는 중이 아닐 때 저절로 새로고침 (예전 화면이 계속 남는 문제) */
+(function () {
+  var last = Date.now();
+  ['click', 'keydown', 'touchstart', 'input'].forEach(function (t) { document.addEventListener(t, function () { last = Date.now(); }, true); });
+  setInterval(function () {
+    var b = document.getElementById('nvBanner'); if (!b) return;
+    var busy = document.querySelector('#layer .sheet') || [].some.call(document.querySelectorAll('textarea,input.fld,#tkIn'), function (e) { return e.value && e.value.trim(); });
+    if (!busy && Date.now() - last > 20000) b.click();
+  }, 5000);
 })();
 </script>
 </body>
