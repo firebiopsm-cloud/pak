@@ -9840,7 +9840,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12141831407d5c';
+  var BUILD = '121418496e6a34';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -11581,7 +11581,11 @@ document.addEventListener('click', function (e) {
     var sd = e.target && e.target.closest && e.target.closest('#tkSend'); if (!sd || S.ttBypass || !S.data || S.tab !== 'talk' || S.tkRoom === '@지점' || S.tkStat) return;
     var inp = document.getElementById('tkIn'), v = inp ? inp.value.trim() : '';
     if (!v || STAFF.test(v) || (REQ.test(v) && /요청|부탁|해\s*주|드려|해줘|좀/.test(v))) return;  // 요청은 원래대로 자동 요청
-    if (!S.ttChat && !ASK.test(v)) return;
+    // v240: 내 톡톡에서는 기본이 톡톡이 대화 · 요청·고객 정보(주민번호·전화번호·여러 줄 붙여넣기)·보험사 등록 말만 원래대로
+    var own = typeof talkOwner === 'function' && talkOwner();
+    var data = /\d{6}\s*-?\s*[1-8]|01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}/.test(v) || v.split(/\n/).length >= 3 || REQ.test(v) || /고등|등록|정보\s*확인|주민번호|처리했|완료/.test(v);
+    if (own) { if (data && !S.ttChat) return; if (data && REQ.test(v)) return; }
+    else if (!S.ttChat && !ASK.test(v)) return;
     e.preventDefault(); e.stopImmediatePropagation();
     inp.value = ''; ask(v);
   }, true);
@@ -12071,6 +12075,31 @@ window.supFilesDl = function (id) {
     b.style.marginTop = '12px'; pr.parentNode.before(b);
     pr.className = 'btn'; pr.textContent = '📄 PDF (동의서 포함·인쇄용)';
   };
+})();
+
+/* v239 · 톡톡에 「애스크나우」「보케어」처럼 사이트 이름만 쓰면 보내지 않고 바로 열기 + 톡톡이 줄에 🔎 애스크나우 */
+(function () {
+  var SITES = [
+    [/^(애스크\s*나우|에스크\s*나우|asknow|애스크|에스크)$/i, 'https://asknow.kr/', '애스크나우'],
+    [/^(보케어|bocare)$/i, 'https://www.bocare.co.kr/', '보케어'],
+    [/^(보험료\s*비교|비교\s*견적)$/, 'https://mmlfcp3.ohmymanager.com/index.html', '보험료 비교']
+  ];
+  var hit = function (v) { v = String(v || '').trim().replace(/[!?.~ ]+$/, '').replace(/\s*(열어\s*줘|열기|바로가기|켜\s*줘|들어가기)$/, ''); for (var i = 0; i < SITES.length; i++) if (SITES[i][0].test(v)) return SITES[i]; return null; };
+  window.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('#tkSend'); if (!b) return;
+    var inp = document.getElementById('tkIn'); if (!inp) return;
+    var h = hit(inp.value); if (!h) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    window.open(h[1], '_blank', 'noopener');
+    inp.value = ''; S.tkDraft = ''; toast('🔎 ' + h[2] + '을(를) 열었어요');
+  }, true);
+  var addChip = function () {
+    var r = document.getElementById('ttRow'); if (!r || r.querySelector('[data-ask]')) return;
+    var a = document.createElement('button'); a.dataset.ask = '1'; a.textContent = '🔎 애스크나우';
+    a.onclick = function (e) { e.preventDefault(); e.stopPropagation(); window.open('https://asknow.kr/', '_blank', 'noopener'); };
+    var first = r.querySelector('[data-tt="nt"]'); if (first) first.after(a); else r.appendChild(a);
+  };
+  new MutationObserver(function () { addChip(); }).observe(document.body, { childList: true, subtree: true });
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
