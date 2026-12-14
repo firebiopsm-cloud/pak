@@ -9750,7 +9750,7 @@ document.addEventListener('click', function (e) {
     if (!on) { if (sd) sd.remove(); return; }
     if (!sd) { sd = document.createElement('div'); sd.id = 'tk2Side'; document.body.appendChild(sd); }
     var g = window.tk2IsG(), rr = window.tk2Rooms(), sec = tkSecName(), mgr = tkMgrName(), boss = S.data.me.role === '지점장', cur = g ? 'G' : boss && S.tkStat ? 'ST' : (S.tkSup || sec);
-    var L = [['G', '📢', '#FFF4DE', '지점 톡', rr[1][5]], ['*', '💬', '#EEF3FB', '나의 톡톡', rr[0][5]], [sec, '🧾', '#E7F4EE', sec + '<br>실장', 0], [mgr, '🙋', '#FFF0E6', mgr + '<br>매니저', 0]];
+    var L = [['G', '📢', '#FFF4DE', '지점 톡', rr[1][5]], ['*', '🤖', '#EEF3FB', '나의 톡톡<br><small style="font-size:10.5px;color:#0F6B55">AI 비서</small>', rr[0][5]], [sec, '🧾', '#E7F4EE', sec + '<br>실장', 0], [mgr, '🙋', '#FFF0E6', mgr + '<br>매니저', 0]];
     if (boss) L[3] = ['ST', '📋', '#EEF3FB', '톡톡<br>현황', S.rqb ? S.rqb.people.filter(function (p) { return p.wait; }).length : 0];
     else if (S.tkSrvSups && S.tkSrvSups.length && S.tkSrvSups.indexOf(mgr) < 0) L.pop();  // v192: 방은미 매니저 지원 대상만 매니저 방
     sd.innerHTML = L.map(function (r) {
@@ -9758,8 +9758,8 @@ document.addEventListener('click', function (e) {
     }).join('');
     var hb = document.querySelector('#tk2H b'), hs = document.querySelector('#tk2H small');
     if (cur === 'ST') { if (hb) hb.textContent = '📋 톡톡 현황 · 지점원 상태'; if (hs) hs.textContent = '나 포함 지점원 요청 · 처리 대기 · 톡톡 답 대기 · 이름을 누르면 그 사람 것만'; }
-    else if (hb) hb.textContent = cur === 'G' ? '📢 지점 톡 (단톡방)' : cur === '*' ? '💬 나의 톡톡 (전체)' : cur === sec ? '🧾 ' + sec + ' 실장님' : '🙋 ' + mgr + ' 매니저님';
-    if (cur !== 'ST' && hs) hs.textContent = cur === 'G' ? '지점 모두가 봐요 · 주민번호는 자동으로 가려져요' : cur === '*' ? '실장님·매니저님과 나눈 대화 전체 · 보내면 두 분 모두 받아요' : cur === sec ? '보험금 청구 · 고객등록 · 배서 · 보장분석 · 📎 서류는 채팅창에 끌어다 놓으면 청구 요청에 붙어요' : '대신 전화 · 연락처 찾기 · 원수사 정보 확인 · 📎 서류는 끌어다 놓기';
+    else if (hb) hb.textContent = cur === 'G' ? '📢 지점 톡 (단톡방)' : cur === '*' ? '🤖 나의 톡톡 · AI 비서 톡톡이' : cur === sec ? '🧾 ' + sec + ' 실장님' : '🙋 ' + mgr + ' 매니저님';
+    if (cur !== 'ST' && hs) hs.textContent = cur === 'G' ? '지점 모두가 봐요 · 주민번호는 자동으로 가려져요' : cur === '*' ? '말로 하면 톡톡이가 알아서 요청 · 실장님·매니저님 대화도 여기 다 모여요' : cur === sec ? '보험금 청구 · 고객등록 · 배서 · 보장분석 · 📎 서류는 채팅창에 끌어다 놓으면 청구 요청에 붙어요' : '대신 전화 · 연락처 찾기 · 원수사 정보 확인 · 📎 서류는 끌어다 놓기';
     setTimeout(place, 30); setTimeout(place, 300);
   };
   window.addEventListener('scroll', place, { passive: true }); window.addEventListener('resize', function () { draw(); });
@@ -9838,7 +9838,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12141347172529';
+  var BUILD = '12141354778a02';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -10747,6 +10747,59 @@ document.addEventListener('click', function (e) {
   var cv = document.querySelector('#tkDropCover div'); if (cv) cv.textContent = '📎 놓으면 앱이 읽어요 · 신규 고객은 등록+요청 / 병원 서류는 보험금 청구';
   var ph0 = function () { var i = document.getElementById('tkIn'); if (i && mine() && !i.dataset.ph194) { i.dataset.ph194 = 1; i.placeholder = '예: 윤혜정 실장님께 홍길동님 보장분석 요청드려요'; } };
   var r0 = render; render = function () { var x = r0.apply(this, arguments); try { ph0(); } catch (e) { } return x; };
+})();
+
+/* v195 · 나의 톡톡 = AI 비서 「톡톡이」: 인사 + 할 수 있는 일 · 입력창 위 바로가기 줄 */
+(function () {
+  var css = document.createElement('style');
+  css.textContent = '#ttRow{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}#ttRow::-webkit-scrollbar{display:none}#ttRow button{flex:none;border:1.5px solid #DCE5E2;background:#fff;border-radius:99px;padding:6px 11px;font-size:13px;font-weight:800;color:#17211E;cursor:pointer;white-space:nowrap}#ttRow button.me{background:#0F6B55;border-color:#0F6B55;color:#fff}#ttRow b{color:#E0533B}' +
+    '#ttCard{background:#fff;border-radius:16px;padding:14px 16px;margin:12px 0;box-shadow:0 1px 3px rgba(0,0,0,.08)}#ttCard .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;margin-top:10px}#ttCard .g button{border:1.5px solid #DCE5E2;background:#F8FBFA;border-radius:12px;padding:9px 10px;text-align:left;font:inherit;font-size:13px;cursor:pointer;line-height:1.35}#ttCard .g button b{display:block;font-size:13.5px}#ttCard .g button small{color:var(--mute);font-size:11.5px}#ttCard .ex{margin-top:10px;font-size:12.5px;line-height:1.7;background:#FFFBEA;border-radius:10px;padding:8px 10px}';
+  document.head.appendChild(css);
+  var mine = function () { return S.data && S.tab === 'talk' && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) < 0 && S.tkRoom !== '@지점' && !S.tkStat && !!S.data.who; };
+  var nm = function () { return S.data.who || S.data.me.name; };
+  var ntN = function () { var nt = S.data.nt; return nt && nt.unread ? nt.unread.length : 0; };
+  var promo = function () { var b = document.getElementById('tkPromo'); if (b) b.click(); else { var t = document.createElement('button'); t.id = 'tkPromo'; t.style.display = 'none'; document.body.appendChild(t); t.click(); t.remove(); } };
+  var A = {
+    nt: ['📢', '밀린 공지', function () { return ntN() ? '안 읽은 공지 ' + ntN() + '개' : '공지 다시 보기'; }, function () { ntSheet(); }],
+    perf: ['📈', '성과 분석', '이번 달 AP·PT·청약·목표', function () { S.tab = 'perf'; render(); }],
+    promo: ['📑', '시책 분석', '이번 달 시책·상품', promo],
+    todo: ['📅', '오늘 할 일', '일정·연락할 고객', function () { S.tab = 'main'; render(); window.scrollTo(0, 0); }],
+    reg: ['👤', '신규 고객 등록', '카톡 캡처·인적사항', function () { var b = document.getElementById('tkReg'); if (b) b.click(); else if (window.custRegTalk) custRegTalk([], ''); }],
+    req: ['🧾', '보장분석·정보동의', '「OOO님 보장분석 요청」', function () { var i = document.getElementById('tkIn'); if (i) { i.value = '윤혜정 실장님께 ' + ' 님 보장분석 요청드려요'; i.focus(); try { i.setSelectionRange(9, 9); } catch (e) { } } }],
+    claim: ['💰', '보험금 청구', '병원 서류 끌어다 놓기', function () { S.srR = null; supReqSheet(null, '보험금 청구'); }],
+    greet: ['🔁', '이관 고객 인사', '인사 문자 이어 보내기', function () { greetSheet(); }],
+    sup: ['🗂', '내 요청 현황', '실장님·매니저님 처리', function () { S.tab = 'sup'; render(); }],
+    comp: ['💵', '보험료 비교', '한 장 비교표', function () { window.open('https://mmlfcp3.ohmymanager.com/index.html', '_blank', 'noopener'); }]
+  };
+  var ORDER = ['nt', 'perf', 'promo', 'todo', 'reg', 'req', 'claim', 'greet', 'sup', 'comp'];
+  var sub = function (a) { return typeof a[2] === 'function' ? a[2]() : a[2]; };
+  window.ttGo = function (k) { var a = A[k]; if (a) a[3](); };
+  var card = function () {
+    return '<div id="ttCard"><div style="display:flex;gap:10px;align-items:center"><span style="font-size:34px">🤖</span><div><b style="font-size:16px">안녕하세요, ' + esc(nm()) + '님!</b><div style="font-size:13.5px;margin-top:2px">저는 ' + esc(nm()) + '님 비서 <b style="color:#0F6B55">톡톡이</b>예요. 이런 일을 도와드려요.</div></div></div>' +
+      '<div class="g">' + ORDER.map(function (k) { var a = A[k]; return '<button data-tt="' + k + '"><b>' + a[0] + ' ' + a[1] + (k === 'nt' && ntN() ? ' <span style="color:#E0533B">' + ntN() + '</span>' : '') + '</b><small>' + esc(sub(a)) + '</small></button>'; }).join('') + '</div>' +
+      '<div class="ex">💬 <b>이렇게 말해도 돼요</b><br>· 「윤혜정 실장님께 홍길동님 보장분석 요청드려요」 → 바로 요청<br>· 이름·번호·주민번호를 붙여넣거나 카톡 캡처를 놓으면 → 신규 등록 + 요청<br>· 병원 서류를 놓으면 → 보험금 청구</div></div>';
+  };
+  var tl = talkListHtml;
+  talkListHtml = function (tk) { var h = tl.apply(this, arguments); if (!mine() || S.tkSup !== '*' || !tk || tk.room === '@지점') return h; return card() + h; };
+  var row = function () {
+    var bar = document.getElementById('tkBar'); if (!bar) return;
+    var old = document.getElementById('ttRow');
+    if (!mine()) { if (old) old.remove(); return; }
+    var h = '<button class="me" data-tt="hi">🤖 톡톡이</button>' + ['nt', 'perf', 'promo', 'todo', 'reg', 'claim', 'greet'].map(function (k) { var a = A[k]; return '<button data-tt="' + k + '">' + a[0] + ' ' + a[1] + (k === 'nt' && ntN() ? ' <b>' + ntN() + '</b>' : '') + '</button>'; }).join('');
+    if (old) { old.innerHTML = h; return; }
+    var r = document.createElement('div'); r.id = 'ttRow'; r.innerHTML = h;
+    var kids = bar.children, inputRow = kids[kids.length - 1];
+    bar.insertBefore(r, inputRow);
+  };
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-tt]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var k = b.dataset.tt;
+    if (k === 'hi') { S.tkSup = '*'; S.tkTo = null; S.tk = null; render(); setTimeout(function () { window.scrollTo(0, 0); }, 80); return; }
+    window.ttGo(k);
+  }, true);
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { row(); } catch (e) { } return x; };
+  var rb0 = renderBehind; renderBehind = function () { var x = rb0.apply(this, arguments); try { row(); } catch (e) { } return x; };
 })();
 </script>
 </body>
