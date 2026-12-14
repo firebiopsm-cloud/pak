@@ -9840,7 +9840,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12141715ab334e';
+  var BUILD = '1214172782eea1';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -11716,6 +11716,30 @@ window.supFilesDl = function (id) {
       .catch(function () { window.__clDir = null; return each(l); });
   });
 };
+
+/* v229 · 실장님·매니저님: 지점원 방에서 「완료」「처리했어요」라고 쓰면 그 방의 진행 중 요청을 완료로 (하나면 바로, 여러 개면 고르기) */
+(function () {
+  var staff = function () { return S.data && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0; };
+  var DONE = /(완료|처리했|처리 했|등록했|등록 했|접수했|접수 했|끝났|마쳤|다 했)/;
+  var box = function (h) { var o = document.getElementById('sdBox'); if (o) o.remove(); var l = document.getElementById('tkList') || document.getElementById('app'); if (!l) return null; var d = document.createElement('div'); d.id = 'sdBox'; d.style.cssText = 'margin:10px 0;background:#F3F8F6;border:1.5px solid #CFE3DB;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.6'; d.innerHTML = h; l.appendChild(d); try { d.scrollIntoView({ block: 'end' }); } catch (e) { } return d; };
+  var done = function (id, txt, cust, type) {
+    return call('apiSupSet', KEY, id, '완료', txt, []).then(function (l) { S.srList = l; toast('✅ ' + cust + ' 고객 ' + type + ' 완료 처리했어요 · 요청한 분께 알림이 가요'); try { loadTalk(); } catch (e) { } });
+  };
+  window.addEventListener('click', function (e) {
+    var sd = e.target && e.target.closest && e.target.closest('#tkSend'); if (!sd || !staff() || S.tab !== 'talk') return;
+    var room = S.tkRoom; if (!room || room === '@ai' || room === '@지점') return;
+    var inp = document.getElementById('tkIn'), v = inp ? inp.value.trim() : ''; if (!v || !DONE.test(v) || /\?/.test(v)) return;
+    var go = function (l) {
+      var open = ((l && l.work) || []).filter(function (r) { return r.by === room && r.st !== '완료' && r.st !== '취소'; });
+      if (!open.length) return;
+      if (open.length === 1) { var r = open[0]; done(r.id, v, r.cust, r.type).catch(toast); return; }
+      openSheet('<h4>✅ 어느 요청을 완료할까요?</h4><div class="sub">「' + esc(v.slice(0, 40)) + '」 · 하나씩 누르면 완료로 바뀌고 요청한 분께 알림이 가요</div>' + open.map(function (r) { return '<div style="margin-top:6px"><button data-sdone="' + esc(r.id) + '" style="border:1.5px solid #0F6B55;background:#fff;color:#0F6B55;border-radius:10px;padding:5px 10px;font:inherit;font-size:13px;font-weight:800;cursor:pointer">' + esc(r.cust + ' · ' + r.type) + '</button></div>'; }).join('') + '<button class="btn" id="sdX" style="width:100%;margin-top:12px">닫기</button>');
+      var b = document.querySelector('#layer .sheet'); document.getElementById('sdX').onclick = closeSheet;
+      if (b) b.querySelectorAll('[data-sdone]').forEach(function (x) { x.onclick = function () { var r = open.filter(function (y) { return y.id === x.dataset.sdone; })[0]; x.disabled = true; done(r.id, v, r.cust, r.type).then(function () { x.textContent = '✓ ' + x.textContent; }).catch(function (m) { x.disabled = false; toast(m); }); }; });
+    };
+    if (S.srList) go(S.srList); else call('apiSupList', KEY, '').then(function (l) { S.srList = l; go(l); }).catch(function () { });
+  }, true);
+})();
 </script>
 </body>
 </html>
