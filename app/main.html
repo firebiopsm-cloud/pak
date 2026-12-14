@@ -9879,7 +9879,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121507336f90d8';
+  var BUILD = '121507380b0601';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -13379,6 +13379,101 @@ function cmEff() { var r = S.data && S.data.me ? (S.data.me.role === '지점장'
   if (typeof talkDraw === 'function') { var td = talkDraw; talkDraw = function () { var x = td.apply(this, arguments); try { later(); } catch (e) { } return x; }; }
   window.addEventListener('resize', later);
   document.addEventListener('input', function (e) { if (e.target && e.target.id === 'tkIn') fit(); }, true);
+})();
+
+/* v284 · 방은미 매니저 PC: ① TA 지원 고객 목록 늘 펼침·검색·한 줄 목록·누르면 위 카드로 · 오늘 내 기록은 접어서 위로
+   ② 톡톡 1:1 방 오른쪽 칸에 「이 지점원의 오늘」 (통화·AP·재통화, 처리할 요청, 재통화 약속) */
+(function () {
+  var css = document.createElement('style');
+  css.textContent = 'body.cmW #cmListT{display:none!important}' +
+    'body.cmW #cmTabs+.chips{flex-wrap:nowrap!important;overflow-x:auto;margin:8px 0 6px!important}body.cmW #cmTabs+.chips button{flex:none;font-size:13px}' +
+    '#cmQW{margin:4px 20px 6px;display:flex;gap:8px;align-items:center}#cmQ{flex:1;border:1.5px solid #CFDAD6;border-radius:12px;padding:10px 12px;font:inherit;font-size:14.5px;background:#fff}#cmQN{font-size:12px;color:#5B6B66;white-space:nowrap}' +
+    'body.cmW #cmList{margin-top:4px}body.cmW #cmList .item{padding:9px 14px;min-height:0}body.cmW #cmList .item .t{display:flex;flex-direction:row;align-items:center;gap:12px;min-width:0;text-align:left}body.cmW #cmList .item .l1{flex:none}body.cmW #cmList .item .l2{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}' +
+    'body.cmW #cmList .item.hid{display:none}' +
+    '#cmRecT{display:flex;justify-content:space-between;align-items:center;width:calc(100% - 40px);margin:8px 20px 0;border:0;background:#fff;border-radius:12px;padding:10px 14px;font:inherit;font-size:14px;font-weight:800;cursor:pointer}' +
+    'body.cmW:not(.cmRec) #cmRecBox{display:none}' +
+    '#paneHint.cmInfo{display:block!important;text-align:left;padding:22px;overflow:auto;box-sizing:border-box;color:#14201C;font-size:14px;line-height:1.6;background:#fff}' +
+    '#paneHint.cmInfo .bx{border:1px solid #E1E7E4;border-radius:12px;padding:12px;margin-top:12px}#paneHint.cmInfo .n3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}' +
+    '#paneHint.cmInfo .n3 div{background:#EEF2F0;border-radius:10px;padding:10px;text-align:center}#paneHint.cmInfo .n3 b{display:block;font-size:22px}#paneHint.cmInfo button.go{border:0;background:#0F6B55;color:#fff;border-radius:10px;padding:10px 12px;font:inherit;font-weight:800;cursor:pointer;width:100%;margin-top:12px}' +
+    '#paneHint.cmInfo .rq{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #EEF2F0}#paneHint.cmInfo .rq button{border:1.5px solid #0F6B55;background:#fff;color:#0F6B55;border-radius:8px;padding:5px 10px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}';
+  document.head.appendChild(css);
+  var on = function () { return S.data && cmEff() && isWide() && S.tab === 'home'; };
+  /* ① TA 지원 */
+  var ta = function () {
+    document.body.classList.toggle('cmW', !!on());
+    if (!on()) return;
+    if (!S.cmOpenL) { S.cmOpenL = true; document.body.classList.add('cmOpen', 'cmOpen2'); }
+    var list = document.getElementById('cmList'), h = S.data.home;
+    if (list && h && !document.getElementById('cmQW')) {
+      var w = document.createElement('div'); w.id = 'cmQW';
+      w.innerHTML = '<input id="cmQ" type="search" placeholder="🔍 고객 이름 · 번호 뒷자리로 찾기" value="' + esc(S.cmQ || '') + '"><span id="cmQN"></span>';
+      list.parentNode.insertBefore(w, list);
+      var by = {}; (h.calls || []).forEach(function (c) { by[c.id] = c; });
+      [].slice.call(list.querySelectorAll('[data-call]')).forEach(function (b) { var c = by[b.dataset.call] || {}; b.dataset.q = (c.name || '') + ' ' + digits(c.phone || ''); });
+      var q = document.getElementById('cmQ');
+      q.oninput = function () { S.cmQ = q.value; filt(); };
+      filt();
+    }
+    /* 오늘 내 기록: 카드 바로 아래에 접어서 */
+    var rec = document.getElementById('recent'), nx = document.getElementById('cmNext');
+    if (rec && nx && !document.getElementById('cmRecT')) {
+      var n = (S.data.cm && S.data.cm.recent || []).length, box = document.createElement('div'); box.id = 'cmRecBox';
+      var nxtEl = rec.nextElementSibling; rec.remove(); if (nxtEl && (nxtEl.classList.contains('list') || nxtEl.classList.contains('empty'))) box.appendChild(nxtEl);
+      var t = document.createElement('button'); t.id = 'cmRecT'; t.type = 'button';
+      t.innerHTML = '<span>오늘 내 기록 ' + n + '</span><span style="color:#5B6B66">' + (document.body.classList.contains('cmRec') ? '▲ 접기' : '▼ 펼치기') + '</span>';
+      t.onclick = function () { document.body.classList.toggle('cmRec'); t.lastChild.textContent = document.body.classList.contains('cmRec') ? '▲ 접기' : '▼ 펼치기'; };
+      var anchor = document.getElementById('cmTabs') || nx.nextSibling; nx.parentNode.insertBefore(t, anchor); nx.parentNode.insertBefore(box, anchor);
+    }
+  };
+  var filt = function () {
+    var list = document.getElementById('cmList'); if (!list) return;
+    var q = String(S.cmQ || '').trim(), qd = digits(q), n = 0, all = 0;
+    [].slice.call(list.querySelectorAll('[data-call]')).forEach(function (b) {
+      all++; var t = b.dataset.q || '', hit = !q || t.indexOf(q) >= 0 || (qd.length >= 3 && t.replace(/\D/g, '').indexOf(qd) >= 0);
+      b.classList.toggle('hid', !hit); if (hit) n++;
+    });
+    var tn = document.getElementById('cmQN'), tot = S.data.home ? S.data.home.callTotal : all;
+    if (tn) tn.textContent = q ? n + '명 찾음 (먼저 불러온 ' + all + '명 안에서)' : all + '명 · 전체 ' + tot + '명';
+  };
+  /* 목록에서 누르면 → 위 「다음 전화」 카드로 올리기 (오른쪽 스크립트도 그 고객으로) */
+  document.addEventListener('click', function (e) {
+    if (!on()) return;
+    var b = e.target.closest && e.target.closest('#cmList [data-call]'); if (!b) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    S.cmPin = S.cmPin || {}; S.cmPin[S.data.who] = b.dataset.call; render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, true);
+  document.addEventListener('click', function (e) { if (on() && e.target.closest && e.target.closest('#toRecent')) { e.preventDefault(); e.stopImmediatePropagation(); document.body.classList.add('cmRec'); var t = document.getElementById('cmRecT'); if (t) { t.lastChild.textContent = '▲ 접기'; t.scrollIntoView({ behavior: 'smooth', block: 'center' }); } } }, true);
+
+  /* ② 톡톡 1:1 오른쪽 칸 */
+  var ph = document.getElementById('paneHint'), PH = ph ? ph.innerHTML : '';
+  var loading = false;
+  var info = function () {
+    if (!ph) return;
+    var room = S.tkRoom, d = S.data, ok = d && cmEff() && isWide() && S.tab === 'talk' && room && d.me.tfas && d.me.tfas.indexOf(room) >= 0;
+    if (!ok) { if (ph.classList.contains('cmInfo')) { ph.classList.remove('cmInfo'); ph.innerHTML = PH; } return; }
+    if (!S.srList && !loading) { loading = true; call('apiSupList', KEY, S.asSupName || '').then(function (l) { S.srList = l; loading = false; info(); }).catch(function () { loading = false; }); }
+    var cm = d.cm || {}, rec = (cm.recent || []).filter(function (r) { return r.who === room; });
+    var cnt = function (re) { return rec.filter(function (r) { return re.test(r.res); }).length; };
+    var rq = S.srList ? (S.srList.work || []).filter(function (x) { return x.by === room && x.st !== '완료'; }) : null;
+    var rc = rec.filter(function (r) { return r.res === '재컨택'; });
+    var hon = room + (function () { try { return ttl(room) === '지점장' ? ' 지점장님' : ' 매니저님'; } catch (e) { return ' 매니저님'; } })();
+    var html = '<div style="font-size:19px;font-weight:900">' + esc(hon) + ' · 오늘</div><div style="font-size:12.5px;color:#5B6B66">방은미 매니저님이 이 분 고객에게 건 전화 기준</div>' +
+      '<div class="n3"><div><b>' + rec.length + '</b>통화</div><div><b>' + cnt(/AP/) + '</b>AP</div><div><b>' + rc.length + '</b>재통화</div></div>' +
+      '<div class="bx"><b style="font-size:14px">처리할 요청 ' + (rq ? rq.length : '…') + '</b>' + (rq && rq.length ? rq.slice(0, 5).map(function (x) { return '<div class="rq"><span><b>' + esc(x.cust || '') + '</b> · ' + esc(typeof srLabel === 'function' ? srLabel(x.type) : x.type) + (x.due ? ' <span style="color:#A2400B;font-size:12px">희망 ' + esc(String(x.due).slice(5).replace('-', '/')) + '</span>' : '') + '</span><button data-cmgo="sup">처리</button></div>'; }).join('') : rq ? '<div style="color:#5B6B66;font-size:13px;margin-top:4px">맡긴 요청이 없어요</div>' : '') + '</div>' +
+      (rc.length ? '<div class="bx" style="background:#E3ECF8;border-color:#E3ECF8;color:#1F4E96"><b style="font-size:14px">재통화 약속</b>' + rc.map(function (r) { return '<div style="margin-top:4px">' + esc(r.name) + '님' + (r.memo ? ' · ' + esc(r.memo) : '') + '</div>'; }).join('') + '</div>' : '') +
+      '<div class="bx"><b style="font-size:14px">오늘 통화한 고객</b><div style="color:#33403C;margin-top:4px">' + (rec.length ? rec.map(function (r) { return esc(r.name) + ' ' + esc(r.res === '재컨택' ? '재통화' : r.res); }).join(' · ') : '아직 없어요') + '</div></div>' +
+      '<button class="go" data-cmgo="ta">☎ ' + esc(room) + ' 고객 TA 지원하러 가기</button>';
+    ph.classList.add('cmInfo'); ph.innerHTML = html;
+  };
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('#paneHint [data-cmgo]'); if (!b) return;
+    e.preventDefault(); var room = S.tkRoom;
+    if (b.dataset.cmgo === 'sup') { S.tab = 'sup'; render(); return; }
+    S.tab = 'home'; render(); setTimeout(function () { var c = document.querySelector('[data-cm="' + room + '"]'); if (c && !c.classList.contains('on')) c.click(); }, 200);
+  });
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { ta(); info(); } catch (e) { } return x; };
+  var rb = renderBehind; renderBehind = function () { var x = rb.apply(this, arguments); try { ta(); info(); } catch (e) { } return x; };
+  if (typeof talkDraw === 'function') { var td = talkDraw; talkDraw = function () { var x = td.apply(this, arguments); try { info(); } catch (e) { } return x; }; }
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
