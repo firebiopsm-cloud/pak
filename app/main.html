@@ -6260,7 +6260,7 @@ railOpen = function (x) {
 };
 /* 톡톡에서 지점원 방을 열면 원수사 줄도 그 사람 계정으로 */
 var talkBind115 = talkBind;
-talkBind = function () { talkBind115.apply(this, arguments); if (railViewer() && talkStaff() && S.tkRoom && S.railWho !== S.tkRoom && document.getElementById('rail')) { S.railWho = S.tkRoom; railDraw(); } };
+talkBind = function () { talkBind115.apply(this, arguments); if (railViewer() && talkStaff() && S.tkRoom && S.tkRoom.charAt(0) !== '@' && S.railWho !== S.tkRoom && document.getElementById('rail')) { S.railWho = S.tkRoom; railDraw(); } };
 /* 요청 처리 화면: PC에서는 비밀번호를 미리 불러와서 복사가 바로 되게 */
 var drawSupDetail115 = drawSupDetail;
 drawSupDetail = function (r) {
@@ -9839,7 +9839,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12141509f60fa4';
+  var BUILD = '12141516b057d4';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -10784,10 +10784,11 @@ document.addEventListener('click', function (e) {
   var card = function () {
     return '<div id="ttCard"><div style="display:flex;gap:10px;align-items:center"><span style="font-size:34px">🤖</span><div><b style="font-size:16px">안녕하세요, ' + esc(nm()) + '님!</b><div style="font-size:13.5px;margin-top:2px">저는 ' + esc(nm()) + '님 비서 <b style="color:#0F6B55">톡톡이</b>예요. 이런 일을 도와드려요.</div></div></div>' +
       '<div class="g">' + ord().map(function (k) { var a = A[k]; return '<button data-tt="' + k + '"><b>' + a[0] + ' ' + a[1] + (k === 'nt' && ntN() ? ' <span style="color:#E0533B">' + ntN() + '</span>' : '') + '</b><small>' + esc(sub(a)) + '</small></button>'; }).join('') + '</div>' +
-      '<div class="ex">💬 <b>이렇게 말해도 돼요</b><br>· 「윤혜정 실장님께 홍길동님 보장분석 요청드려요」 → 바로 요청<br>· 이름·번호·주민번호를 붙여넣거나 카톡 캡처를 놓으면 → 신규 등록 + 요청<br>· 병원 서류를 놓으면 → 보험금 청구<br>· 「메리츠」「삼성생명 담당자」처럼 원수사 이름만 치면 → 사이트·로그인·담당자 연락처<br>· 「방은미 매니저님 …」처럼 이름을 부르면 그분께만, 안 부르면 실장님·매니저님 두 분 모두 받아요</div></div>';
+      '<div class="ex">💬 <b>이렇게 말해도 돼요</b><br>· 「윤혜정 실장님께 홍길동님 보장분석 요청드려요」 → 바로 요청<br>· 이름·번호·주민번호를 붙여넣거나 카톡 캡처를 놓으면 → 신규 등록 + 요청<br>· 병원 서류를 놓으면 → 보험금 청구<br>· 「메리츠」「삼성생명 담당자」처럼 원수사 이름만 치면 → 사이트·로그인·담당자 연락처<br>· 「방은미 매니저님 …」처럼 이름을 부르면 그분께만, 안 부르면 실장님·매니저님 두 분 모두 받아요</div><button data-tt="hide" style="display:block;width:100%;margin-top:10px;border:1.5px solid #DCE5E2;background:#fff;border-radius:10px;padding:8px 0;font:inherit;font-size:13.5px;font-weight:800;color:#3D5A52;cursor:pointer">▲ 닫기 · 대화만 보기</button></div>';
   };
   var tl = talkListHtml;
-  talkListHtml = function (tk) { var h = tl.apply(this, arguments); if (!mine() || S.tkSup !== '*' || !tk || tk.room === '@지점') return h; return card() + h; };
+  try { S.ttHide = localStorage.getItem('ttHide') === '1'; } catch (e) { }
+  talkListHtml = function (tk) { var h = tl.apply(this, arguments); if (!mine() || S.tkSup !== '*' || !tk || tk.room === '@지점') return h; if (S.ttHide) return '<button data-tt="show" style="display:block;margin:10px auto;border:1.5px solid #0F6B55;background:#fff;color:#0F6B55;border-radius:99px;padding:6px 14px;font:inherit;font-size:13px;font-weight:800;cursor:pointer">🤖 톡톡이 도움말 펼치기</button>' + h; return card() + h; };
   var row = function () {
     var bar = document.getElementById('tkBar'); if (!bar) return;
     var old = document.getElementById('ttRow');
@@ -10802,7 +10803,10 @@ document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-tt]'); if (!b) return;
     e.preventDefault(); e.stopPropagation();
     var k = b.dataset.tt;
-    if (k === 'hi') { S.tkSup = '*'; S.tkTo = null; S.tk = null; render(); setTimeout(function () { window.scrollTo(0, 0); }, 80); return; }
+    var setH = function (v) { S.ttHide = v; try { localStorage.setItem('ttHide', v ? '1' : '0'); } catch (x) { } };
+    if (k === 'hide') { setH(true); render(); return; }
+    if (k === 'show') { setH(false); render(); setTimeout(function () { window.scrollTo(0, 0); }, 80); return; }
+    if (k === 'hi') { if (S.tkSup === '*' && !S.tkStat && S.tkRoom !== '@지점') { setH(!S.ttHide); render(); if (!S.ttHide) setTimeout(function () { window.scrollTo(0, 0); }, 80); return; } setH(false); S.tkSup = '*'; S.tkTo = null; S.tk = null; render(); setTimeout(function () { window.scrollTo(0, 0); }, 80); return; }
     window.ttGo(k);
   }, true);
   var r0 = render; render = function () { var x = r0.apply(this, arguments); try { row(); } catch (e) { } return x; };
@@ -11274,6 +11278,95 @@ document.addEventListener('click', function (e) {
     (S.tkDetL = S.tkDetL || {})[id] = 1;
     q.push(id); if (!tm) tm = setTimeout(flush, 30);
   };
+})();
+
+/* v209 · 실장님·매니저님 PC: 왼쪽 메뉴 「톡톡」 바로 밑에 지원 대상별 톡방 · 진행 중 요청 있는 사람 / 완료된 사람 나눠서 */
+(function () {
+  var staff = function () { return S.data && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0; };
+  var wide = function () { return window.innerWidth >= 1100; };
+  var css = document.createElement('style');
+  css.textContent = 'body.tkSN #tkSSide{display:none!important}body.tkSN.tkSS #tkList{margin-left:0!important}body.tkSN.tkSS #tkBar{left:0}' +
+    '#tkSub{margin:2px 0 8px 10px;padding-left:8px;border-left:2px solid #CFE3DA;max-height:calc(100vh - 260px);overflow-y:auto}#tkSub .h{font-size:11px;font-weight:900;margin:8px 0 3px;color:#6B7A76}#tkSub .h.r{color:#B4361E}#tkSub .h.g{color:#0F6B55}' +
+    '#tkSub button{display:flex;align-items:center;gap:6px;width:100%;border:0;background:none;border-radius:9px;padding:5px 8px;font:inherit;font-size:13px;font-weight:700;color:#17211E;cursor:pointer;text-align:left}#tkSub button:hover{background:#EEF5F2}#tkSub button.on{background:#E2F0EA;color:#0F6B55}' +
+    '#tkSub .n{margin-left:auto;border-radius:99px;font-size:10.5px;font-weight:900;padding:0 6px}#tkSub .n.o{background:#FFE9D6;color:#B4561E}#tkSub .n.u{background:#E0533B;color:#fff}';
+  document.head.appendChild(css);
+  var load = function () {
+    if (!S.tkRooms && !S.tkRoomsL) { S.tkRoomsL = 1; call('apiTalkRooms', KEY).then(function (l) { S.tkRooms = l; S.tkRoomsL = 0; draw(); }).catch(function () { S.tkRoomsL = 0; }); }
+    if (!S.srList && !S.srListL3) { S.srListL3 = 1; call('apiSupList', KEY, '').then(function (l) { S.srList = l; S.srListL3 = 0; draw(); }).catch(function () { S.srListL3 = 0; }); }
+  };
+  var draw = function () {
+    var on = staff() && wide() && S.tab === 'talk';
+    document.body.classList.toggle('tkSN', !!(staff() && wide()));
+    var old = document.getElementById('tkSub'); if (old) old.remove();
+    if (!on) return;
+    load();
+    var tb = document.querySelector('nav .in [data-tab="talk"]'); if (!tb) return;
+    var open = {}; ((S.srList && S.srList.work) || []).forEach(function (r) { if (r.st !== '완료' && r.st !== '취소') open[r.by] = (open[r.by] || 0) + 1; });
+    var R = (S.tkRooms || []).filter(function (x) { return x.room !== '@지점'; }), G = (S.tkRooms || []).filter(function (x) { return x.room === '@지점'; })[0];
+    var cur = S.tkRoom || '@ai';
+    var btn = function (room, label, n) { var x = (S.tkRooms || []).filter(function (y) { return y.room === room; })[0], u = x ? x.unread : 0; return '<button data-tksub="' + esc(room) + '" class="' + (cur === room ? 'on' : '') + '">' + label + (n ? '<span class="n o">요청 ' + n + '</span>' : '') + (u ? '<span class="n u">' + u + '</span>' : '') + '</button>'; };
+    var A = R.filter(function (x) { return open[x.room]; }).sort(function (a, b) { return open[b.room] - open[a.room]; }), B = R.filter(function (x) { return !open[x.room]; });
+    var h = btn('@ai', '🤖 톡톡이 · AI 비서') + btn('@지점', '📢 지점 톡');
+    h += '<div class="h r">🔴 진행 중 요청 ' + A.length + '명</div>' + (A.length ? A.map(function (x) { return btn(x.room, esc(x.room), open[x.room]); }).join('') : '<div class="mute" style="font-size:11.5px;padding:2px 8px">없어요 🎉</div>');
+    h += '<div class="h g">✅ 완료 · 대기 없음 ' + B.length + '명</div>' + B.map(function (x) { return btn(x.room, esc(x.room)); }).join('');
+    var d = document.createElement('div'); d.id = 'tkSub'; d.innerHTML = h;
+    tb.parentNode.insertBefore(d, tb.nextSibling);
+  };
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-tksub]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation(); S.tkRoom = b.dataset.tksub; S.tk = null; render(); loadTalk(); window.scrollTo(0, 0);
+  }, true);
+  var dn = drawNav; drawNav = function () { var x = dn.apply(this, arguments); try { draw(); } catch (e) { } return x; };
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { if (!document.getElementById('tkSub')) draw(); } catch (e) { } return x; };
+  setInterval(function () { if (staff() && S.tab === 'talk' && wide() && !document.hidden) { call('apiTalkRooms', KEY).then(function (l) { S.tkRooms = l; draw(); }).catch(function () { }); } }, 60000);
+})();
+
+/* v210 · 톡톡이 입력창에 「@」 치면 받는 분 고르기 (@윤혜정 실장님 · @방은미 매니저님) */
+(function () {
+  var mine = function () { return S.data && S.tab === 'talk' && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) < 0 && S.tkRoom !== '@지점' && !S.tkStat; };
+  var css = document.createElement('style');
+  css.textContent = '#atPick{position:fixed;z-index:9600;background:#fff;border:1.5px solid #0F6B55;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.18);padding:6px;min-width:200px}#atPick button{display:flex;gap:8px;align-items:center;width:100%;border:0;background:none;border-radius:9px;padding:8px 10px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;text-align:left}#atPick button:hover,#atPick button.on{background:#E2F0EA}#atPick small{color:var(--mute);font-weight:600;font-size:12px}';
+  document.head.appendChild(css);
+  var close = function () { var p = document.getElementById('atPick'); if (p) p.remove(); };
+  var opts = function () {
+    var sec = typeof tkSecName === 'function' ? tkSecName() : '윤혜정', mgr = typeof tkMgrName === 'function' ? tkMgrName() : '방은미';
+    var L = [[sec, '🧾', '실장님', '보험금 청구 · 고객등록 · 배서 · 보장분석']];
+    if (!S.tkSrvSups || !S.tkSrvSups.length || S.tkSrvSups.indexOf(mgr) >= 0) L.push([mgr, '🙋', '매니저님', '대신 전화 · 연락처 찾기 · 원수사 정보']);
+    return L;
+  };
+  var show = function (inp) {
+    close(); var r = inp.getBoundingClientRect(), L = opts();
+    var p = document.createElement('div'); p.id = 'atPick';
+    p.innerHTML = L.map(function (o, i) { return '<button data-at="' + esc(o[0]) + '|' + o[2] + '"' + (i === 0 ? ' class="on"' : '') + '><span style="font-size:18px">' + o[1] + '</span><span>@' + esc(o[0]) + ' ' + o[2] + '<br><small>' + o[3] + '</small></span></button>'; }).join('');
+    document.body.appendChild(p);
+    p.style.left = Math.max(8, r.left) + 'px'; p.style.top = Math.max(8, r.top - p.offsetHeight - 6) + 'px';
+  };
+  var put = function (inp, v) {
+    var p = v.split('|'), pos = inp.selectionStart || inp.value.length, t = inp.value, at = t.lastIndexOf('@', pos - 1);
+    if (at < 0) at = pos;
+    inp.value = t.slice(0, at) + '@' + p[0] + ' ' + p[1] + ' ' + t.slice(pos); S.tkDraft = inp.value;
+    var c = at + p[0].length + p[1].length + 3; try { inp.setSelectionRange(c, c); } catch (e) { } inp.focus(); close();
+  };
+  document.addEventListener('input', function (e) {
+    var inp = e.target; if (!inp || inp.id !== 'tkIn' || !mine()) return;
+    var pos = inp.selectionStart || 0, ch = inp.value.charAt(pos - 1);
+    if (ch === '@') show(inp); else if (!/@[^\s]*$/.test(inp.value.slice(0, pos))) close();
+  }, true);
+  document.addEventListener('keydown', function (e) {
+    var p = document.getElementById('atPick'); if (!p || !e.target || e.target.id !== 'tkIn') return;
+    var bs = [].slice.call(p.querySelectorAll('button')), i = bs.findIndex(function (b) { return b.classList.contains('on'); });
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); bs[i].classList.remove('on'); bs[(i + (e.key === 'ArrowDown' ? 1 : bs.length - 1)) % bs.length].classList.add('on'); }
+    else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); e.stopImmediatePropagation(); put(e.target, bs[Math.max(0, i)].dataset.at); }
+    else if (e.key === 'Escape') close();
+  }, true);
+  document.addEventListener('mousedown', function (e) {
+    var b = e.target.closest && e.target.closest('#atPick [data-at]');
+    if (b) { e.preventDefault(); put(document.getElementById('tkIn'), b.dataset.at); return; }
+    if (!(e.target.closest && e.target.closest('#atPick'))) close();
+  }, true);
+  /* 안내 문구 */
+  var ph = function () { var i = document.getElementById('tkIn'); if (i && mine()) i.placeholder = '@ 치면 받는 분 선택 · 예: @윤혜정 실장님 홍길동님 보장분석 요청드려요'; };
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { ph(); } catch (e) { } return x; };
 })();
 </script>
 </body>
