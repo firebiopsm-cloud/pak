@@ -9840,7 +9840,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12141625a953c2';
+  var BUILD = '12141632b451fa';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -10405,17 +10405,14 @@ document.addEventListener('click', function (e) {
       var sub = document.querySelector('#layer .sheet .sub'); if (!sub) return x;
       var b = document.createElement('button'); b.id = 'zipBtn'; b.className = 'btn pri';
       b.style.cssText = 'width:100%;margin-top:10px;min-height:42px';
-      b.textContent = '⬇ 서류 모두 내려받기 (' + n + '개 · zip)';
+      b.textContent = '⬇ 서류 모두 내려받기 (' + n + '개 · 파일 그대로)';
       var anchor = document.getElementById('clInfo') || document.getElementById('sdHist') || sub;
       anchor.parentNode.insertBefore(b, anchor.nextSibling);
       b.onclick = function () {
-        b.disabled = true; b.textContent = '묶는 중…';
-        call('apiSupZip', KEY, r.req.id).then(function (z) {
-          var bin = atob(z.b64), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-          var url = URL.createObjectURL(new Blob([u8], { type: 'application/zip' })), a = document.createElement('a');
-          a.href = url; a.download = z.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-          b.disabled = false; b.textContent = '⬇ 서류 모두 내려받기 (' + z.n + '개 · zip) ✓'; toast(z.n + '개를 내려받았어요');
-        }).catch(function (e) { b.disabled = false; b.textContent = '⬇ 서류 모두 내려받기 (' + n + '개 · zip)'; toast(e.message || e); });
+        b.disabled = true; b.textContent = '내려받는 중…';
+        window.supFilesDl(r.req.id).then(function (k) {
+          b.disabled = false; b.textContent = '⬇ 서류 모두 내려받기 (' + k + '개) ✓'; toast(k + '개를 파일 그대로 내려받았어요 · 바로 올리시면 돼요');
+        }).catch(function (e) { b.disabled = false; b.textContent = '⬇ 서류 모두 내려받기 (' + n + '개 · 파일 그대로)'; toast(e.message || e); });
       };
     } catch (e) { }
     return x;
@@ -10479,14 +10476,10 @@ document.addEventListener('click', function (e) {
 /* v191 · 톡톡 안 보험금 청구 칸: 원수사 로그인 빼고 청구에 필요한 것만 · 보케어 바로가기 · 서류 한 번에 내려받기 */
 (function () {
   window.supZipDl = function (id, b, n) {
-    var lab = function (x) { return '⬇ 서류 모두 내려받기' + (x ? ' (' + x + '개 · zip)' : ' (zip)'); };
-    b.disabled = true; b.textContent = '묶는 중…';
-    call('apiSupZip', KEY, id).then(function (z) {
-      var bin = atob(z.b64), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-      var url = URL.createObjectURL(new Blob([u8], { type: 'application/zip' })), a = document.createElement('a');
-      a.href = url; a.download = z.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-      b.disabled = false; b.textContent = lab(z.n) + ' ✓'; toast(z.n + '개를 내려받았어요');
-    }).catch(function (e) { b.disabled = false; b.textContent = lab(n); toast(e.message || e); });
+    var lab = function (x) { return '⬇ 서류 모두 내려받기' + (x ? ' (' + x + '개)' : ''); };
+    b.disabled = true; b.textContent = '내려받는 중…';
+    window.supFilesDl(id).then(function (k) { b.disabled = false; b.textContent = lab(k) + ' ✓'; toast(k + '개를 파일 그대로 내려받았어요 · 바로 올리시면 돼요'); })
+      .catch(function (e) { b.disabled = false; b.textContent = lab(n); toast(e.message || e); });
   };
   var d0 = tkDetHtml;
   tkDetHtml = function (id) {
@@ -10504,7 +10497,7 @@ document.addEventListener('click', function (e) {
       (isNew ? row('주소', esc(c.addr || '-'), cp(c.addr)) + row('계좌', '<span data-tdac="' + esc(id) + '">' + esc((S.tdAc || {})[id] || '') + '</span>' + ((S.tdAc || {})[id] ? '' : '<button data-tdacb="' + esc(id) + '" style="border:0;background:#1F4E96;color:#fff;border-radius:8px;font-size:11.5px;padding:2px 8px;font-weight:800;cursor:pointer">보기</button>'), (S.tdAc || {})[id] ? cp((S.tdAc || {})[id]) : '') : '') +
       row('청구할 곳', esc(q.where || '-'));
     if (q.text) h += '<div style="margin-top:6px;padding:8px 10px;background:#F6F8FB;border-radius:10px;font-size:12.5px;line-height:1.6;white-space:pre-wrap;word-break:break-all">' + esc(String(q.text).slice(0, 600)) + '</div>';
-    h += '<div style="display:flex;gap:6px;margin-top:8px">' + big('data-tdzip="' + esc(id) + '|' + nf + '"', '⬇ 서류 모두 내려받기' + (nf ? ' (' + nf + '개 · zip)' : ''), '#0F6B55') + big('data-tdbo="1"', '🔗 보케어 바로가기', '#2563EB') + '</div>';
+    h += '<div style="display:flex;gap:6px;margin-top:8px">' + big('data-tdzip="' + esc(id) + '|' + nf + '"', '⬇ 서류 모두 내려받기' + (nf ? ' (' + nf + '개)' : ''), '#0F6B55') + big('data-tdbo="1"', '🔗 보케어 바로가기', '#2563EB') + '</div>';
     h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px"><button data-tdst=""></button></div>';  // 아래 v118이 「요청 처리로 넘어가기」로 바꿈
     return h;
   };
@@ -11699,6 +11692,21 @@ document.addEventListener('click', function (e) {
     return r0.apply(this, arguments);
   };
 })();
+
+/* v226 · 보험금 청구 서류: zip 대신 파일 하나하나 그대로 내려받기 (압축 풀기 없이 바로 보케어에 올리기) */
+window.supFilesDl = function (id) {
+  return call('apiSupFiles', KEY, id).then(function (r) {
+    var l = r.files || [];
+    l.forEach(function (f, i) {
+      setTimeout(function () {
+        var bin = atob(f.b64), u8 = new Uint8Array(bin.length); for (var j = 0; j < bin.length; j++) u8[j] = bin.charCodeAt(j);
+        var url = URL.createObjectURL(new Blob([u8], { type: f.mime || 'application/octet-stream' })), a = document.createElement('a');
+        a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 6000);
+      }, i * 450);
+    });
+    return l.length;
+  });
+};
 </script>
 </body>
 </html>
