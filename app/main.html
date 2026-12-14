@@ -9839,7 +9839,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121414495953db';
+  var BUILD = '12141450b3a289';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -11119,6 +11119,37 @@ document.addEventListener('click', function (e) {
   var rd = railDraw; railDraw = function () { var x = rd.apply(this, arguments); try { addRail(); } catch (e) { } return x; };
   var ih = insHtml; insHtml = function () { var h = ih.apply(this, arguments); return h.replace('<h1>원수사 연락처</h1></div>', '<h1>원수사 연락처</h1></div><button class="btn" onclick="insXlsx()" style="min-height:36px;font-size:13px">⬇ 엑셀로 받기</button>'); };
   var ask = window.ttInsAsk; window.ttInsAsk = function () { ask.apply(this, arguments); var g = document.getElementById('ttInsGo'); if (g && !document.getElementById('ttInsX')) { var b = document.createElement('button'); b.id = 'ttInsX'; b.className = 'btn'; b.style.cssText = 'width:100%;margin-top:6px'; b.textContent = '⬇ 원수사 정보 전체 엑셀로 받기'; b.onclick = window.insXlsx; g.parentNode.insertBefore(b, g.nextSibling); } };
+})();
+
+/* v205 · 톡 요청 칸: 처리에 필요한데 빠진 것(주민번호 뒷자리 · 원수사 비밀번호) 빨간 표시 + 한 번에 「보완 요청」 */
+(function () {
+  var NEED_RRN = ['고객등록', '배서', '원수사 정보 확인'];
+  var d0 = tkDetHtml;
+  tkDetHtml = function (id) {
+    var h = d0.apply(this, arguments), D = (S.tkDet || {})[id];
+    if (!D || D.err || !D.req || D.req.type === '보험금 청구') return h;
+    var q = D.req, miss = [];
+    if (NEED_RRN.indexOf(q.type) >= 0 && !q.rrn) miss.push('주민번호 뒷자리');
+    (D.accs || []).forEach(function (a) { if (a.name !== '기본' && !a.hasPw) miss.push(a.co + ' 비밀번호'); });
+    if (!miss.length || q.st === '완료') return h;
+    var done = (S.tdAsked || {})[id];
+    var box = '<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:#FDECEA;border:1.5px solid #E8B4AC;font-size:13px"><b style="color:#B4361E">⚠ 처리에 필요한데 없어요:</b> ' + miss.map(esc).join(' · ') +
+      (done ? '<div style="margin-top:4px;color:#0F6B55;font-weight:800">✅ ' + esc(q.by) + '님께 보완 요청 보냈어요</div>' : '<button data-tdask="' + esc(id) + '" style="display:block;width:100%;margin-top:6px;border:0;background:#B4361E;color:#fff;border-radius:9px;font-weight:900;font-size:13px;padding:7px 0;cursor:pointer">📨 ' + esc(q.by) + '님께 한 번에 보완 요청</button>') + '</div>';
+    var i = h.indexOf('<button data-tdgo=');
+    return i >= 0 ? h.slice(0, i) + box + h.slice(i) : h + box;
+  };
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-tdask]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var id = b.dataset.tdask, D = S.tkDet[id], q = D.req, miss = [];
+    if (NEED_RRN.indexOf(q.type) >= 0 && !q.rrn) miss.push('주민번호 뒷자리');
+    (D.accs || []).forEach(function (a) { if (a.name !== '기본' && !a.hasPw) miss.push(a.co + ' 비밀번호'); });
+    var msg = q.cust + ' 고객 ' + q.type + ' 처리에 ' + miss.join(' · ') + '이(가) 필요해요.' +
+      (miss.some(function (m) { return /주민/.test(m); }) ? ' 주민번호는 이 요청 답글에 13자리로 적어 주세요(자동으로 가려져요).' : '') +
+      (miss.some(function (m) { return /비밀번호/.test(m); }) ? ' 비밀번호는 앱 「원수사 로그인 정보」에 저장해 주세요.' : '');
+    b.disabled = true; b.textContent = '보내는 중…';
+    call('apiSupSet', KEY, id, '보완 요청', msg).then(function () { (S.tdAsked = S.tdAsked || {})[id] = 1; tkDetPaint(id); toast(q.by + '님 톡으로 보완 요청을 보냈어요'); }).catch(function (m) { b.disabled = false; toast(m); });
+  }, true);
 })();
 </script>
 </body>
