@@ -9838,7 +9838,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121414231b89f9';
+  var BUILD = '121414273b868e';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -10924,6 +10924,33 @@ document.addEventListener('click', function (e) {
     var busy = document.querySelector('#layer .sheet') || [].some.call(document.querySelectorAll('textarea,input.fld,#tkIn'), function (e) { return e.value && e.value.trim(); });
     if (!busy && Date.now() - last > 20000) b.click();
   }, 5000);
+})();
+
+/* v199 · PC 원수사 줄: 자주 쓰는 곳만 보이게 (⚙ 고르기 · 이 PC에 기억) — 김재현 제안 */
+(function () {
+  var KEYH = function () { return 'railHide_' + (S.data ? S.data.me.name : ''); };
+  var get = function () { try { return JSON.parse(localStorage.getItem(KEYH()) || '[]'); } catch (e) { return []; } };
+  var setH = function (l) { try { localStorage.setItem(KEYH(), JSON.stringify(l)); } catch (e) { } };
+  var apply = function () {
+    var el = document.getElementById('rail'); if (!el || !S.railL) return;
+    var hid = get();
+    el.querySelectorAll('.ri[data-ri]').forEach(function (d) { var x = S.railL[Number(d.dataset.ri)] || {}; d.style.display = hid.indexOf(x.co) >= 0 ? 'none' : ''; });
+    el.querySelectorAll('.riLab').forEach(function (lb) { var n = lb.nextElementSibling, any = false; while (n && n.classList.contains('ri')) { if (n.style.display !== 'none') any = true; n = n.nextElementSibling; } lb.style.display = any ? '' : 'none'; });
+    if (!document.getElementById('railPick')) { var b = document.createElement('button'); b.id = 'railPick'; b.title = '보일 원수사 고르기'; b.textContent = '⚙'; b.style.cssText = 'display:block;width:100%;margin-top:6px;border:1.5px dashed #9BB8AE;background:#fff;border-radius:10px;font-size:15px;padding:4px 0;cursor:pointer'; var p = document.getElementById('railPaste'); if (p) p.parentNode.insertBefore(b, p); b.onclick = pick; }
+  };
+  var pick = function () {
+    var hid = get(), L = (S.railL || []).map(function (x) { return x.co; });
+    var draw = function () {
+      openSheet('<h4>⚙ 원수사 줄에 보일 곳</h4><div class="sub">자주 쓰는 곳만 켜 두세요 · 이 PC에 기억해요</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px">' +
+        L.map(function (co, i) { var on = hid.indexOf(co) < 0; return '<label style="display:flex;gap:8px;align-items:center;padding:8px 10px;border:1.5px solid ' + (on ? '#0F6B55' : '#DCE5E2') + ';border-radius:10px;font-size:13.5px;font-weight:800;cursor:pointer;background:' + (on ? '#F3FAF7' : '#fff') + '"><input type="checkbox" data-rp="' + i + '"' + (on ? ' checked' : '') + '>' + esc(co) + '</label>'; }).join('') +
+        '</div><div class="g2" style="margin-top:12px"><button class="btn" id="rpAll">모두 켜기</button><button class="btn pri" id="rpOk">닫기</button></div>');
+      document.querySelectorAll('[data-rp]').forEach(function (c) { c.onchange = function () { var co = L[Number(c.dataset.rp)], i = hid.indexOf(co); if (c.checked && i >= 0) hid.splice(i, 1); if (!c.checked && i < 0) hid.push(co); setH(hid); apply(); draw(); }; });
+      document.getElementById('rpAll').onclick = function () { hid = []; setH(hid); apply(); draw(); };
+      document.getElementById('rpOk').onclick = closeSheet;
+    };
+    draw();
+  };
+  var rd = railDraw; railDraw = function () { var x = rd.apply(this, arguments); try { apply(); } catch (e) { } return x; };
 })();
 </script>
 </body>
