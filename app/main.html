@@ -9749,10 +9749,10 @@ document.addEventListener('click', function (e) {
     var sd = document.getElementById('tk2Side');
     if (!on) { if (sd) sd.remove(); return; }
     if (!sd) { sd = document.createElement('div'); sd.id = 'tk2Side'; document.body.appendChild(sd); }
-    var g = window.tk2IsG(), rr = window.tk2Rooms(), sec = tkSecName(), mgr = tkMgrName(), boss = S.data.me.role === '지점장', cur = g ? 'G' : boss && S.tkStat ? 'ST' : (S.tkSup || sec);
+    var g = window.tk2IsG(), rr = window.tk2Rooms(), sec = tkSecName(), mgr = tkMgrName(), boss = S.data.me.role === '지점장', cur = g ? 'G' : boss && S.tkStat ? 'ST' : '*';
     var L = [['G', '📢', '#FFF4DE', '지점 톡', rr[1][5]], ['*', '🤖', '#EEF3FB', '나의 톡톡<br><small style="font-size:10.5px;color:#0F6B55">AI 비서</small>', rr[0][5]], [sec, '🧾', '#E7F4EE', sec + '<br>실장', 0], [mgr, '🙋', '#FFF0E6', mgr + '<br>매니저', 0]];
-    if (boss) L[3] = ['ST', '📋', '#EEF3FB', '톡톡<br>현황', S.rqb ? S.rqb.people.filter(function (p) { return p.wait; }).length : 0];
-    else if (S.tkSrvSups && S.tkSrvSups.length && S.tkSrvSups.indexOf(mgr) < 0) L.pop();  // v192: 방은미 매니저 지원 대상만 매니저 방
+    L = L.slice(0, 2);  // v196: 톡톡이 한 방에서 실장님·매니저님과 대화 (이름 부르면 그분께)
+    if (boss) L.push(['ST', '📋', '#EEF3FB', '톡톡<br>현황', S.rqb ? S.rqb.people.filter(function (p) { return p.wait; }).length : 0]);
     sd.innerHTML = L.map(function (r) {
       return '<button class="' + (cur === r[0] ? 'on' : '') + '" data-tk3="' + esc(r[0]) + '"><span class="av" style="background:' + r[2] + '">' + r[1] + '</span>' + r[3] + (r[4] ? '<i>' + r[4] + '</i>' : '') + '</button>';
     }).join('');
@@ -9838,7 +9838,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12141354778a02';
+  var BUILD = '121413595cd338';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -10646,7 +10646,7 @@ document.addEventListener('click', function (e) {
 /* v193 · TFA 톡톡 「방은미 매니저」 방 맨 위: 매니저님 지원 내역 (AP 일정 · 통화 결과 · 처리한 요청) */
 (function () {
   var C = { 'AP확보': ['#E7F4EE', '#0F6B55', '📅'], '재방문': ['#E7F4EE', '#0F6B55', '📅'], 'PT완료': ['#E3EAF7', '#1F4E96', '📊'], '재컨택': ['#FFF1B8', '#8A5A00', '🔁'], '거절': ['#FDE8E4', '#B4361E', '✋'], '번호상이': ['#F1F1F1', '#555', '☎'], '보류': ['#F1F1F1', '#555', '⏸'] };
-  var on = function (tk) { return S.data && tk && tk.room !== '@지점' && !S.tkStat && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) < 0 && typeof tkMgrName === 'function' && S.tkSup === tkMgrName(); };
+  var on = function (tk) { return S.data && tk && tk.room !== '@지점' && !S.tkStat && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) < 0 && typeof tkMgrName === 'function' && (S.tkSup === tkMgrName() || (S.tkSup === '*' && S.tkSrvSups && S.tkSrvSups.indexOf(tkMgrName()) >= 0)); };
   var load = function () {
     if (S.cmFeedL || (S.cmFeed && Date.now() - S.cmFeed.at < 300000)) return; S.cmFeedL = 1;
     call('apiCmFeed', KEY, S.as).then(function (r) { r.at = Date.now(); S.cmFeed = r; S.cmFeedL = 0; if (S.tab === 'talk') talkDraw(false); }).catch(function () { S.cmFeedL = 0; });
@@ -10659,7 +10659,7 @@ document.addEventListener('click', function (e) {
       var c = C[x.res] || ['#EEF3FB', '#1F4E96', x.kind === 'req' ? '🧾' : '📞'];
       return '<div style="display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-top:1px solid #EEF1F0;font-size:13px"><span class="mute" style="min-width:38px;font-size:11.5px;padding-top:2px">' + esc(x.d ? x.d.slice(5).replace('-', '/') : '-') + '</span><span class="chip" style="background:' + c[0] + ';color:' + c[1] + ';white-space:nowrap">' + c[2] + ' ' + esc(x.res) + '</span><span style="flex:1;min-width:0"><b>' + esc(x.cust) + '</b>' + (x.memo ? '<div class="mute" style="font-size:12px;line-height:1.45">' + esc(x.memo) + '</div>' : '') + '</span>' + (x.id && /^[CP]/.test(x.id) ? '<button data-cust="' + esc(x.id) + '" class="chip" style="border:1px solid #1F4E96;background:#fff;color:#1F4E96;font-weight:800">보기</button>' : '') + '</div>';
     };
-    return '<details class="card" id="cmFeedCard" style="margin:10px 0;padding:12px 14px"' + (S.cmFeedOpen === false ? '' : ' open') + '><summary style="font-weight:900;font-size:14.5px;cursor:pointer">🙋 ' + esc(mgr) + ' 매니저님 지원 내역 <span class="mute" style="font-weight:600;font-size:12px">최근 45일 · ' + F.total + '건' + (ap ? ' · 📅 AP·재방문 ' + ap : '') + '</span></summary>' +
+    return '<details class="card" id="cmFeedCard" style="margin:10px 0;padding:12px 14px"' + (S.cmFeedOpen ? ' open' : '') + '><summary style="font-weight:900;font-size:14.5px;cursor:pointer">🙋 ' + esc(mgr) + ' 매니저님 지원 내역 <span class="mute" style="font-weight:600;font-size:12px">최근 45일 · ' + F.total + '건' + (ap ? ' · 📅 AP·재방문 ' + ap : '') + '</span></summary>' +
       (L.length ? L.slice(0, S.cmFeedAll ? 60 : 8).map(row).join('') + (L.length > 8 && !S.cmFeedAll ? '<button id="cmFeedMore" class="btn" style="width:100%;margin-top:6px;min-height:36px">더 보기 (' + (L.length - 8) + ')</button>' : '') : '<div class="note" style="margin:6px 0 0">아직 매니저님이 지원한 기록이 없어요</div>') +
       '<div class="mute" style="font-size:11.5px;margin-top:6px">부재는 빼고 보여요 · 새로 잡은 일정·통화 결과는 아래 톡으로도 와요</div></details>';
   };
@@ -10768,16 +10768,19 @@ document.addEventListener('click', function (e) {
     req: ['🧾', '보장분석·정보동의', '「OOO님 보장분석 요청」', function () { var i = document.getElementById('tkIn'); if (i) { i.value = '윤혜정 실장님께 ' + ' 님 보장분석 요청드려요'; i.focus(); try { i.setSelectionRange(9, 9); } catch (e) { } } }],
     claim: ['💰', '보험금 청구', '병원 서류 끌어다 놓기', function () { S.srR = null; supReqSheet(null, '보험금 청구'); }],
     greet: ['🔁', '이관 고객 인사', '인사 문자 이어 보내기', function () { greetSheet(); }],
-    sup: ['🗂', '내 요청 현황', '실장님·매니저님 처리', function () { S.tab = 'sup'; render(); }],
+    sup: ['🗂', '서포트 요청 현황', '접수·진행·완료 한눈에', function () { window.ttSup(); }],
+    idea: ['💡', '시스템 개선 제안', '지점장님께 바로', function () { window.ttIdea(); }],
+    pup: ['📤', '시책 자료 올리기', '올리면 지점 톡에 알림', function () { window.ttPromoUp(); }],
     comp: ['💵', '보험료 비교', '한 장 비교표', function () { window.open('https://mmlfcp3.ohmymanager.com/index.html', '_blank', 'noopener'); }]
   };
-  var ORDER = ['nt', 'perf', 'promo', 'todo', 'reg', 'req', 'claim', 'greet', 'sup', 'comp'];
+  var ORDER0 = ['nt', 'perf', 'promo', 'todo', 'reg', 'req', 'claim', 'greet', 'sup', 'idea', 'comp'], ORDER = ORDER0;
+  var ord = function () { return S.data && S.data.me.role === '지점장' ? ORDER0.concat(['pup']) : ORDER0; };
   var sub = function (a) { return typeof a[2] === 'function' ? a[2]() : a[2]; };
   window.ttGo = function (k) { var a = A[k]; if (a) a[3](); };
   var card = function () {
     return '<div id="ttCard"><div style="display:flex;gap:10px;align-items:center"><span style="font-size:34px">🤖</span><div><b style="font-size:16px">안녕하세요, ' + esc(nm()) + '님!</b><div style="font-size:13.5px;margin-top:2px">저는 ' + esc(nm()) + '님 비서 <b style="color:#0F6B55">톡톡이</b>예요. 이런 일을 도와드려요.</div></div></div>' +
-      '<div class="g">' + ORDER.map(function (k) { var a = A[k]; return '<button data-tt="' + k + '"><b>' + a[0] + ' ' + a[1] + (k === 'nt' && ntN() ? ' <span style="color:#E0533B">' + ntN() + '</span>' : '') + '</b><small>' + esc(sub(a)) + '</small></button>'; }).join('') + '</div>' +
-      '<div class="ex">💬 <b>이렇게 말해도 돼요</b><br>· 「윤혜정 실장님께 홍길동님 보장분석 요청드려요」 → 바로 요청<br>· 이름·번호·주민번호를 붙여넣거나 카톡 캡처를 놓으면 → 신규 등록 + 요청<br>· 병원 서류를 놓으면 → 보험금 청구</div></div>';
+      '<div class="g">' + ord().map(function (k) { var a = A[k]; return '<button data-tt="' + k + '"><b>' + a[0] + ' ' + a[1] + (k === 'nt' && ntN() ? ' <span style="color:#E0533B">' + ntN() + '</span>' : '') + '</b><small>' + esc(sub(a)) + '</small></button>'; }).join('') + '</div>' +
+      '<div class="ex">💬 <b>이렇게 말해도 돼요</b><br>· 「윤혜정 실장님께 홍길동님 보장분석 요청드려요」 → 바로 요청<br>· 이름·번호·주민번호를 붙여넣거나 카톡 캡처를 놓으면 → 신규 등록 + 요청<br>· 병원 서류를 놓으면 → 보험금 청구<br>· 「방은미 매니저님 …」처럼 이름을 부르면 그분께만, 안 부르면 실장님·매니저님 두 분 모두 받아요</div></div>';
   };
   var tl = talkListHtml;
   talkListHtml = function (tk) { var h = tl.apply(this, arguments); if (!mine() || S.tkSup !== '*' || !tk || tk.room === '@지점') return h; return card() + h; };
@@ -10785,7 +10788,7 @@ document.addEventListener('click', function (e) {
     var bar = document.getElementById('tkBar'); if (!bar) return;
     var old = document.getElementById('ttRow');
     if (!mine()) { if (old) old.remove(); return; }
-    var h = '<button class="me" data-tt="hi">🤖 톡톡이</button>' + ['nt', 'perf', 'promo', 'todo', 'reg', 'claim', 'greet'].map(function (k) { var a = A[k]; return '<button data-tt="' + k + '">' + a[0] + ' ' + a[1] + (k === 'nt' && ntN() ? ' <b>' + ntN() + '</b>' : '') + '</button>'; }).join('');
+    var h = '<button class="me" data-tt="hi">🤖 톡톡이</button>' + ['nt', 'perf', 'promo', 'sup', 'reg', 'claim', 'idea'].map(function (k) { var a = A[k]; return '<button data-tt="' + k + '">' + a[0] + ' ' + a[1] + (k === 'nt' && ntN() ? ' <b>' + ntN() + '</b>' : '') + '</button>'; }).join('');
     if (old) { old.innerHTML = h; return; }
     var r = document.createElement('div'); r.id = 'ttRow'; r.innerHTML = h;
     var kids = bar.children, inputRow = kids[kids.length - 1];
@@ -10800,6 +10803,67 @@ document.addEventListener('click', function (e) {
   }, true);
   var r0 = render; render = function () { var x = r0.apply(this, arguments); try { row(); } catch (e) { } return x; };
   var rb0 = renderBehind; renderBehind = function () { var x = rb0.apply(this, arguments); try { row(); } catch (e) { } return x; };
+})();
+
+/* v196 · 지점원 톡톡은 「지점 톡」 + 「톡톡이(나의 톡톡)」 두 방만 · 실장님·매니저님께는 톡톡이 방에서 이름만 부르면 감
+ *  톡톡이에 서포트 요청 현황 · 시책 자료 올리기(지점장) · 시스템 개선 제안(→ 지점장님 나의 톡톡에서 승인) */
+(function () {
+  var staffR = function () { return S.data && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0; };
+  var mine = function () { return S.data && S.tab === 'talk' && !staffR() && S.tkRoom !== '@지점' && !S.tkStat && !!S.data.who; };
+  var r0 = render; render = function () { try { if (S.data && !staffR() && S.tkSup !== '*') { S.tkSup = '*'; S.tkTo = null; } } catch (e) { } return r0.apply(this, arguments); };
+  /* 이름 부르면 그분께: 「방은미 매니저님 …」 → 매니저님, 「윤혜정 실장님 …」 → 실장님, 없으면 두 분 모두 */
+  window.addEventListener('click', function (e) {
+    var sd = e.target && e.target.closest && e.target.closest('#tkSend'); if (!sd || !mine()) return;
+    var v = (document.getElementById('tkIn') || {}).value || '', sec = tkSecName(), mgr = tkMgrName();
+    var toM = new RegExp(mgr + '|매니저').test(v), toS = new RegExp(sec + '|실장').test(v);
+    S.tkTo = toM && !toS ? [mgr] : toS && !toM ? [sec] : null;
+  }, true);
+  /* 요청 현황 (톡톡이 안에서) */
+  var ST = { '접수': ['#FFE9D6', '#B4561E'], '진행 중': ['#E3EAF7', '#1F4E96'], '보완 요청': ['#FFF1B8', '#8A5A00'], '완료': ['#E7F4EE', '#0F6B55'] };
+  window.ttSup = function () {
+    openSheet('<h4>🗂 내 서포트 요청 현황</h4><div class="loading" style="padding:30px">불러오는 중…</div>');
+    call('apiSupList', KEY, S.as).then(function (l) {
+      S.srList = l; var L = (l.mine || []).slice(0, 40), open = L.filter(function (x) { return x.st !== '완료'; });
+      var h = '<h4>🗂 내 서포트 요청 현황</h4><div class="sub">처리 중 ' + open.length + '건 · 최근 ' + L.length + '건</div>' + (L.length ? L.map(function (x) {
+        var c = ST[x.st] || ['#EEE', '#555'];
+        return '<div style="display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid #EEF1F0;font-size:13.5px"><span class="chip" style="background:' + c[0] + ';color:' + c[1] + '">' + esc(x.st) + '</span><span style="flex:1;min-width:0"><b>' + esc(x.cust) + '</b> · ' + esc(srLabel(x.type)) + ' <span class="mute" style="font-size:12px">→ ' + esc(x.to || '') + ' · ' + esc(String(x.at || '').slice(5, 16)) + '</span>' + (x.result ? '<div class="mute" style="font-size:12px">' + esc(String(x.result).slice(0, 80)) + '</div>' : '') + '</span>' + (x.st === '접수' ? '<button class="chip" data-srcancel2="' + esc(x.id) + '" style="border:1px solid #C0392B;color:#C0392B;background:#fff">취소</button>' : '') + '</div>';
+      }).join('') : '<div class="note">아직 넣은 요청이 없어요</div>') + '<button class="btn" id="ttSupX" style="width:100%;margin-top:12px">닫기</button>';
+      openSheet(h); document.getElementById('ttSupX').onclick = closeSheet;
+      document.querySelectorAll('[data-srcancel2]').forEach(function (b) { b.onclick = function () { srCancel(b.dataset.srcancel2); }; });
+    }).catch(function (m) { toast(m); closeSheet(); });
+  };
+  /* 시책 자료 올리기 (지점장) → 지점 톡에 자동 알림 */
+  var pf = document.createElement('input'); pf.type = 'file'; pf.multiple = true; pf.style.display = 'none'; document.body.appendChild(pf);
+  pf.onchange = function () {
+    var fs = Array.prototype.slice.call(pf.files || []); pf.value = ''; if (!fs.length) return;
+    var month = S.data.today.slice(0, 7), i = 0; toast(fs.length + '개 올리는 중…');
+    var next = function () { if (i >= fs.length) { toast('시책 자료 ' + fs.length + '개를 올렸어요 · 지점 톡에 알렸어요'); return; } var f = fs[i++]; fileB64(f, function (b64) { call('apiPromoUpload', KEY, month, f.name, f.type, b64).then(next).catch(function (m) { toast(f.name + ' · ' + (m.message || m)); next(); }); }); };
+    next();
+  };
+  window.ttPromoUp = function () { pf.click(); };
+  /* 시스템 개선 제안 → 지점장님 나의 톡톡 */
+  window.ttIdea = function () {
+    openSheet('<h4>💡 시스템 개선 제안</h4><div class="sub">불편한 점·있으면 좋을 기능을 적어 주세요 · 지점장님 나의 톡톡으로 가고, 승인되면 알려 드려요</div><textarea id="ttIdeaT" style="margin-top:12px;min-height:110px" placeholder="예: 톡톡에서 고객 일정도 바로 잡게 해 주세요"></textarea><div class="g2" style="margin-top:10px"><button class="btn" id="ttIdeaX">닫기</button><button class="btn pri" id="ttIdeaGo">보내기</button></div>');
+    document.getElementById('ttIdeaX').onclick = closeSheet;
+    document.getElementById('ttIdeaGo').onclick = function () { var t = document.getElementById('ttIdeaT').value.trim(); if (!t) { toast('내용을 적어 주세요'); return; } this.disabled = true; call('apiFeedback', KEY, '톡톡이', t).then(function () { closeSheet(); toast('지점장님께 보냈어요 · 고마워요'); if (typeof loadTalk === 'function') setTimeout(loadTalk, 500); }).catch(function (m) { toast(m); }); };
+  };
+  /* 지점장: 톡에 온 「💡 개선 제안 #N」에 승인·보류 버튼 */
+  var deco = function () {
+    if (!S.data || S.data.me.role !== '지점장' || S.tab !== 'talk') return;
+    document.querySelectorAll('#tkList span').forEach(function (sp) {
+      if (sp.dataset.fb) return; var m = (sp.firstChild && sp.firstChild.nodeType === 3 ? sp.firstChild.nodeValue : '').match(/^💡 개선 제안 #(\d+) ·/); if (!m) return;
+      sp.dataset.fb = 1; var w = document.createElement('div'); w.style.cssText = 'margin-top:6px;display:flex;gap:6px;justify-content:center';
+      w.innerHTML = '<button data-fbok="' + m[1] + '" style="border:0;background:#0F6B55;color:#fff;border-radius:9px;font-weight:800;padding:5px 12px;cursor:pointer">✅ 승인</button><button data-fbno="' + m[1] + '" style="border:1.5px solid #8A5A00;background:#fff;color:#8A5A00;border-radius:9px;font-weight:800;padding:5px 12px;cursor:pointer">⏸ 보류</button>';
+      sp.parentNode.appendChild(w);
+    });
+  };
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-fbok],[data-fbno]'); if (!b) return;
+    var row = Number(b.dataset.fbok || b.dataset.fbno), st = b.dataset.fbok ? '승인' : '보류'; b.disabled = true;
+    call('apiFeedbackSet', KEY, row, st, '').then(function () { toast('#' + row + ' ' + st + ' · 제안한 분께 알렸어요'); b.parentNode.innerHTML = '<span class="mute" style="font-size:12px">' + (st === '승인' ? '✅ 승인했어요' : '⏸ 보류했어요') + '</span>'; }).catch(toast);
+  }, true);
+  var td = talkDraw; talkDraw = function () { var x = td.apply(this, arguments); try { deco(); } catch (e) { } return x; };
+  var r1 = render; render = function () { var x = r1.apply(this, arguments); try { deco(); } catch (e) { } return x; };
 })();
 </script>
 </body>
