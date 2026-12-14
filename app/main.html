@@ -3023,7 +3023,7 @@ function supReqSheet(pre, ty) {
     keep();
     var btn = this, body = { to: R.to, type: R.type, where: R.where.join(', '), text: (R.check && R.check.length && R.type === '원수사 정보 확인' ? '[확인: ' + R.check.join('·') + '] ' : '') + (R.text || '').trim(), due: R.due || S.data.today, agree: !!R.agree, rrn: R.rrn ? digits(R.rrn) : '' };
     if (body.rrn && body.rrn.length !== 13) { toast('주민번호 13자리를 확인해 주세요'); return; }
-    if (['고객등록', '배서', '원수사 정보 확인', '고객정보 업데이트'].indexOf(R.type) < 0) body.rrn = '';
+    if (['고객등록', '배서', '원수사 정보 확인', '고객정보 업데이트', '보험금 청구'].indexOf(R.type) < 0) body.rrn = '';
     if (R.cust && R.cust.card) body.card = R.cust.card;
     else if (R.cust) body.custId = R.cust.id;
     else if (R.newOpen) {
@@ -9708,6 +9708,70 @@ document.addEventListener('click', function (e) {
   var r0 = render; render = function () { var x = r0.apply(this, arguments); try { draw(); } catch (e) { } return x; };
   var rb0 = renderBehind; renderBehind = function () { var x = rb0.apply(this, arguments); try { draw(); } catch (e) { } return x; };
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#tkPlus')) setTimeout(place, 60); });
+})();
+
+/* v180 · 보험금 청구: 청구할 보험사 고르기 · 기청구 대상 표시 · 보험사 기억 · 톡톡에 「OOO님 보험금 청구 요청…(보험사)」 쓰면 자동으로 청구 요청 화면 */
+(function () {
+  var LS = function (k, v) { try { if (v === undefined) return localStorage.getItem(k) || ''; if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) { return ''; } };
+  var CL = '[기청구 대상] ';
+  var c0 = call;
+  call = function (fn, a1, a2, body) {
+    if (fn === 'apiSupReq' && body && body.type === '보험금 청구' && body.custId && body.where) LS('clmco|' + body.custId, body.where);
+    return c0.apply(this, arguments);
+  };
+  var sr1 = supReqSheet;
+  supReqSheet = function () {
+    var R0 = S.srR;
+    if (R0 && R0.type === '보험금 청구' && R0.cust && R0.cust.id && !R0.where.length && !R0.coAuto) { R0.coAuto = 1; var m = LS('clmco|' + R0.cust.id); if (m) R0.where = m.split(/,\s*/); }
+    var x = sr1.apply(this, arguments), R = S.srR;
+    if (!R || R.type !== '보험금 청구' || !document.getElementById('srSend')) return x;
+    var anchor = document.getElementById('srHist') || document.getElementById('srRrn');
+    if (!anchor) return x;
+    var lbl = anchor.id === 'srRrn' ? anchor.previousElementSibling : anchor;
+    var cos = [];
+    (R.where || []).forEach(function (w) { if (cos.indexOf(w) < 0) cos.push(w); });
+    ((R.histC && R.histC.contracts) || []).filter(function (c) { return c.live === '유지'; }).forEach(function (c) { var w = shortCo(c.co); if (cos.indexOf(w) < 0) cos.push(w); });
+    var claimed = String(R.text || '').indexOf(CL.trim()) >= 0;
+    var box = document.createElement('div');
+    box.innerHTML = '<div class="lbl" style="margin-top:4px">청구할 보험사' + (LS('clmco|' + (R.cust && R.cust.id)) ? ' <small class="mute">· 지난번 고른 곳 자동</small>' : '') + '</div>' +
+      '<div class="picks">' + cos.map(function (w) { var on = R.where.indexOf(w) >= 0; return '<button data-clco="' + esc(w) + '"' + (on ? ' class="on"' : '') + '>' + esc(w) + (on ? ' ✓' : '') + '</button>'; }).join('') +
+      '<button data-clpre="1"' + (claimed ? ' class="on"' : '') + '>🔁 기청구 대상' + (claimed ? ' ✓' : '') + '</button></div>' +
+      '<div style="display:flex;gap:6px;margin-top:6px"><input class="fld" id="clCoAdd" list="srCoList2" placeholder="다른 보험사 직접 입력" style="flex:1"><button class="btn" id="clCoBtn" style="min-height:40px">추가</button></div><datalist id="srCoList2">' + supCoNames().map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist>';
+    lbl.parentNode.insertBefore(box, lbl);
+    var save = function () { var t = document.getElementById('srText'); if (t) R.text = t.value; var rr = document.getElementById('srRrn'); if (rr) R.rrn = rr.value; var du = document.getElementById('srDue'); if (du) R.due = du.value; };
+    var again = function () { save(); var sh = document.querySelector('#layer .sheet'), sc = sh ? sh.scrollTop : 0; supReqSheet(); sh = document.querySelector('#layer .sheet'); if (sh) sh.scrollTop = sc; };
+    box.querySelectorAll('[data-clco]').forEach(function (b) { b.onclick = function () { var w = b.dataset.clco, i = R.where.indexOf(w); if (i >= 0) R.where.splice(i, 1); else R.where.push(w); again(); }; });
+    box.querySelector('[data-clpre]').onclick = function () { save(); R.text = String(R.text || '').indexOf(CL.trim()) >= 0 ? String(R.text).replace(CL, '').replace(CL.trim(), '') : CL + (R.text || ''); var sh = document.querySelector('#layer .sheet'), sc = sh ? sh.scrollTop : 0; supReqSheet(); sh = document.querySelector('#layer .sheet'); if (sh) sh.scrollTop = sc; };
+    document.getElementById('clCoBtn').onclick = function () { var v = document.getElementById('clCoAdd').value.trim(); if (v && R.where.indexOf(v) < 0) R.where.push(v); again(); };
+    if (R.cust && R.cust.id && !R.histC) setTimeout(function () { if (R.histC && S.srR === R && document.getElementById('srSend')) again(); }, 1500);
+    return x;
+  };
+  /* 톡톡 글 자동 인식 */
+  var parse = function (t) {
+    if (!/보험금\s*청구/.test(t)) return null;
+    var nm = (t.match(/([가-힣]{2,5}|[A-Za-z][A-Za-z ]{1,20}?)\s*(?:고객)?\s*님/) || [])[1] || '';
+    var cos = [], par = (t.match(/\(([^)]+)\)/) || [])[1];
+    if (par) par.split(/[,·\/]+/).forEach(function (w) { w = w.trim(); if (w && w !== '보험사') cos.push(w); });
+    if (!cos.length) supCoNames().forEach(function (c) { var sc = shortCo(c); if ((t.indexOf(c) >= 0 || (sc.length >= 2 && t.indexOf(sc) >= 0)) && cos.indexOf(sc) < 0) cos.push(sc); });
+    return { name: nm.trim(), cos: cos, pre: /기청구/.test(t) };
+  };
+  document.addEventListener('click', function (e) {
+    var sd = e.target.closest && e.target.closest('#tkSend');
+    if (!sd || !S.data || ['지점장', '서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0) return;
+    var inp = document.getElementById('tkIn'), v = inp ? inp.value.trim() : '', p = v && parse(v);
+    if (!p) return;
+    e.stopPropagation(); e.preventDefault();
+    S.srR = null; supReqSheet(null, '보험금 청구');
+    var R = S.srR; R.text = (p.pre ? CL : '') + v; R.where = p.cos.slice(); if (p.cos.length) R.coAuto = 1;
+    var done = function () { if (S.srR === R) supReqSheet(); toast('보험금 청구 요청으로 바꿨어요 · 확인하고 「요청 보내기」를 눌러 주세요'); };
+    if (!p.name) { done(); return; }
+    call('apiSupFind', KEY, S.as, p.name).then(function (l) {
+      var ex = (l || []).filter(function (c) { return c.name === p.name && !c.card; });
+      if (ex.length === 1) { R.cust = ex[0]; if (!R.where.length) R.coAuto = 0; done(); }
+      else { done(); var q = document.getElementById('srQ'); if (q) { q.value = p.name; q.oninput && q.oninput(); } }
+    }).catch(function () { done(); });
+    inp.value = ''; S.tkDraft = '';
+  }, true);
 })();
 </script>
 </body>
