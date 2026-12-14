@@ -9840,7 +9840,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12142014b25bcc';
+  var BUILD = '12142030bac8ae';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -11560,12 +11560,14 @@ document.addEventListener('click', function (e) {
     var h = '<div class="h"><span>🤖 톡톡이와 대화 중 · 이어서 입력하면 톡톡이가 답해요</span><button data-ttx="end">대화 끝내기</button></div>' +
       H().map(function (m) { return '<div class="' + (m.role === 'user' ? 'q' : 'a') + '">' + esc(m.text) + '</div>'; }).join('') +
       (busy ? '<div class="a">생각하는 중…</div>' : '') +
-      '<div>' + (perf ? '<button data-ttx="perf">📊 자세히 보기 (현황)</button>' : '') + '<button data-ttx="send">📨 마지막 질문 실장님·매니저님께 보내기</button></div>';
+      '<div>' + (perf ? '<button data-ttx="perf">📊 자세히 보기 (현황)</button>' : '') + '<button data-ttx="send">실장님·매니저님께 이 질문 보내기</button></div>';
     if (!old) { old = document.createElement('div'); old.id = 'ttAns'; list.appendChild(old); }
     old.innerHTML = h; try { old.scrollIntoView({ block: 'end' }); } catch (e) { }
   };
   var ask = function (v) {
-    H().push({ role: 'user', text: v }); S.ttChat = 1; draw(true);
+    var hl = H(), lu = hl.filter(function (m) { return m.role === 'user'; }).pop();
+    if (lu && lu.text === v && Date.now() - (lu.t || 0) < 4000) return;  // v250: 같은 말 연속 전송 막기
+    hl.push({ role: 'user', text: v, t: Date.now() }); S.ttChat = 1; draw(true);
     call('apiTtChat', KEY, S.as || '', H().slice(-12)).then(function (r) { H().push({ role: 'ai', text: r && r.text || '잘 모르겠어요.' }); draw(); })
       .catch(function (m) { H().push({ role: 'ai', text: String(m && m.message || m) }); draw(); });
   };
@@ -12278,6 +12280,24 @@ window.supFilesDl = function (id) {
   };
   var s0 = callSheet; callSheet = function (id) { var r = s0.apply(this, arguments); try { put(findCall(id)); } catch (e) { } return r; };
   var d0 = custDraw; custDraw = function (c) { d0.apply(this, arguments); put(c); };
+})();
+
+/* v250 · 톡톡이 대화 화면을 카톡처럼: 내 말은 오른쪽 노란 말풍선(줄 맞춤) · 톡톡이는 왼쪽 흰 말풍선 + 🤖 · 「실장님께 보내기」는 작게 · 같은 말 연속 전송 막기 */
+(function () {
+  var css = document.createElement('style');
+  css.textContent = '#ttAns{background:transparent!important;border:0!important;padding:4px 0!important}#ttAns .h{font-size:12.5px!important;font-weight:700!important;color:#55706A!important}' +
+    '#ttAns .q{background:#FEE500!important;color:#191919!important;width:auto!important;max-width:75%!important;display:table!important;margin:6px 0 6px auto!important;border-radius:14px 14px 4px 14px!important;padding:8px 12px!important;font-size:15px}' +
+    '#ttAns .a{background:#fff!important;max-width:82%!important;display:table!important;border-radius:14px 14px 14px 4px!important;padding:9px 12px!important;font-size:15px;line-height:1.55;position:relative;margin:6px 0 6px 34px!important}' +
+    '#ttAns .a::before{content:"🤖";position:absolute;left:-32px;top:0;width:28px;height:28px;border-radius:10px;background:#E2F0EA;display:flex;align-items:center;justify-content:center;font-size:16px}' +
+    '#ttAns button[data-ttx="send"]{border:0!important;background:none!important;color:#6B7A76!important;font-weight:600!important;font-size:12px!important;text-decoration:underline;padding:2px 0!important}';
+  document.head.appendChild(css);
+  var last = { v: '', t: 0 };
+  window.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('#tkSend'); if (!b || !S.ttChat) return;
+    var inp = document.getElementById('tkIn'), v = inp ? inp.value.trim() : '';
+    if (v && v === last.v && Date.now() - last.t < 3000) { e.preventDefault(); e.stopImmediatePropagation(); inp.value = ''; return; }
+    last = { v: v, t: Date.now() };
+  }, true);
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
