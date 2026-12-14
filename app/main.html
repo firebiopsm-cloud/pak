@@ -9841,7 +9841,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12142234e3b2ce';
+  var BUILD = '1214223745b9f9';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12454,7 +12454,7 @@ window.supFilesDl = function (id) {
   var find = function (v, L) { v = v.toLowerCase(); var a = allCos().filter(function (c) { return c.toLowerCase().indexOf(v) >= 0 && (!L || L.indexOf(c) < 0); }); return a.filter(function (c) { return c.toLowerCase().indexOf(v) === 0; }).concat(a.filter(function (c) { return c.toLowerCase().indexOf(v) !== 0; })); };
   var F = null;
   var open = function (focus) {
-    F = { rg: [], ag: [], ba: [], kind: '', name: '', paste: '', q: { rg: '', ag: '', ba: '' }, open: {}, focus: null };
+    F = { rg: [], ag: [], ba: [], kind: '', name: '', paste: '', q: { rg: '', ag: '', ba: '' }, open: {}, focus: null, cust: null, fam: [], famL: undefined };
     draw();
   };
   var favs = function (k) { return k === 'ag' ? ['세일즈플러스'] : k === 'rg' ? [pick(/메리츠/, '메리츠화재'), pick(/롯데/, '롯데손보'), pick(/^KB손/, 'KB손보')] : [pick(/롯데/, '롯데손보'), pick(/메리츠/, '메리츠화재'), pick(/^KB손/, 'KB손보')]; };
@@ -12481,9 +12481,9 @@ window.supFilesDl = function (id) {
       var nw = F.kind === 'new';
       h = '<div id="baF"><h3 style="margin:0">' + (nw ? '🆕 신규 고객 요청' : '🔁 기존 고객 요청') + ' <a href="#" data-bak="" style="font-size:12px;font-weight:600;color:var(--mute)">바꾸기</a></h3>' +
         '<div class="mute" style="font-size:12px;margin-top:1px">' + (nw ? '세일즈플러스 정보동의는 자동으로 들어가요 · 필요한 보험사만 누르세요' : '보장분석 보험사만 누르고 이름만 적으면 돼요') + '</div>' +
-        (nw ? sec('ag', '정보동의') + sec('rg', '고객등록') + sec('ba', '보장분석') : sec('ba', '보장분석') + (F.more ? sec('rg', '고객등록') + sec('ag', '정보동의') : '<a href="#" id="baMore" style="display:block;font-size:12px;margin-top:6px;color:var(--mute)">＋ 고객등록·정보동의도 필요해요</a>')) +
-        '<div class="sec2 on"><div class="row1"><b>고객</b><span class="mute" style="font-size:12px">' + (nw ? '아무렇게나 적거나 사진을 올려도 알아서 읽어요' : '이름만 적어 주세요') + '</span></div>' +
-        (!nw ? '<input class="fld" id="baName" placeholder="고객 이름" value="' + esc(F.name) + '" style="margin-top:6px" autocomplete="off">'
+        (nw ? sec('ag', '정보동의') + sec('rg', '고객등록') + sec('ba', '보장분석') : sec('ba', '보장분석') + (F.more ? sec('rg', '고객등록') : '<a href="#" id="baMore" style="display:block;font-size:12px;margin-top:6px;color:var(--mute)">＋ 고객등록도 필요해요</a>')) +
+        '<div class="sec2 on"><div class="row1"><b>고객</b><span class="mute" style="font-size:12px">' + (nw ? '아무렇게나 적거나 사진을 올려도 알아서 읽어요' : '이름으로 검색해서 고르면 가족·피보험자도 불러와요') + '</span></div>' +
+        (!nw ? (F.cust ? '<div style="display:flex;align-items:center;gap:6px;margin-top:6px"><b style="font-size:15px">👤 ' + esc(F.cust.name) + '</b><span class="mute" style="font-size:12px">' + esc(String(F.cust.birth || '').slice(2, 8)) + (F.cust.phone4 ? ' · ' + esc(F.cust.phone4) : '') + '</span><a href="#" id="baCustX" style="margin-left:auto;font-size:12px;color:var(--mute)">다시 찾기</a></div>' + (F.famL === null ? '<div class="mute" style="font-size:12px;margin-top:4px">가족·피보험자 불러오는 중…</div>' : F.famL && F.famL.length ? '<div class="row1" style="margin-top:6px"><span class="mute" style="font-size:12px">같이 분석</span>' + F.famL.map(function (n) { var on = F.fam.indexOf(n) >= 0; return '<button data-bafam="' + esc(n) + '"' + (on ? ' class="on"' : '') + '>' + esc(n) + '</button>'; }).join('') + '</div>' : '<div class="mute" style="font-size:12px;margin-top:4px">다른 피보험자(가족)는 없어요</div>') : '<input class="fld" id="baName" placeholder="🔍 고객 이름·번호 뒷자리로 검색" value="' + esc(F.name) + '" style="margin-top:6px" autocomplete="off"><div class="sug" id="baCustS"></div>')
           : '<textarea id="baPaste" style="margin-top:6px" placeholder="이름·주민번호·연락처·주소 등 편하게 😊">' + esc(F.paste) + '</textarea>' +
           '<label class="btn" style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;min-height:34px;font-size:13px;cursor:pointer">📷 사진·캡처 올리기' + (F.files && F.files.length ? ' <b style="color:#0F6B55">(' + F.files.length + '장 ✓)</b>' : '') + '<input type="file" id="baFile" accept="image/*,application/pdf" multiple style="display:none"></label>') + '</div>' +
         '<div style="display:flex;gap:6px;margin-top:9px"><button class="btn" style="flex:1;margin:0;min-height:42px;color:var(--mute)" id="baX">닫기</button><button class="btn pri" style="flex:2;margin:0;min-height:42px" id="baGo">요청 보내기</button></div></div>';
@@ -12502,7 +12502,30 @@ window.supFilesDl = function (id) {
     q('[data-bax]').forEach(function (b) { b.onclick = function () { keep(); F.focus = null; var a = b.dataset.bax.split('|'), L = F[a[0]]; L.splice(L.indexOf(a[1]), 1); draw(); }; });
     var bf = document.getElementById('baFile'); if (bf) bf.onchange = function () { keep(); F.files = [].slice.call(bf.files || []); draw(); };
     q('[data-bao]').forEach(function (b) { b.onclick = function () { keep(); var k = b.dataset.bao; F.open[k] = !F.open[k]; F.q[k] = ''; F.focus = F.open[k] ? k : null; draw(); }; });
-    q('[data-bak]').forEach(function (b) { b.onclick = function (e) { if (e) e.preventDefault(); keep(); F.kind = b.dataset.bak; if (F.kind === 'new' && F.ag.indexOf('세일즈플러스') < 0) F.ag.unshift('세일즈플러스'); if (F.kind === 'old') F.ag = F.ag.filter(function (c) { return c !== '세일즈플러스'; }); draw(); }; });
+    q('[data-bak]').forEach(function (b) { b.onclick = function (e) { if (e) e.preventDefault(); keep(); F.kind = b.dataset.bak; if (F.kind === 'new' && F.ag.indexOf('세일즈플러스') < 0) F.ag.unshift('세일즈플러스'); if (F.kind === 'old') F.ag = []; draw(); }; });
+    var bn = document.getElementById('baName'), bs = document.getElementById('baCustS'), tq = null;
+    if (bn && bs) bn.oninput = function () {
+      F.name = bn.value; clearTimeout(tq); var v = bn.value.trim();
+      if (v.length < 2) { bs.innerHTML = ''; return; }
+      tq = setTimeout(function () {
+        bs.innerHTML = '<span class="mute" style="font-size:12px">찾는 중…</span>';
+        call('apiSearchCust', KEY, S.as || '', v).then(function (l) {
+          if (bn.value.trim() !== v) return;
+          l = (l || []).filter(function (x) { return x.id; }).slice(0, 6);
+          bs.innerHTML = l.length ? l.map(function (x, i) { return '<button data-bacu="' + i + '">' + esc(x.name) + ' <small class="mute">' + esc(String(x.birth || '').slice(2, 8)) + (x.phone4 ? '·' + esc(x.phone4) : '') + '</small></button>'; }).join('') : '<span class="mute" style="font-size:12px">못 찾았어요 · 이름 그대로 보내도 돼요</span>';
+          bs.querySelectorAll('[data-bacu]').forEach(function (b) { b.onclick = function () {
+            var c = l[+b.dataset.bacu]; F.cust = c; F.name = c.name; F.fam = []; F.famL = null; draw();
+            call('apiCustDetail', KEY, S.as || '', c.id).then(function (d) {
+              var me = String(c.name).replace(/\s/g, ''), seen = {}, out = [];
+              ((d && d.contracts) || []).forEach(function (x) { var n = String(x.ins || '').trim(); var k = n.replace(/\s/g, ''); if (n && k !== me && !seen[k]) { seen[k] = 1; out.push(n); } });
+              if (F && F.cust === c) { F.famL = out; draw(); }
+            }).catch(function () { if (F && F.cust === c) { F.famL = []; draw(); } });
+          }; });
+        }).catch(function () { bs.innerHTML = ''; });
+      }, 300);
+    };
+    var bx = document.getElementById('baCustX'); if (bx) bx.onclick = function (e) { e.preventDefault(); F.cust = null; F.fam = []; F.famL = undefined; F.name = ''; draw(); };
+    q('[data-bafam]').forEach(function (b) { b.onclick = function () { var n = b.dataset.bafam, i = F.fam.indexOf(n); if (i >= 0) F.fam.splice(i, 1); else F.fam.push(n); draw(); }; });
     var bm = document.getElementById('baMore'); if (bm) bm.onclick = function (e) { e.preventDefault(); keep(); F.more = 1; draw(); };
     q('[data-baq]').forEach(function (inp) {
       var k = inp.dataset.baq, t = null;
@@ -12537,7 +12560,7 @@ window.supFilesDl = function (id) {
       if (F.rg.length) lines.push('고객등록 요청: ' + F.rg.join(', '));
       if (F.ag.length) lines.push('정보동의 요청: ' + F.ag.join(', '));
       if (F.ba.length) lines.push('보장분석 요청: ' + F.ba.join(', '));
-      lines.push(F.kind === 'old' ? '고객(기계약자): ' + who : '신규 고객 정보:\n' + who);
+      lines.push(F.kind === 'old' ? '고객(기계약자): ' + who + (F.cust ? ' (' + String(F.cust.birth || '').slice(2, 8) + (F.cust.phone4 ? ' · ' + F.cust.phone4 : '') + ')' : '') + (F.fam && F.fam.length ? '\n같이 분석(가족·피보험자): ' + F.fam.join(', ') : '') : '신규 고객 정보:\n' + who);
       var txt = lines.join('\n'), pst = F.paste; F = null; closeSheet();
       if (fl.length && window.custRegTalk) setTimeout(function () { try { window.custRegTalk(fl, pst || ''); } catch (x) { } }, 600);
       var inp = document.getElementById('tkIn'), sd = document.getElementById('tkSend');
