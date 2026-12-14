@@ -9840,7 +9840,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '1214163610fa53';
+  var BUILD = '12141715ab334e';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -10694,7 +10694,7 @@ document.addEventListener('click', function (e) {
     b.querySelectorAll('[data-tapick]').forEach(function (u) { u.onclick = function () { var p = u.dataset.tapick.split('|'); u.disabled = true; u.textContent = '요청 중…'; call('apiTalkAuto', KEY, S.as, text, [], { custId: p[0], type: p[1] }).then(function (x) { show(x, text); refresh(); }).catch(toast); }; });
   };
   var refresh = function () { S.srList = null; try { if (typeof loadTalk === 'function') setTimeout(loadTalk, 600); } catch (e) { } };
-  var intent = function (v) { return /(분석|동의|등록|배서|전체\s*조회|보장\s*조회)/.test(v) && /요청|부탁|해\s*주|드려|드립|해줘|넣어|좀|바랍|해요/.test(v); };  // v217: 줄임말도
+  var intent = function (v) { return /(분석|동의|등록|고등|배서|전체\s*조회|보장\s*조회)/.test(v) && /요청|부탁|해\s*주|드려|드립|해줘|넣어|좀|바랍|해요/.test(v); };  // v217: 줄임말도
   var looksNew = function (v) { return /\d{6}\s*-?\s*[1-8]\d{6}/.test(v) || (/01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}/.test(v) && (/\d{6}\s*-?\s*[1-8]/.test(v) || /(시|구|동|로|길)\s*\d/.test(v))); };
   /* ① 글: 막지 않고 그대로 보내면서 뒤에서 자동 처리 */
   window.addEventListener('click', function (e) {
@@ -11695,16 +11695,25 @@ document.addEventListener('click', function (e) {
 
 /* v226 · 보험금 청구 서류: zip 대신 파일 하나하나 그대로 내려받기 (압축 풀기 없이 바로 보케어에 올리기) */
 window.supFilesDl = function (id) {
-  return call('apiSupFiles', KEY, id).then(function (r) {
-    var l = r.files || [];
-    l.forEach(function (f, i) {
-      setTimeout(function () {
-        var bin = atob(f.b64), u8 = new Uint8Array(bin.length); for (var j = 0; j < bin.length; j++) u8[j] = bin.charCodeAt(j);
-        var url = URL.createObjectURL(new Blob([u8], { type: f.mime || 'application/octet-stream' })), a = document.createElement('a');
-        a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 6000);
-      }, i * 450);
-    });
+  var blob = function (f) { var bin = atob(f.b64), u8 = new Uint8Array(bin.length); for (var j = 0; j < bin.length; j++) u8[j] = bin.charCodeAt(j); return new Blob([u8], { type: f.mime || 'application/octet-stream' }); };
+  var each = function (l) {
+    l.forEach(function (f, i) { setTimeout(function () { var url = URL.createObjectURL(blob(f)), a = document.createElement('a'); a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 6000); }, i * 450); });
     return l.length;
+  };
+  /* v228 · PC 크롬: 누르는 순간 저장할 폴더를 고르고(다음부터는 같은 폴더) 카톡 「모두 저장」처럼 한 번에 저장 */
+  var dirP = null;
+  if (window.showDirectoryPicker) {
+    dirP = (window.__clDir ? Promise.resolve(window.__clDir) : window.showDirectoryPicker({ id: 'claimDocs', mode: 'readwrite', startIn: 'downloads' }))
+      .then(function (d) { window.__clDir = d; return d.requestPermission ? d.requestPermission({ mode: 'readwrite' }).then(function (g) { return g === 'granted' ? d : null; }) : d; })
+      .catch(function (e) { if (e && e.name === 'AbortError') return 'cancel'; window.__clDir = null; return null; });
+  }
+  return Promise.all([dirP || Promise.resolve(null), call('apiSupFiles', KEY, id)]).then(function (x) {
+    var dir = x[0], l = (x[1] && x[1].files) || [];
+    if (dir === 'cancel') throw new Error('저장할 폴더를 고르지 않았어요');
+    if (!dir) return each(l);
+    return l.reduce(function (p, f) { return p.then(function () { return dir.getFileHandle(f.name, { create: true }).then(function (h) { return h.createWritable(); }).then(function (w) { return w.write(blob(f)).then(function () { return w.close(); }); }); }); }, Promise.resolve())
+      .then(function () { toast('📁 「' + dir.name + '」 폴더에 ' + l.length + '개 한 번에 저장했어요'); return l.length; })
+      .catch(function () { window.__clDir = null; return each(l); });
   });
 };
 </script>
