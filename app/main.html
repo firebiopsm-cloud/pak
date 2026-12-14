@@ -9840,7 +9840,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121420387458e8';
+  var BUILD = '1214204212db0e';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12332,7 +12332,10 @@ window.supFilesDl = function (id) {
     inp.value = t[2]; try { if (typeof tkGrow === 'function') tkGrow(inp); } catch (x) { }
     inp.style.minHeight = '150px'; inp.focus();
     var p = inp.value.indexOf(': ') + 2; try { inp.setSelectionRange(p, p); } catch (x) { }
-    toast('✍ ' + t[1]);
+    var tip = t[1] + '\n\n양식 무시하고 카톡에서 그냥 복사해 붙여넣으셔도 알아서 잘 알아들을게요! 😊';
+    var box = document.getElementById('ttAns');
+    if (box) { var old = box.querySelector('.tip'); if (old) old.remove(); var d = document.createElement('div'); d.className = 'a tip'; d.textContent = tip; var hp = box.querySelector('#ttHelp'); (hp || box).after ? (hp ? hp.after(d) : box.appendChild(d)) : box.appendChild(d); try { d.scrollIntoView({ block: 'end' }); } catch (x) { } }
+    else toast('✍ 양식 무시하고 그냥 붙여넣어도 알아서 잘 알아들을게요! 😊');
   }, true);
 })();
 </script>
