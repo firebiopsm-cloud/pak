@@ -9879,7 +9879,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121507482280e6';
+  var BUILD = '121507514f02b0';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -13261,7 +13261,7 @@ document.addEventListener('click', function (e) { var b = e.target.closest && e.
       }
       /* 오늘 할 일 */
       var vis = (h.calls || []).filter(function (c) { return c.visit && c.visit.date === d.today; }).sort(function (x, z) { return String(x.visit.time).localeCompare(String(z.visit.time)); });
-      if (vis.length) L.push('📅 오늘 방문 ' + vis.length + '건 (첫 일정 ' + (vis[0].visit.time || '') + ' ' + vis[0].name + '님)');
+      if (vis.length) L.push('📅 오늘 방문 ' + vis.length + '건 (첫 일정 ' + (vis[0].visit.time || '') + ' ' + vis[0].name + '님)\n   도착하면 📍 인증 한 번 → 활동 점수 +3점');
       L.push('📞 전화 목표 12통' + (h.callTotal ? ' · 남은 TA ' + h.callTotal + '명' : ''));
       var ap = window.apPending ? apPending() : []; if (ap.length) L.push('📝 결과 남길 AP ' + ap.length + '건');
       var car = (h.cars || []).filter(function (c) { return c.d != null && c.d >= 0 && c.d <= 30; }); if (car.length) L.push('🚗 자동차 만기 30일 안 ' + car.length + '명 (가장 가까운 ' + car[0].name + '님 D-' + car[0].d + ')');
@@ -13557,6 +13557,70 @@ function cmEff() { var r = S.data && S.data.me ? (S.data.me.role === '지점장'
   }
   var r0 = render; render = function () { var x = r0.apply(this, arguments); try { paint(); } catch (e) { } return x; };
   var rb = renderBehind; renderBehind = function () { var x = rb.apply(this, arguments); try { paint(); } catch (e) { } return x; };
+})();
+
+/* v286 · AP 도착 인증 안내 (지점장 포함 지점원): ① AP 등록 직후 「그날 도착하면 인증 한 번 → 활동 점수 +3」
+   ② 방문 1시간 전~방문 중 톡톡이가 먼저 알려 주고 「📍 도착 인증」 버튼 (기존 현장 인증과 같은 서버 기능) */
+(function () {
+  var MK = '📍 ';
+  var me = function () { return S.data ? (S.data.who || S.data.me.name) : ''; };
+  var k = function (v) { return 'apArr|' + me() + '|' + v.id + '|' + S.data.today; };
+  var asked = function (v) { try { return localStorage.getItem(k(v)); } catch (e) { return '1'; } };
+  var mark = function (v, x) { try { localStorage.setItem(k(v), x || '1'); } catch (e) { } };
+  var hon = function () { var n = me(); try { var t = ttl(n); return n + ' ' + (t === 'TFA' ? '매니저' : t) + '님'; } catch (e) { return n + '님'; } };
+  /* ① AP 등록 직후 */
+  if (typeof apDone === 'function') {
+    var ad = apDone;
+    apDone = function (c, a, r) {
+      var x = ad.apply(this, arguments);
+      try {
+        if (!cmMode() && !mirror()) {
+          var sh = document.querySelector('#layer .sheet');
+          if (sh && !document.getElementById('apArrNote')) { var n = document.createElement('div'); n.id = 'apArrNote'; n.className = 'note'; n.style.cssText = 'margin-top:10px;background:#E3ECF8;color:#1F4E96;font-weight:700'; n.textContent = '📍 그날 고객님 만나는 곳에 도착하면 인증 한 번 눌러 주세요 → 활동 점수 +3점 · 시간 되면 톡톡이가 먼저 알려 드릴게요'; var h4 = sh.querySelector('h4'); if (h4) h4.after(n); else sh.appendChild(n); }
+          S.ttHist = S.ttHist || [];
+          S.ttHist.push({ role: 'ai', text: '📅 ' + (r && r.name || c.name) + ' 고객님 AP ' + korDate(a.date, a.time) + ' 등록됐어요!\n그날 도착하시면 📍 인증 한 번 해 주세요. 활동 점수에 바로 반영돼요 (+3점)\n시간 되면 제가 먼저 알려 드릴게요 😊' });
+        }
+      } catch (e) { }
+      return x;
+    };
+  }
+  /* ② 방문 1시간 전 ~ 방문 중: 톡톡이가 먼저 */
+  var ask = function () {
+    if (!S.data || S.tab !== 'talk' || typeof talkOwner !== 'function' || !talkOwner() || S.tkRoom === '@지점' || S.tkStat || mirror() || cmMode() || isSec() || isPartner()) return;
+    var l = (typeof apNowList === 'function' ? apNowList() : []).filter(function (v) { return !asked(v); }); if (!l.length) return;
+    var v = l[0]; mark(v, 'asked');
+    S.ttHist = S.ttHist || []; S.ttChat = 1;
+    S.ttHist.push({ role: 'ai', apArr: v.id, text: MK + hon() + ', ' + v.time + ' ' + v.name + ' 고객님 방문 시간이 다가와요!\n' + (v.place ? '장소: ' + v.place + '\n' : '') + '도착하시면 아래 「도착 인증」 한 번만 눌러 주세요.\n활동 점수에 바로 반영돼요 (+3점) 💪' });
+    setTimeout(function () { try { render(); } catch (e) { } }, 0);
+  };
+  var btns = function () {
+    var box = document.getElementById('ttAns'); if (!box || !S.ttHist) return;
+    var msgs = S.ttHist.filter(function (m) { return m.apArr; });
+    var els = [].slice.call(box.querySelectorAll('.a')).filter(function (a) { return a.textContent.indexOf(MK) === 0 && /도착 인증/.test(a.textContent); });
+    els.forEach(function (a, i) {
+      var m = msgs[i]; if (!m || a.querySelector('[data-apar]')) return;
+      var w = document.createElement('div'); w.style.cssText = 'display:flex;gap:6px;margin-top:8px';
+      var done = (S.apDoneIds || {})[m.apArr] || asked({ id: m.apArr }) === 'done';
+      w.innerHTML = '<button data-apar="' + esc(m.apArr) + '" style="flex:1;border:0;background:' + (done ? '#DDEFE8;color:#0F6B55' : '#0F6B55;color:#fff') + ';border-radius:10px;padding:9px;font:inherit;font-size:14px;font-weight:900;cursor:pointer"' + (done ? ' disabled' : '') + '>' + (done ? '✓ 인증됐어요' : '📍 도착 인증') + '</button>';
+      a.appendChild(w);
+      var b = w.querySelector('button');
+      b.onclick = function (e) {
+        e.preventDefault(); e.stopPropagation();
+        if (!navigator.geolocation) { toast('이 화면에서는 위치를 쓸 수 없어요'); return; }
+        b.disabled = true; b.textContent = '위치 확인 중…';
+        navigator.geolocation.getCurrentPosition(function (pos) {
+          call('apiApCheck', KEY, S.as, m.apArr, pos.coords.latitude, pos.coords.longitude).then(function (r) {
+            (S.apDoneIds = S.apDoneIds || {})[m.apArr] = 1; mark({ id: m.apArr }, 'done');
+            if (r && r.score) S.data.score = r.score;
+            S.ttHist.push({ role: 'ai', text: '✅ ' + (r && r.name || '') + ' 고객님 방문 도착 인증 완료! 활동 점수 +3점 반영했어요 👏\n상담 잘 하고 오세요!' });
+            render();
+          }).catch(function (er) { b.disabled = false; b.textContent = '📍 도착 인증'; toast(er.message || er); });
+        }, function () { b.disabled = false; b.textContent = '📍 도착 인증'; toast('위치 권한을 허용해 주세요'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+      };
+    });
+  };
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { ask(); btns(); } catch (e) { } return x; };
+  if (typeof talkDraw === 'function') { var td = talkDraw; talkDraw = function () { var x = td.apply(this, arguments); try { btns(); } catch (e) { } return x; }; }
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
