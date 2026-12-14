@@ -9840,7 +9840,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12142048283a42';
+  var BUILD = '12142049b046d3';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12309,7 +12309,7 @@ window.supFilesDl = function (id) {
     reg: ['👤 고객등록', '이름·주민번호·연락처·주소·직업·등록할 곳을 한 칸에 적어 주세요. 카톡 캡처를 ＋로 올려도 돼요.', '고객등록\n이름: \n주민번호: \n연락처: \n주소: \n직업: \n등록할 곳: '],
     ba: ['📊 보장분석', '고객 이름만 적어도 돼요. 보험사를 알면 같이 적어 주세요.', '보장분석 요청\n고객: \n보험사(알면): '],
     ag: ['✍ 정보동의', '고객 이름과 동의 받을 보험사를 적어 주세요.', '정보동의 요청\n고객: \n보험사: '],
-    cl: ['💰 보험금 청구', '병원 서류 사진을 올리면 청구할 보험사를 찾아 드려요.', null],
+    cl: ['💰 보험금 청구', '여기에 파일을 담아 주세요', null],
     ask: ['🔎 애스크나우', '애스크나우를 바로 열어요.', null],
     pf: ['📈 내 성과', '', '이번 달 내 성과 어때?']
   };
@@ -12326,7 +12326,13 @@ window.supFilesDl = function (id) {
     e.preventDefault(); e.stopPropagation();
     var k = b.dataset.tth, t = T[k];
     if (k === 'ask') { window.open('https://asknow.kr/', '_blank', 'noopener'); return; }
-    if (k === 'cl') { try { S.srR = null; supReqSheet(null, '보험금 청구'); } catch (x) { toast('서류 사진을 ＋로 올려 주세요'); } return; }
+    if (k === 'cl') {
+      var msg = '여기에 파일을 담아 주세요 📎\n보장분석표가 있다면 제가 다 알아서 어디어디 청구하는지 알려 드릴게요.\n없거나 신규 청구 고객이면 보험사·계좌번호만 알려 주세요.\n\n나머지 정보는 찾아서 잘 전달하겠습니다! 😊';
+      var bx = document.getElementById('ttAns');
+      if (bx) { var o0 = bx.querySelector('.tip'); if (o0) o0.remove(); var dv = document.createElement('div'); dv.className = 'a tip'; dv.textContent = msg; var hp0 = bx.querySelector('#ttHelp'); if (hp0) hp0.after(dv); else bx.appendChild(dv); }
+      setTimeout(function () { try { S.srR = null; supReqSheet(null, '보험금 청구'); } catch (x) { toast('서류 사진을 ＋로 올려 주세요'); } }, 700);
+      return;
+    }
     var inp = document.getElementById('tkIn'); if (!inp) return;
     if (k === 'pf') { inp.value = t[2]; var sd = document.getElementById('tkSend'); if (sd) sd.click(); return; }
     inp.value = t[2]; try { if (typeof tkGrow === 'function') tkGrow(inp); } catch (x) { }
