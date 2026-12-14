@@ -9874,7 +9874,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12150601d704d4';
+  var BUILD = '12150616b0f7b2';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12781,13 +12781,16 @@ window.openAsk = function () {
   var done = function (id) {
     if (!S.data) return; var d = get(); if (d[id]) return;
     d[id] = 1; try { localStorage.setItem(key(), JSON.stringify(d)); } catch (e) { }
+    try { window.ttLvSync && window.ttLvSync(); } catch (e) { }
     var n = M.filter(function (m) { return d[m[0]]; }).length, nm = (M.filter(function (m) { return m[0] === id; })[0] || [])[1] || '';
     setTimeout(function () {
       toast('🎉 레벨업! Lv.' + n + ' ' + TITLE[n] + ' · ' + nm + ' 완료');
       if (S.tab === 'talk' && S.ttChat) { S.ttHist = S.ttHist || []; S.ttHist.push({ role: 'ai', text: '🎉 레벨업! 이제 Lv.' + n + ' ' + TITLE[n] + ' 단계예요!\n「' + nm + '」 완료 👏' + (n < M.length ? '\n남은 미션은 🏆 레벨업 버튼에서 볼 수 있어요.' : '\n모든 미션 완료! 이제 톡톡이 마스터예요 👑') }); try { render(); } catch (e) { } }
     }, 600);
   };
-  window.ttLvDone = done;
+  window.ttLvDone = done; window.ttLvM = M; window.ttLvT = TITLE;
+  /* v279: 서버에도 저장 (지점장 화면에서 지점원별 레벨 보기) */
+  window.ttLvSync = function () { try { if (!S.data || mirror() || S.data.me.role === '지점장' && false) return; var d = get(); call('apiTtLvSave', KEY, Object.keys(d)).catch(function () { }); } catch (e) { } };
   window.ttLvShow = function () {
     var d = get(), n = M.filter(function (m) { return d[m[0]]; }).length;
     S.ttHist = S.ttHist || []; S.ttChat = 1;
@@ -13082,6 +13085,7 @@ document.addEventListener('click', function (e) { var b = e.target.closest && e.
     });
     var calls = h.doneToday || 0, goal = 12;
     out.push({ k: 'ta', tm: '📞', tx: '전화 ' + calls + ' / ' + goal + '통', go: 'tab:ta', gl: 'TA ›', auto: calls >= goal });
+    (h.cars || []).filter(function (c) { return c.d != null && c.d >= 0 && c.d <= 30; }).slice(0, 3).forEach(function (c) { out.push({ k: 'car' + c.id + c.end, tm: '🚗', tx: c.name + ' 자동차 만기 D-' + c.d + (c.co ? ' · ' + c.co : ''), go: 'cust:' + c.id, gl: '열기' }); });
     (window.apPending ? apPending() : []).slice(0, 3).forEach(function (c) { out.unshift({ k: 'ap' + c.id + c.date, tm: '📝', tx: c.name + ' 방문 결과 남기기 (' + c.date.slice(5).replace('-', '/') + ')', go: 'aptalk', gl: '톡톡이 ›' }); });
     var gq = (h.greetQ || []).filter(function (x) { return !(S.greeted || {})[x.id]; }).length;
     if (gq) out.push({ k: 'gr', tm: '💬', tx: '이관 인사 문자 ' + gq + '명', go: 'greet', gl: '보내기 ›' });
@@ -13212,6 +13216,107 @@ document.addEventListener('click', function (e) { var b = e.target.closest && e.
   };
   var r0 = render; render = function () { var x = r0.apply(this, arguments); try { ask(); btns(); } catch (e) { } return x; };
   var td = talkDraw; talkDraw = function () { var x = td.apply(this, arguments); try { btns(); } catch (e) { } return x; };
+})();
+
+/* v279 · 톡톡이가 더 챙겨 줌
+   ① 아침 브리핑(하루 첫 톡톡) ② 「홍길동 계약 뭐 있어?」 계약 요약 ③ 자동차 만기 30일 안 알림(브리핑·오늘 할 일)
+   ④ 시책 분석에 「내가 많이 판 보험사」 ⑤ 지점장 지점원 탭: 톡톡이 레벨 한눈에 */
+(function () {
+  var hon = function (n) { var t = typeof ttl === 'function' ? ttl(n) : ''; return t === 'TFA' ? '매니저' : t; };
+  var md = function (d) { return Number(String(d).slice(5, 7)) + '/' + Number(String(d).slice(8, 10)); };
+  var own = function () { return S.data && S.tab === 'talk' && typeof talkOwner === 'function' && talkOwner() && S.tkRoom !== '@지점' && !S.tkStat && !mirror() && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) < 0; };
+  /* ① 아침 브리핑 */
+  var brief = function () {
+    if (!own()) return;
+    var k = 'ttBrief|' + S.data.me.name + '|' + S.data.today; try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch (e) { return; }
+    var d = S.data, h = d.home || {}, nm = d.who || d.me.name, L = [];
+    var vis = (h.calls || []).filter(function (c) { return c.visit && c.visit.date === d.today; }).sort(function (a, b) { return String(a.visit.time).localeCompare(String(b.visit.time)); });
+    if (vis.length) L.push('📅 오늘 방문 ' + vis.length + '건 (첫 일정 ' + (vis[0].visit.time || '') + ' ' + vis[0].name + '님)');
+    L.push('📞 전화 목표 12통' + (h.callTotal ? ' · 남은 TA ' + h.callTotal + '명' : ''));
+    var ap = window.apPending ? apPending() : []; if (ap.length) L.push('📝 결과 남길 AP ' + ap.length + '건');
+    var car = (h.cars || []).filter(function (c) { return c.d != null && c.d >= 0 && c.d <= 30; }); if (car.length) L.push('🚗 자동차 만기 30일 안 ' + car.length + '명 (가장 가까운 ' + car[0].name + '님 D-' + car[0].d + ')');
+    var rc = h.rejCert; if (rc && rc.ok < 5) L.push('📞 거절 콜 인증 ' + rc.ok + ' / 5');
+    var nt = d.nt && d.nt.unread ? d.nt.unread.length : 0; if (nt) L.push('📢 안 읽은 공지 ' + nt + '개');
+    var hr = new Date().getHours(), hi = hr < 11 ? '☀️ 좋은 아침이에요' : hr < 17 ? '😊 안녕하세요' : '🌙 오늘도 수고 많으셨어요';
+    S.ttHist = S.ttHist || []; S.ttChat = 1;
+    S.ttHist.push({ role: 'ai', text: hi + ', ' + nm + ' ' + hon(nm) + '님!\n오늘 챙길 것을 정리해 드릴게요\n\n' + L.map(function (x) { return '· ' + x; }).join('\n') + '\n\n오늘도 제가 옆에서 도와드릴게요 💪' });
+    setTimeout(function () { try { render(); } catch (e) { } }, 0);
+  };
+  /* ② 계약 요약 */
+  var CQ = /^(.{2,8}?)\s*(고객님?|님)?\s*(의\s*)?(계약|보험|가입)\s*(내역|현황|정보)?\s*(뭐\s*있어|뭐야|뭐\s*있지|알려\s*줘|보여\s*줘|요약|확인)?[?？!.~ ]*$/;
+  var sum = function (name, q) {
+    S.ttHist = S.ttHist || []; S.ttChat = 1; S.ttHist.push({ role: 'user', text: q });
+    var msg = { role: 'ai', text: '🔍 ' + name + ' 고객님 계약 찾는 중…' }; S.ttHist.push(msg); render();
+    call('apiSearchCust', KEY, S.as || '', name).then(function (l) {
+      l = (l || []).filter(function (x) { return x.id; });
+      if (!l.length) { msg.text = '😥 ' + name + ' 고객님을 내 고객에서 못 찾았어요. 이름을 다시 확인해 주세요.'; render(); return; }
+      if (l.length > 1) { msg.text = '👀 ' + name + ' 고객님이 ' + l.length + '분 있어요. 아래에서 골라 주세요'; msg.pick = l.slice(0, 5); render(); return; }
+      show(msg, l[0]);
+    }).catch(function () { msg.text = '고객을 찾지 못했어요 😥'; render(); });
+  };
+  var show = function (msg, c) {
+    msg.text = '📋 ' + c.name + ' 고객님 계약 불러오는 중…'; msg.pick = null; render();
+    call('apiCustDetail', KEY, S.as || '', c.id).then(function (d) {
+      var ct = (d && d.contracts) || [], live = ct.filter(function (x) { return x.live === '유지'; }), tot = live.reduce(function (a, x) { return a + (Number(x.prem) || 0); }, 0);
+      var line = function (x) { return '· ' + String(x.co || '').replace(/주식회사|\(주\)/g, '') + ' ' + String(x.prod || '').replace(/^무배당\s*/, '').slice(0, 22) + (x.prem ? ' · 월 ' + Math.round(x.prem / 1000) / 10 + '만' : '') + (x.date ? ' · ' + String(x.date).slice(0, 7) : '') + (x.ins && x.ins !== c.name ? ' · 피 ' + x.ins : ''); };
+      msg.text = '📋 ' + c.name + ' 고객님 계약 (' + (c.birth ? String(c.birth).slice(2, 8) + ' · ' : '') + '유지 ' + live.length + '건 · 월 ' + Math.round(tot / 1000) / 10 + '만원)\n' +
+        (live.length ? live.slice(0, 8).map(line).join('\n') + (live.length > 8 ? '\n외 ' + (live.length - 8) + '건' : '') : '유지 중인 계약이 없어요') +
+        (ct.length - live.length ? '\n(실효·해지 ' + (ct.length - live.length) + '건)' : '') + '\n\n자세한 건 아래 「고객 화면 열기」에서 볼 수 있어요';
+      msg.cust = c.id; render();
+    }).catch(function () { msg.text = '계약을 불러오지 못했어요 😥'; render(); });
+  };
+  var btn = function () {
+    var box = document.getElementById('ttAns'); if (!box || !S.ttHist) return;
+    var as = [].slice.call(box.querySelectorAll('.a')), ai = S.ttHist.filter(function (m) { return m.role === 'ai'; });
+    as.forEach(function (a, i) {
+      var m = ai[i]; if (!m) return;
+      if (m.cust && !a.querySelector('[data-ttcust]')) { var b = document.createElement('button'); b.setAttribute('data-ttcust', m.cust); b.textContent = '👤 고객 화면 열기'; b.style.cssText = 'display:block;margin-top:8px;border:1.5px solid #0F6B55;background:#fff;color:#0F6B55;border-radius:99px;padding:6px 14px;font-weight:800;font-size:13px'; b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); try { custSheet(m.cust); } catch (x) { } }; a.appendChild(b); }
+      if (m.pick && !a.querySelector('[data-ttpk]')) { var w = document.createElement('div'); w.setAttribute('data-ttpk', '1'); w.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:8px';
+        m.pick.forEach(function (c) { var b2 = document.createElement('button'); b2.textContent = c.name + ' ' + String(c.birth || '').slice(2, 8) + (c.phone4 ? ' ·' + c.phone4 : ''); b2.style.cssText = 'border:1.5px solid #0F6B55;background:#fff;color:#0F6B55;border-radius:99px;padding:5px 11px;font-weight:800;font-size:12.5px;margin:0'; b2.onclick = function (e) { e.preventDefault(); e.stopPropagation(); show(m, c); }; w.appendChild(b2); });
+        a.appendChild(w); }
+    });
+  };
+  var pre0 = window.tkPre;
+  window.tkPre = function (e) {
+    var b = e.target.closest && e.target.closest('#tkSend'), inp = document.getElementById('tkIn');
+    if (b && inp && own()) {
+      var v = String(inp.value || '').trim(), m = v.match(CQ);
+      if (m && !/보장|분석|청구|등록|동의/.test(v)) { e.preventDefault(); e.stopImmediatePropagation(); inp.value = ''; S.tkDraft = ''; sum(m[1].trim(), v); return; }
+    }
+    if (pre0) return pre0(e);
+  };
+  /* ④ 시책 분석에 내가 많이 판 보험사 */
+  var si0 = window.ttSiAns;
+  if (si0) window.ttSiAns = function (q) {
+    si0(q);
+    var n = 0, t = setInterval(function () {
+      var last = S.ttHist && S.ttHist.filter(function (x) { return x.role === 'ai'; }).pop();
+      if (++n > 40) { clearInterval(t); return; }
+      if (!last || last.text.indexOf('💰 시책 분석 (') !== 0 || last.top) return;
+      clearInterval(t);
+      try { var a = ipAgg(ipRowsF()); var top = a.list.slice(0, 3).map(function (o) { return o.co; }); if (top.length) { last.top = 1; last.text += '\n\n⭐ ' + (S.data.who || S.data.me.name) + '님이 많이 판 보험사: ' + top.join(' · ') + '\n이 보험사 시책부터 챙겨 보세요!'; render(); } } catch (e) { }
+    }, 300);
+  };
+  /* ⑤ 지점장: 지점원 탭에 톡톡이 레벨 */
+  var lv = function () {
+    if (!S.data || S.data.me.role !== '지점장' || mirror() || S.tab !== 'staff' || !window.ttLvM) { var o = document.getElementById('lvBoss'); if (o) o.remove(); return; }
+    if (!S.lvAll && !S.lvAllL) { S.lvAllL = 1; call('apiTtLvAll', KEY).then(function (l) { S.lvAll = l || []; S.lvAllL = 0; lv(); }).catch(function () { S.lvAllL = 0; S.lvAll = []; }); }
+    var M = window.ttLvM, T = window.ttLvT, L = (S.lvAll || []).slice().sort(function (a, b) { return b.done.length - a.done.length; });
+    var html = '<details class="card" id="lvBoss" style="width:calc(100% - 40px);margin-top:10px"' + (S.lvOpen ? ' open' : '') + '><summary style="font-weight:900;font-size:14.5px;cursor:pointer">🏆 지점원 톡톡이 레벨' + (S.lvAll ? ' <span class="mute" style="font-weight:600;font-size:12px">' + L.filter(function (x) { return x.done.length; }).length + '/' + L.length + '명 시작</span>' : '') + '</summary>' +
+      (!S.lvAll ? '<div class="mute" style="font-size:12.5px;margin-top:6px">불러오는 중…</div>' : L.map(function (x) {
+        var n = M.filter(function (m) { return x.done.indexOf(m[0]) >= 0; }).length, left = M.filter(function (m) { return x.done.indexOf(m[0]) < 0; }).map(function (m) { return m[1].replace(/^\S+\s/, ''); });
+        return '<div style="border-top:1px solid #EEF2F0;padding:7px 0;font-size:13px"><div style="display:flex;gap:8px;align-items:center"><b style="min-width:52px">' + esc(x.name) + '</b><span style="flex:1;height:6px;border-radius:9px;background:#E3ECE9;overflow:hidden"><i style="display:block;height:100%;width:' + Math.round(n / M.length * 100) + '%;background:#0F6B55"></i></span><b style="color:#0F6B55;font-size:12.5px">Lv.' + n + ' ' + T[n] + '</b></div>' +
+          (left.length ? '<div class="mute" style="font-size:11.5px;margin-top:2px">안 해 본 것: ' + esc(left.join(', ')) + '</div>' : '') + '</div>';
+      }).join('')) + '</details>';
+    var w = document.createElement('div'); w.innerHTML = html; var c = w.firstChild, old = document.getElementById('lvBoss');
+    if (old) old.replaceWith(c); else { var app = document.getElementById('app'); if (!app) return; var top = app.querySelector('.top'); if (top) top.after(c); else app.prepend(c); }
+  };
+  document.addEventListener('toggle', function (e) { if (e.target && e.target.id === 'lvBoss') S.lvOpen = e.target.open; }, true);
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { brief(); btn(); lv(); } catch (e) { } return x; };
+  var rb = renderBehind; renderBehind = function () { var x = rb.apply(this, arguments); try { lv(); } catch (e) { } return x; };
+  var td = talkDraw; talkDraw = function () { var x = td.apply(this, arguments); try { btn(); } catch (e) { } return x; };
+  /* 앱 켤 때 한 번 내 레벨 올려 두기 */
+  setTimeout(function () { try { if (S.data && S.data.me.role !== '지점장' && window.ttLvSync) window.ttLvSync(); } catch (e) { } }, 8000);
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
