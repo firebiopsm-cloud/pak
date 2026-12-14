@@ -9838,7 +9838,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121414384e5038';
+  var BUILD = '12141440c221c4';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -10772,17 +10772,18 @@ document.addEventListener('click', function (e) {
     greet: ['🔁', '이관 고객 인사', '인사 문자 이어 보내기', function () { greetSheet(); }],
     sup: ['🗂', '서포트 요청 현황', '접수·진행·완료 한눈에', function () { window.ttSup(); }],
     idea: ['💡', '시스템 개선 제안', '지점장님께 바로', function () { window.ttIdea(); }],
+    insf: ['🏢', '원수사 찾기', '사이트·로그인·담당자', function () { window.ttInsAsk(); }],
     pup: ['📤', '시책 자료 올리기', '올리면 지점 톡에 알림', function () { window.ttPromoUp(); }],
     comp: ['💵', '보험료 비교', '한 장 비교표', function () { window.open('https://mmlfcp3.ohmymanager.com/index.html', '_blank', 'noopener'); }]
   };
-  var ORDER0 = ['nt', 'perf', 'promo', 'todo', 'reg', 'req', 'claim', 'greet', 'sup', 'idea', 'comp'], ORDER = ORDER0;
+  var ORDER0 = ['nt', 'perf', 'promo', 'todo', 'reg', 'req', 'claim', 'insf', 'greet', 'sup', 'idea', 'comp'], ORDER = ORDER0;
   var ord = function () { return S.data && S.data.me.role === '지점장' ? ORDER0.concat(['pup']) : ORDER0; };
   var sub = function (a) { return typeof a[2] === 'function' ? a[2]() : a[2]; };
   window.ttGo = function (k) { var a = A[k]; if (a) a[3](); };
   var card = function () {
     return '<div id="ttCard"><div style="display:flex;gap:10px;align-items:center"><span style="font-size:34px">🤖</span><div><b style="font-size:16px">안녕하세요, ' + esc(nm()) + '님!</b><div style="font-size:13.5px;margin-top:2px">저는 ' + esc(nm()) + '님 비서 <b style="color:#0F6B55">톡톡이</b>예요. 이런 일을 도와드려요.</div></div></div>' +
       '<div class="g">' + ord().map(function (k) { var a = A[k]; return '<button data-tt="' + k + '"><b>' + a[0] + ' ' + a[1] + (k === 'nt' && ntN() ? ' <span style="color:#E0533B">' + ntN() + '</span>' : '') + '</b><small>' + esc(sub(a)) + '</small></button>'; }).join('') + '</div>' +
-      '<div class="ex">💬 <b>이렇게 말해도 돼요</b><br>· 「윤혜정 실장님께 홍길동님 보장분석 요청드려요」 → 바로 요청<br>· 이름·번호·주민번호를 붙여넣거나 카톡 캡처를 놓으면 → 신규 등록 + 요청<br>· 병원 서류를 놓으면 → 보험금 청구<br>· 「방은미 매니저님 …」처럼 이름을 부르면 그분께만, 안 부르면 실장님·매니저님 두 분 모두 받아요</div></div>';
+      '<div class="ex">💬 <b>이렇게 말해도 돼요</b><br>· 「윤혜정 실장님께 홍길동님 보장분석 요청드려요」 → 바로 요청<br>· 이름·번호·주민번호를 붙여넣거나 카톡 캡처를 놓으면 → 신규 등록 + 요청<br>· 병원 서류를 놓으면 → 보험금 청구<br>· 「메리츠」「삼성생명 담당자」처럼 원수사 이름만 치면 → 사이트·로그인·담당자 연락처<br>· 「방은미 매니저님 …」처럼 이름을 부르면 그분께만, 안 부르면 실장님·매니저님 두 분 모두 받아요</div></div>';
   };
   var tl = talkListHtml;
   talkListHtml = function (tk) { var h = tl.apply(this, arguments); if (!mine() || S.tkSup !== '*' || !tk || tk.room === '@지점') return h; return card() + h; };
@@ -10790,7 +10791,7 @@ document.addEventListener('click', function (e) {
     var bar = document.getElementById('tkBar'); if (!bar) return;
     var old = document.getElementById('ttRow');
     if (!mine()) { if (old) old.remove(); return; }
-    var h = '<button class="me" data-tt="hi">🤖 톡톡이</button>' + ['nt', 'perf', 'promo', 'sup', 'reg', 'claim', 'idea'].map(function (k) { var a = A[k]; return '<button data-tt="' + k + '">' + a[0] + ' ' + a[1] + (k === 'nt' && ntN() ? ' <b>' + ntN() + '</b>' : '') + '</button>'; }).join('');
+    var h = '<button class="me" data-tt="hi">🤖 톡톡이</button>' + ['nt', 'perf', 'promo', 'insf', 'sup', 'reg', 'claim', 'idea'].map(function (k) { var a = A[k]; return '<button data-tt="' + k + '">' + a[0] + ' ' + a[1] + (k === 'nt' && ntN() ? ' <b>' + ntN() + '</b>' : '') + '</button>'; }).join('');
     if (old) { old.innerHTML = h; return; }
     var r = document.createElement('div'); r.id = 'ttRow'; r.innerHTML = h;
     var kids = bar.children, inputRow = kids[kids.length - 1];
@@ -10955,6 +10956,82 @@ document.addEventListener('click', function (e) {
     draw();
   };
   var rd = railDraw; railDraw = function () { var x = rd.apply(this, arguments); try { apply(); } catch (e) { } return x; };
+})();
+
+/* v201 · 톡톡이에서 원수사 찾기: 「메리츠」「삼성생명 담당자」처럼 치면 톡 화면에 사이트·내 로그인·담당자 연락처 카드 (실장님께는 안 감)
+ *  + ⚙ 원수사 고르기 화면 손해·생명 나누고 가나다순 (김재현 제안) */
+(function () {
+  var mine = function () { return S.data && S.tab === 'talk' && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) < 0 && S.tkRoom !== '@지점' && !S.tkStat; };
+  var core = function (co) { return String(co || '').replace(/\(.*\)/, '').replace(/손해보험|손보|화재|해상|생명보험|생명|라이프|연금보험/g, '').trim(); };
+  var isLife = function (co) { return /생명|라이프|AIA|ABL|메트|푸본|교보|동양|KDB|IBK|DGB|카디프|BNP|처브|미래에셋/.test(co) && !/흥국화재/.test(co); };
+  var allCos = function () {
+    var m = {}, add = function (co) { co = String(co || '').trim(); if (co && !/세일즈|보케어|마이매니저/.test(co)) m[co] = 1; };
+    try { ACC_SITES_C.forEach(function (x) { add(x[0]); }); } catch (e) { }
+    try { (S.data.ins.contacts || []).forEach(function (c) { add(c.co); }); } catch (e) { }
+    return Object.keys(m);
+  };
+  var find = function (v) {
+    var t = v.replace(/\s/g, ''), life = /생명|라이프/.test(v), non = /손보|손해|화재|해상/.test(v);
+    var hit = allCos().filter(function (co) { var k = core(co).replace(/\s/g, ''); return k.length >= 2 && t.indexOf(k) >= 0 || t.indexOf(co.replace(/\s/g, '')) >= 0; });
+    if (life) hit = hit.filter(isLife).length ? hit.filter(isLife) : hit; else if (non) hit = hit.filter(function (c) { return !isLife(c); }).length ? hit.filter(function (c) { return !isLife(c); }) : hit;
+    var seen = {}; return hit.filter(function (co) { var k = shortCo(co); if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 3);
+  };
+  var card = function (co) {
+    var R = (typeof railItems === 'function' ? railItems() : []).filter(function (x) { return x.co === co || core(x.co) === core(co) && isLife(x.co) === isLife(co); })[0] || null;
+    var cs = (S.data.ins && S.data.ins.contacts || []).filter(function (c) { return c.co === co || core(c.co) === core(co) && isLife(c.co) === isLife(co); });
+    cs.sort(function (a, b) { return (a.type === '휴대폰' ? 0 : 1) - (b.type === '휴대폰' ? 0 : 1); });
+    var ph = function (p) { return String(p || '').replace(/[^0-9]/g, ''); };
+    var h = '<div class="ttIns" style="background:#fff;border-radius:14px;padding:12px 14px;margin:10px 0;box-shadow:0 1px 3px rgba(0,0,0,.08);max-width:560px"><div style="font-size:12px;color:#0F6B55;font-weight:900">🤖 톡톡이 · 원수사 정보 <span class="mute" style="font-weight:600">(나만 보여요)</span></div><b style="font-size:16px">🏢 ' + esc(co) + '</b> <span class="chip ' + (isLife(co) ? 'c-or' : 'c-blue') + '">' + (isLife(co) ? '생명보험' : '손해보험') + '</span>';
+    h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + (R && R.site ? '<a class="btn pri" style="min-height:36px;font-size:13.5px;padding:7px 12px" href="' + esc(R.site) + '" target="_blank" rel="noopener">🌐 사이트 열기</a>' : '') +
+      (R && R.acc ? (IS_PC ? '<button class="btn" style="min-height:36px;font-size:13.5px" data-ttlogin="' + esc(R.co) + '">🔑 내 로그인 정보</button>' : '<span class="chip">🔑 로그인 정보는 PC에서</span>') : '<span class="mute" style="font-size:12px;align-self:center">로그인 정보 없음 · PC 원수사 줄 📋로 올리면 떠요</span>') + '</div>';
+    h += cs.length ? '<div style="margin-top:8px">' + cs.slice(0, 6).map(function (c) { return '<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #EEF1F0;font-size:13.5px"><span style="flex:1;min-width:0"><b>' + esc(c.name || '') + '</b> <span class="mute" style="font-size:12px">' + esc([c.title, c.role].filter(Boolean).join(' · ')) + '</span><div class="mute" style="font-size:12px">' + esc(c.phone || '') + '</div></span>' + (ph(c.phone) ? '<a class="chip" style="border:1px solid #0F6B55;color:#0F6B55;background:#fff;text-decoration:none" href="tel:' + ph(c.phone) + '">📞 전화</a>' + (c.type === '휴대폰' ? '<a class="chip" style="border:1px solid #1F4E96;color:#1F4E96;background:#fff;text-decoration:none" href="sms:' + ph(c.phone) + '">💬 문자</a>' : '') : '') + '</div>'; }).join('') + (cs.length > 6 ? '<button class="btn" style="width:100%;margin-top:6px;min-height:34px" data-ttinsall="' + esc(co) + '">담당자 ' + cs.length + '명 모두 보기</button>' : '') + '</div>' : '<div class="mute" style="font-size:12.5px;margin-top:8px">등록된 담당자 연락처가 없어요</div>';
+    return h + '</div>';
+  };
+  var show = function (list, q) {
+    var el = document.getElementById('tkList'); if (!el) return;
+    var w = document.createElement('div');
+    w.innerHTML = '<div style="text-align:right;margin:8px 0 2px"><span style="display:inline-block;background:#FEE500;border-radius:14px 4px 14px 14px;padding:8px 12px;font-size:15px">' + esc(q) + '</span></div>' + list.map(card).join('');
+    el.appendChild(w); window.scrollTo(0, document.body.scrollHeight);
+  };
+  window.ttInsFind = function (q) { var l = find(q); if (!l.length) { toast('원수사 이름을 못 찾았어요 · 예: 메리츠, 삼성생명'); return false; } show(l, q); return true; };
+  window.addEventListener('click', function (e) {
+    var sd = e.target && e.target.closest && e.target.closest('#tkSend'); if (!sd || !mine()) return;
+    var inp = document.getElementById('tkIn'), v = inp ? inp.value.trim() : '';
+    if (!v || v.length > 25 || /요청|부탁|드려|드립|청구|보장|동의|배서|님/.test(v)) return;
+    var l = find(v); if (!l.length) return;
+    if (!(v.replace(/\s/g, '').length <= core(l[0]).length + 8)) return;   // 「메리츠」「메리츠 담당자」「삼성생명 로그인」 정도만
+    e.preventDefault(); e.stopImmediatePropagation();
+    inp.value = ''; S.tkDraft = ''; show(l, v);
+  }, true);
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest) return;
+    var b = e.target.closest('[data-ttlogin]'); if (b) { e.preventDefault(); var x = railItems().filter(function (r) { return r.co === b.dataset.ttlogin; })[0]; if (x && typeof railOpen === 'function') railOpen(x); return; }
+    var a = e.target.closest('[data-ttinsall]'); if (a) { e.preventDefault(); S.tab = 'ins'; S.q = shortCo(a.dataset.ttinsall); render(); }
+  }, true);
+  /* 톡톡이 버튼에 「🏢 원수사 찾기」 */
+  window.ttInsAsk = function () {
+    openSheet('<h4>🏢 원수사 찾기</h4><div class="sub">사이트 · 내 로그인 · 담당자 연락처를 톡톡이 화면에 띄워요</div><input class="fld" id="ttInsQ" style="margin-top:12px" placeholder="예: 메리츠, 삼성생명, DB손보"><button class="btn pri" id="ttInsGo" style="width:100%;margin-top:8px">찾기</button>');
+    var go = function () { var v = document.getElementById('ttInsQ').value.trim(); if (!v) return; closeSheet(); setTimeout(function () { window.ttInsFind(v); }, 150); };
+    document.getElementById('ttInsGo').onclick = go; document.getElementById('ttInsQ').onkeydown = function (e) { if (e.key === 'Enter') go(); };
+    setTimeout(function () { var i = document.getElementById('ttInsQ'); if (i) i.focus(); }, 100);
+  };
+  /* ⚙ 고르기 화면: 손해·생명 나누고 가나다순 (원래 화면을 덮어 그림) */
+  var KEYH = function () { return 'railHide_' + (S.data ? S.data.me.name : ''); };
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('#railPick'); if (!b) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    var get = function () { try { return JSON.parse(localStorage.getItem(KEYH()) || '[]'); } catch (x) { return []; } };
+    var hid = get(), L = (S.railL || []).map(function (x) { return x.co; }).filter(function (co) { return !/세일즈|보케어|마이매니저/.test(co); });
+    var N = L.filter(function (c) { return !isLife(c); }).sort(function (a, b) { return a.localeCompare(b, 'ko'); }), F = L.filter(isLife).sort(function (a, b) { return a.localeCompare(b, 'ko'); });
+    var draw = function () {
+      var grp = function (t, l, col) { return '<div style="font-weight:900;color:' + col + ';margin:12px 0 6px">' + t + ' <span class="mute" style="font-size:12px;font-weight:600">' + l.filter(function (c) { return hid.indexOf(c) < 0; }).length + '/' + l.length + '</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' + l.map(function (co) { var on = hid.indexOf(co) < 0; return '<label style="display:flex;gap:8px;align-items:center;padding:8px 10px;border:1.5px solid ' + (on ? '#0F6B55' : '#DCE5E2') + ';border-radius:10px;font-size:13.5px;font-weight:800;cursor:pointer;background:' + (on ? '#F3FAF7' : '#fff') + '"><input type="checkbox" data-rp2="' + esc(co) + '"' + (on ? ' checked' : '') + '>' + esc(co) + '</label>'; }).join('') + '</div>'; };
+      openSheet('<h4>⚙ 원수사 줄에 보일 곳</h4><div class="sub">자주 쓰는 곳만 켜 두세요 · 이 PC에 기억해요</div>' + grp('🚗 손해보험', N, '#1F4E96') + grp('💗 생명보험', F, '#B4361E') + '<div class="g2" style="margin-top:12px"><button class="btn" id="rpAll2">모두 켜기</button><button class="btn pri" id="rpOk2">닫기</button></div>');
+      document.querySelectorAll('[data-rp2]').forEach(function (c) { c.onchange = function () { var co = c.dataset.rp2, i = hid.indexOf(co); if (c.checked && i >= 0) hid.splice(i, 1); if (!c.checked && i < 0) hid.push(co); try { localStorage.setItem(KEYH(), JSON.stringify(hid)); } catch (x) { } railDraw(); draw(); }; });
+      document.getElementById('rpAll2').onclick = function () { hid = []; try { localStorage.setItem(KEYH(), '[]'); } catch (x) { } railDraw(); draw(); };
+      document.getElementById('rpOk2').onclick = closeSheet;
+    };
+    draw();
+  }, true);
 })();
 </script>
 </body>
