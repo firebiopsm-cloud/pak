@@ -9840,7 +9840,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '1214172782eea1';
+  var BUILD = '12141731dc405c';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -11739,6 +11739,44 @@ window.supFilesDl = function (id) {
     };
     if (S.srList) go(S.srList); else call('apiSupList', KEY, '').then(function (l) { S.srList = l; go(l); }).catch(function () { });
   }, true);
+})();
+
+/* v230 · 완료됐는데 표시 안 된 요청 찾기: 톡톡에 「완료·처리했어요」를 남겼지만 요청은 아직 안 끝난 것 → 한 번에 완료로 */
+(function () {
+  var staff = function () { return S.data && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0; };
+  var boss = function () { return S.data && S.data.me.role === '지점장' && !mirror(); };
+  var hid = {}; try { hid = JSON.parse(localStorage.getItem('dcHide_' + KEY) || '{}'); } catch (e) { }
+  var load = function () {
+    if (S.dcL || (S.dcAt && Date.now() - S.dcAt < 120000)) return;
+    S.dcL = 1; call('apiDoneCands', KEY).then(function (l) { S.dc = l; S.dcAt = Date.now(); S.dcL = 0; put(); }).catch(function () { S.dcL = 0; S.dcAt = Date.now(); });
+  };
+  var where = function () { return (staff() && S.tab === 'sup') || (boss() && S.tab === 'talk' && S.tkStat); };
+  var put = function () {
+    var old = document.getElementById('dcCard'); if (old) old.remove();
+    if (!where()) return;
+    var l = (S.dc || []).filter(function (x) { return !hid[x.id]; }); if (!l.length) return;
+    var app = document.getElementById('app'); if (!app) return;
+    var d = document.createElement('div'); d.id = 'dcCard'; d.className = 'card';
+    d.style.cssText = 'margin:10px 20px 0;padding:12px 14px;border:2px solid #E0A800;background:#FFFBEA';
+    d.innerHTML = '<details' + (S.dcOpen ? ' open' : '') + '><summary style="cursor:pointer;font-weight:900;font-size:14.5px;color:#7A5A00">🔎 완료됐는데 표시 안 된 요청 ' + l.length + '건 · 눌러서 확인</summary>' +
+      '<div class="mute" style="font-size:12px;margin:4px 0 6px">톡톡에 완료 글을 남겼지만 요청은 아직 열려 있어요 · 맞으면 「완료로」</div>' +
+      l.map(function (x) { return '<div style="border-top:1px dashed #EAD9A0;padding:8px 0"><b>' + esc(x.cust) + '</b> · ' + esc(x.type) + ' <span class="mute" style="font-size:12px">' + esc(x.by) + ' 요청 ' + esc(x.at) + (x.sure ? '' : ' · 이름 없는 완료 글') + '</span><div style="font-size:12.5px;color:#55706A;margin-top:2px">💬 ' + esc(x.who) + ' ' + esc(x.t) + ' 「' + esc(x.msg) + '」</div>' +
+        '<div style="margin-top:6px;display:flex;gap:6px"><button data-dcok="' + esc(x.id) + '" style="border:0;background:#0F6B55;color:#fff;border-radius:10px;padding:5px 12px;font:inherit;font-size:13px;font-weight:800;cursor:pointer">✅ 완료로</button><button data-dcno="' + esc(x.id) + '" style="border:1.5px solid #D6C48A;background:#fff;color:#7A5A00;border-radius:10px;padding:5px 12px;font:inherit;font-size:13px;font-weight:800;cursor:pointer">아니에요</button></div></div>'; }).join('') +
+      (l.length > 1 ? '<button data-dcall="1" style="margin-top:8px;width:100%;border:1.5px solid #0F6B55;background:#fff;color:#0F6B55;border-radius:10px;padding:7px;font:inherit;font-size:13px;font-weight:900;cursor:pointer">✅ 이름 맞는 것 모두 완료로 (' + l.filter(function (x) { return x.sure; }).length + '건)</button>' : '') + '</details>';
+    d.querySelector('details').addEventListener('toggle', function () { S.dcOpen = this.open; });
+    var top = app.querySelector('.top'); if (top && top.nextSibling) app.insertBefore(d, top.nextSibling); else app.insertBefore(d, app.firstChild);
+  };
+  var ok = function (x) { return call('apiSupSet', KEY, x.id, '완료', '톡톡에서 완료 · ' + x.msg, []).then(function (l) { S.srList = l; S.dc = (S.dc || []).filter(function (y) { return y.id !== x.id; }); }); };
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-dcok],[data-dcno],[data-dcall]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    if (b.dataset.dcno) { hid[b.dataset.dcno] = 1; try { localStorage.setItem('dcHide_' + KEY, JSON.stringify(hid)); } catch (x) { } put(); return; }
+    var l = (S.dc || []).filter(function (x) { return !hid[x.id] && (b.dataset.dcall ? x.sure : x.id === b.dataset.dcok); });
+    b.disabled = true; b.textContent = '처리 중…';
+    l.reduce(function (p, x) { return p.then(function () { return ok(x); }); }, Promise.resolve()).then(function () { toast('✅ ' + l.length + '건 완료로 바꿨어요 · 요청한 분께 알림이 가요'); put(); try { renderBehind(); } catch (x) { } }).catch(function (m) { toast(m); put(); });
+  }, true);
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { if (where()) { load(); put(); } } catch (e) { } return x; };
+  setInterval(function () { try { if (where()) { load(); if (!document.getElementById('dcCard')) put(); } } catch (e) { } }, 1500);
 })();
 </script>
 </body>
