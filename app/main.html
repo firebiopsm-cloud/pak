@@ -2186,7 +2186,10 @@ function attHtml() {
   if (!a || !a.list || !a.list.length) return '';
   var md = function (x) { return Number(x.slice(5, 7)) + '/' + Number(x.slice(8, 10)); };
   var chip = function (x) { return '<span class="chip ' + (x.done ? 'c-teal' : 'c-or') + '" style="display:inline-block;margin:4px 4px 0 0">' + esc(x.name) + (x.type ? ' · ' + esc(srLabel(x.type)) : '') + '</span>'; };
-  var on = a.list.filter(function (x) { return x.done; }), off = a.list.filter(function (x) { return !x.done && x.req; }), free = a.list.filter(function (x) { return !x.done && !x.req; });
+  /* v268: 파트너(한창완 팀장)·콜/서포트 매니저는 출근 인증 대상 아님 */
+  var nx = ((S.data.me.partners || []).concat(['한창완'], (S.data.me.sups || []).filter(function (y) { return y.role !== '서포트 실장'; }).map(function (y) { return y.name; })));
+  var L0 = a.list.filter(function (x) { return nx.indexOf(x.name) < 0; });
+  var on = L0.filter(function (x) { return x.done; }), off = L0.filter(function (x) { return !x.done && x.req; }), free = L0.filter(function (x) { return !x.done && !x.req; });
   return '<div class="card" style="margin:10px 0 0;font-size:13px"><div class="row"><b>이번 주 출근 현황</b><span class="mute">' + md(a.week) + ' ~ ' + md(a.fri) + ' (월~금)</span></div>' +
     '<div style="margin-top:8px"><b style="color:var(--g)">출근 ' + on.length + '명</b><div>' + (on.length ? on.map(chip).join('') : '<span class="mute">아직 없어요</span>') + '</div></div>' +
     '<div style="margin-top:8px"><b style="color:var(--warn)">미출근 ' + off.length + '명</b><div>' + (off.length ? off.map(chip).join('') : '<span class="mute">모두 출근했어요 ✓</span>') + '</div></div>' +
@@ -2519,7 +2522,7 @@ function usageHtml() {
   var row = function (x) {
     var tag = function (t, on) { return '<span class="chip ' + (on ? 'c-teal' : '') + '" style="display:inline-block;margin:3px 4px 0 0;' + (on ? '' : 'background:#F1F1EE;color:var(--mute)') + '">' + t + '</span>'; };
     return '<div style="padding:8px 0;border-top:1px solid var(--line2)"><div class="row"><b style="font-size:14px">' + esc(x.name) + '</b><span class="mute" style="font-size:12px">' + (x.open ? '오늘 ' + esc(x.open) + ' 접속' : x.last ? '마지막 ' + esc(x.last.slice(5).replace('-', '/')) : '접속 기록 없음') + '</span></div>' +
-      '<div>' + tag(x.back ? '출근 ' + esc(x.back) : '출근 –', !!x.back) + tag('통화 ' + x.calls, x.calls > 0) + tag('AP ' + x.ap, x.ap > 0) + tag('이번 주 통화 ' + x.wk, x.wk > 0) + '</div></div>';
+      '<div>' + (((S.data.me.partners || []).concat(['한창완'])).indexOf(x.name) >= 0 ? '' : tag(x.back ? '출근 ' + esc(x.back) : '출근 –', !!x.back)) + tag('통화 ' + x.calls, x.calls > 0) + tag('AP ' + x.ap, x.ap > 0) + tag('이번 주 통화 ' + x.wk, x.wk > 0) + '</div></div>';
   };
   return '<details class="card" style="width:calc(100% - 40px);margin-top:10px"><summary style="cursor:pointer;font-weight:800;font-size:15px">📊 지점원 앱 사용 · 오늘 ' + used + ' / ' + u.length + '명 접속</summary>' +
     '<div class="mute" style="font-size:12px;margin:6px 0 2px">통화·AP는 지점원이 앱에 직접 남긴 기록만 세요</div>' + u.map(row).join('') + '</details>';
@@ -2587,6 +2590,7 @@ function drawFb(r) {
 function mirror() { var d = S.data; return !!(d && d.me.role === '지점장' && d.who && d.who !== d.me.name); }
 function checkinNeed(self) {
   var d = S.data;
+  if (isPartner() || cmMode()) return false;
   if (!self && mirror()) { var t = d.att && d.att.list ? d.att.list.filter(function (x) { return x.name === d.who; })[0] : null; var w0 = new Date(d.today + 'T00:00:00').getDay(); return !!(t && t.req && !t.today && w0 >= 1 && w0 <= 5); }
   if (!d || d.back || d.me.role === '콜 매니저' || d.me.role === '파트너' || d.me.role === '서포트 실장') return false;
   var mine = d.att && d.att.list ? d.att.list.filter(function (x) { return x.name === d.me.name; })[0] : null;
@@ -3193,7 +3197,7 @@ function supPop() {
 function mirrorBar() {
   if (!mirror() && !S.asRole) return '';
   var d = S.data, nm = S.asRole ? S.asSupName + ' (' + S.asRole + ')' : d.who + (d.whoRole === '파트너' ? ' (파트너)' : '');
-  return '<div class="card" style="width:calc(100% - 40px);margin-top:8px;background:#EEF3FB;border:1.5px dashed #9DB6DE;display:flex;align-items:center;gap:8px;font-size:13px;color:#1F4E96"><span style="flex:1;min-width:0">👀 <b>' + esc(nm) + '</b>님 실제 화면</span><button class="btn" style="min-height:32px;font-size:12px" id="mirBack">지점장 화면으로</button></div>';
+  return '<div class="card" style="width:calc(100% - 40px);margin-top:8px;background:#EEF3FB;border:1.5px dashed #9DB6DE;display:flex;align-items:center;gap:8px;font-size:13px;color:#1F4E96"><span style="flex:1;min-width:0">👀 <b>' + esc(nm) + '</b>님 실제 화면</span>' + ((!PCV_ && !IN_GAS && window.innerWidth < 1100) ? '<button class="btn" data-pcv="1" style="min-height:32px;font-size:12px;border-color:#9DB6DE;color:#1F4E96">💻 PC</button>' : '') + '<button class="btn" style="min-height:32px;font-size:12px" id="mirBack">지점장 화면으로</button></div>';
 }
 function viewAsCard() {
   var d = S.data; if (!d || d.me.role !== '지점장') return '';
@@ -5580,7 +5584,7 @@ verTag = function () {
   return b + verTag101();
 };
 function pcvOpen() {
-  var u = location.pathname + '?k=' + encodeURIComponent(KEY) + '&pcv=1&tab=' + encodeURIComponent(S.tab || '') + '&stab=' + encodeURIComponent(S.sTab || '') + (S.as ? '&as=' + encodeURIComponent(S.as) : '');
+  var u = location.pathname + '?k=' + encodeURIComponent(KEY) + '&pcv=1&tab=' + encodeURIComponent(S.tab || '') + '&stab=' + encodeURIComponent(S.sTab || '') + (S.as ? '&as=' + encodeURIComponent(S.as) : '') + (S.asRole ? '&vsn=' + encodeURIComponent(S.asSupName || '') + '&vsr=' + encodeURIComponent(S.asRole) + (S.cmView ? '&cmv=1' : '') : '');
   var ov = document.createElement('div'); ov.id = 'pcvOv';
   ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#14201C;display:flex;flex-direction:column';
   ov.innerHTML = '<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;color:#fff"><b style="flex:1;font-size:15px">💻 PC 화면 미리보기<span style="display:block;font-size:11.5px;font-weight:500;opacity:.8">PC 크롬에서 보이는 모습 그대로예요 · 가로로 돌리면 더 크게</span></b><button id="pcvX" style="border:0;border-radius:10px;padding:8px 14px;font-weight:800;background:#fff;color:#14201C">✕ 닫기</button></div><div id="pcvBox" style="flex:1;position:relative;overflow:hidden;background:#fff"></div>';
@@ -5596,12 +5600,14 @@ function pcvOpen() {
 }
 document.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('[data-pcv]'); if (t) { e.preventDefault(); pcvOpen(); } });
 if (PCV_) (function () {
-  var q = new URLSearchParams(location.search), tab = q.get('tab'), stab = q.get('stab'), as = q.get('as'), n = 0;
+  var q = new URLSearchParams(location.search), tab = q.get('tab'), stab = q.get('stab'), as = q.get('as'), n = 0, vsr = q.get('vsr'), cmv = q.get('cmv') === '1';
   if (as) S.as = as;
+  if (vsr) { S.asSupName = q.get('vsn') || ''; S.asRole = vsr; S.cmView = cmv; }
   var iv = setInterval(function () {
     if (++n > 60) { clearInterval(iv); return; }
     if (!S.data) return;
     if (as && S.data.who !== as) { if (!S.pcvRe) { S.pcvRe = 1; S.as = as; S.myCusts = null; S.srList = null; load(); } return; }
+    if (cmv && !S.data.cm) { if (!S.pcvRe) { S.pcvRe = 1; load(); } return; }
     clearInterval(iv); S.verShown = true; try { closeSheet(); } catch (e) { }
     if (tab) S.tab = tab; if (stab) S.sTab = stab; render();
   }, 250);
@@ -9841,7 +9847,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12150526e1cfa2';
+  var BUILD = '12150529b55f36';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12877,6 +12883,38 @@ window.openAsk = function () {
   };
   var r0 = render; render = function () { var x = r0.apply(this, arguments); try { paint(); } catch (e) { } return x; };
   var rb = renderBehind; renderBehind = function () { var x = rb.apply(this, arguments); try { paint(); } catch (e) { } return x; };
+})();
+
+/* v268 · 지점장이 방은미 매니저(서포트 매니저) 화면을 볼 때: 맨 위에 「지금 하는 일 · 받은 요청」 한눈에 */
+(function () {
+  var on = function () { return S.data && S.data.me.role === '지점장' && S.cmView && S.asRole && S.tab === 'home'; };
+  var html = function () {
+    var cm = S.data.cm || {}, t = cm.today || {}, rc = cm.recent || [], last = rc[0];
+    var cnt = {}; rc.forEach(function (r) { cnt[r.res] = (cnt[r.res] || 0) + 1; });
+    var L = S.cmBossReq, open = L ? L.work.filter(function (x) { return x.st !== '완료'; }) : null;
+    var st = function (x) { return x.st === '접수' ? '#E0533B' : '#1F4E96'; };
+    return '<div class="card" id="cmBoss" style="width:calc(100% - 40px);margin-top:8px;border:1.5px solid #9DB6DE;background:#fff">' +
+      '<div style="font-weight:900;font-size:14.5px">👀 ' + esc(S.asSupName) + ' 매니저님 지금</div>' +
+      '<div style="font-size:13px;margin-top:6px;line-height:1.7">' +
+      (last ? '📞 마지막 기록: <b>' + esc(last.name) + '</b> 고객님 · ' + esc(last.res) + ' <span class="mute">(담당 ' + esc(last.who || '') + ')</span><br>' : '📞 오늘 아직 통화 기록이 없어요<br>') +
+      '오늘 ' + rc.length + '건' + (rc.length ? ' · ' + Object.keys(cnt).map(function (k) { return k + ' ' + cnt[k]; }).join(' · ') : '') + '</div>' +
+      '<div style="border-top:1px solid #E6ECEA;margin-top:8px;padding-top:8px;font-size:13px">' +
+      (open === null ? '<span class="mute">🧾 받은 요청 불러오는 중…</span>' :
+        '<div style="font-weight:800">🧾 받은 요청 ' + open.length + '건' + (open.length ? ' <span class="mute" style="font-weight:600">(접수 ' + open.filter(function (x) { return x.st === '접수'; }).length + ' · 처리 중 ' + open.filter(function (x) { return x.st !== '접수'; }).length + ')</span>' : '') + '</div>' +
+        open.slice(0, 4).map(function (x) { return '<div style="margin-top:4px"><span style="color:' + st(x) + ';font-weight:800">' + esc(x.st) + '</span> · ' + esc(x.type || '') + ' · ' + esc(x.cust || x.name || '') + ' <span class="mute">(' + esc(x.by || '') + ')</span></div>'; }).join('') +
+        (open.length > 4 ? '<button class="btn" data-sup-go="1" style="width:100%;margin-top:6px;min-height:34px;font-size:13px">요청 ' + open.length + '건 모두 보기</button>' : '')) +
+      '</div></div>';
+  };
+  var paint = function () {
+    if (!on()) { var o = document.getElementById('cmBoss'); if (o) o.remove(); return; }
+    if (!S.cmBossReq && !S.cmBossL) { S.cmBossL = 1; call('apiSupList', KEY, S.asSupName).then(function (l) { S.cmBossReq = l; S.cmBossL = 0; paint(); }).catch(function () { S.cmBossL = 0; S.cmBossReq = { work: [] }; paint(); }); }
+    var w = document.createElement('div'); w.innerHTML = html(); var c = w.firstChild, old = document.getElementById('cmBoss');
+    if (old) old.replaceWith(c); else { var mb = document.getElementById('mirBack'); var bar = mb && mb.closest('.card'); if (bar) bar.after(c); else return; }
+    var g = c.querySelector('[data-sup-go]'); if (g) g.onclick = function () { S.tab = 'sup'; render(); };
+  };
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { paint(); } catch (e) { } return x; };
+  var rb = renderBehind; renderBehind = function () { var x = rb.apply(this, arguments); try { paint(); } catch (e) { } return x; };
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#mirBack')) { S.cmBossReq = null; } }, true);
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
