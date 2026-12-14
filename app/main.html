@@ -9683,7 +9683,7 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
   drawSupDetail = function (r) {
     var x = ds0.apply(this, arguments);
     try {
-      if (r && r.hist && !document.getElementById('sdHist')) {
+      if (r && r.hist && r.req && r.req.type !== '보험금 청구' && !document.getElementById('sdHist')) {  // v212: 청구는 계약 목록 없이 간단하게
         var sub = document.querySelector('#layer .sheet .sub');
         if (sub) { var d = document.createElement('div'); d.id = 'sdHist'; d.innerHTML = custHistHtml(r.hist, '고객 히스토리 · ' + (r.req.type === '보험금 청구' ? '청구 전에 확인' : '참고')); if (r.req.type !== '보험금 청구') d.querySelector('details').removeAttribute('open'); sub.parentNode.insertBefore(d, sub.nextSibling); }
       }
@@ -9839,7 +9839,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12141516b057d4';
+  var BUILD = '12141522e98e49';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -11367,6 +11367,21 @@ document.addEventListener('click', function (e) {
   /* 안내 문구 */
   var ph = function () { var i = document.getElementById('tkIn'); if (i && mine()) i.placeholder = '@ 치면 받는 분 선택 · 예: @윤혜정 실장님 홍길동님 보장분석 요청드려요'; };
   var r0 = render; render = function () { var x = r0.apply(this, arguments); try { ph(); } catch (e) { } return x; };
+})();
+
+/* v212 · 실장님 요청 화면은 표가 기본 · 톡톡이: 출근 인증 안 됐으면 알려줌 */
+(function () {
+  if (!S.sbView) S.sbView = 'table';
+  var tl = talkListHtml;
+  talkListHtml = function (tk) {
+    var h = tl.apply(this, arguments);
+    try {
+      var mine = S.data && S.tab === 'talk' && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) < 0 && S.tkSup === '*' && S.tkRoom !== '@지점' && !S.tkStat && !mirror();
+      if (mine && typeof checkinNeed === 'function' && checkinNeed()) h = '<button id="ttCi" style="display:flex;gap:10px;align-items:center;width:100%;margin:10px 0 0;border:1.5px solid #E9C29F;background:#FFF6EC;border-radius:14px;padding:10px 12px;font:inherit;text-align:left;cursor:pointer"><span style="font-size:22px">🤖</span><span style="font-size:13.5px;line-height:1.5"><b>톡톡이 · 아직 오늘 출근 인증이 안 됐어요</b><br><span class="mute" style="font-size:12.5px">사무실 근처에서 앱을 열면 자동으로 돼요 · 눌러서 지금 인증</span></span></button>' + h;
+    } catch (e) { }
+    return h;
+  };
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('#ttCi'); if (!b) return; e.preventDefault(); var c = document.getElementById('ciBanner'); if (c) c.click(); else if (typeof checkinPrompt === 'function') { try { localStorage.removeItem('ciAsk_' + KEY + '_' + S.data.today); } catch (x) { } checkinPrompt(); } }, true);
 })();
 </script>
 </body>
