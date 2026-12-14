@@ -9840,7 +9840,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12141802814d30';
+  var BUILD = '121418076c75d1';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -11875,6 +11875,24 @@ window.supFilesDl = function (id) {
   };
   var l0 = talkListHtml;
   talkListHtml = function () { used = {}; try { return l0.apply(this, arguments); } finally { used = null; } };
+})();
+
+/* v233 · 영업 TA·고객 목록: 지난번 목록을 바로 보여 주고 뒤에서 새로 받아 바꿔 끼우기 (5초 기다림 없애기) */
+(function () {
+  var LK = function (fn, a) { return 'swr2_' + KEY + '_' + fn + '_' + (a || ''); };
+  var slot = function (fn, a) { return fn === 'apiProspects' ? 'pros' : a === '*' ? 'taAll' : 'myCusts'; };
+  var redraw = function () { try { if (typeof salesOn === 'function' && salesOn()) renderBehind(); else if (S.tab === 'cust') renderBehind(); } catch (e) { } };
+  var c0 = call;
+  call = function (fn, k, a) {
+    if (fn !== 'apiMyCusts' && fn !== 'apiProspects') return c0.apply(this, arguments);
+    var me = S.data && S.data.me ? S.data.me.name : '', key = LK(fn, a), live = c0.apply(this, arguments);
+    live.then(function (d) { try { localStorage.setItem(key, JSON.stringify({ me: me, t: Date.now(), d: d })); } catch (e) { } }, function () { });
+    var old = null; try { old = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { }
+    if (!old || old.me !== me || !old.d || Date.now() - old.t > 7 * 864e5) return live;
+    // 저장해 둔 목록으로 바로 그리고, 새 목록이 오면 바꿔 끼움
+    live.then(function (d) { if (JSON.stringify(d) === JSON.stringify(old.d)) return; S[slot(fn, a)] = d; redraw(); }, function () { });
+    return Promise.resolve(old.d);
+  };
 })();
 </script>
 </body>
