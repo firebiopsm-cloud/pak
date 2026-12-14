@@ -9841,7 +9841,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '1215050713de03';
+  var BUILD = '12150526e1cfa2';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -11725,7 +11725,7 @@ document.addEventListener('click', function (e) {
 /* v224 · 영업을 누르면 「👥 고객」부터 (앱 열고 처음 한 번) */
 (function () {
   var r0 = render; render = function () {
-    try { if (S.data && S.tab === 'home' && !S.salesLanded && typeof salesOn === 'function' && salesOn() && !mirror()) { S.salesLanded = 1; S.tab = 'cust'; } else if (S.tab === 'home') S.salesLanded = 1; } catch (e) { }
+    try { if (S.data && S.tab === 'home' && !S.salesLanded && typeof salesOn === 'function' && salesOn() && !mirror() && !isPartner()) { S.salesLanded = 1; S.tab = 'cust'; } else if (S.tab === 'home') S.salesLanded = 1; } catch (e) { }
     return r0.apply(this, arguments);
   };
 })();
@@ -12009,13 +12009,13 @@ window.supFilesDl = function (id) {
 (function () {
   var lite = function () { return S.data && S.tab === 'main' && !isSec() && !cmMode() && !isPartner() && (S.data.me.role !== '지점장' || mirror()); };  /* v266: 파트너(한창완 팀장) 홈은 원래대로 */
   var css = document.createElement('style');
-  css.textContent = 'body.hmLite #prGo,body.hmLite #siCard,body.hmLite #ipCard,body.hmLite #arriveOn,body.hmLite #fbBtn,body.hmLite #app>.quick,body.hmLite #app button.pcPrev{display:none!important}' +
+  css.textContent = 'body.hmLite #prGo,body.hmLite #siCard,body.hmLite #ipCard,body.hmLite #arriveOn,body.hmLite #fbBtn,body.hmLite #app>.quick,body.hmLite:not(.hmMirror) #app button.pcPrev{display:none!important}' +
     '#hmTt{display:flex;gap:10px;align-items:center;width:calc(100% - 40px);margin:10px 20px 0;border:1.5px solid #B9D7CF;background:#F3FAF7;border-radius:16px;padding:12px 14px;font:inherit;text-align:left;cursor:pointer}' +
     '#hmTt b{font-size:15px}#hmTt small{display:block;color:#5B6B66;font-size:12.5px;margin-top:2px}#hmTt i{font-style:normal;background:#E0533B;color:#fff;border-radius:99px;font-size:11.5px;padding:1px 7px;margin-left:4px}';
   document.head.appendChild(css);
   var apply = function () {
     try {
-      var on = lite(); document.body.classList.toggle('hmLite', on);
+      var on = lite(); document.body.classList.toggle('hmLite', on); document.body.classList.toggle('hmMirror', !!(S.data && mirror()));  /* v267: 지점장이 지점원 화면 볼 때 PC 미리보기 버튼 살림 */
       var old = document.getElementById('hmTt'); if (old) old.remove();
       if (!on) return;
       document.querySelectorAll('#app button').forEach(function (b) { if (/PC 화면 미리보기/.test(b.textContent)) b.classList.add('pcPrev'); });
