@@ -9874,7 +9874,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12150556d50770';
+  var BUILD = '12150601d704d4';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12417,7 +12417,7 @@ window.supFilesDl = function (id) {
     return false;  /* v270: 홈에서는 안 보이고 톡톡에서만 */
   };
   var greet = function () {
-    var nm = S.data.who || S.data.me.name, t = typeof ttl === 'function' ? ttl(nm) : '';
+    var nm = S.data.who || S.data.me.name, t = typeof ttl === 'function' ? (ttl(nm) === 'TFA' ? '매니저' : ttl(nm)) : '';
     return '안녕하세요 ' + nm + ' ' + t + '님 🙂 저는 톡톡이에요!\n고객등록, 보장분석, 정보동의, 보험금 청구, 애스크나우 같은 걸 도와드릴 수 있어요~\n고객등록·정보동의·보장분석은 「👤 고객 요청」 하나로 한 번에 돼요.\n아래 버튼을 누르거나 편하게 말 걸어 주세요.';
   };
   var open = function () {
@@ -13082,6 +13082,7 @@ document.addEventListener('click', function (e) { var b = e.target.closest && e.
     });
     var calls = h.doneToday || 0, goal = 12;
     out.push({ k: 'ta', tm: '📞', tx: '전화 ' + calls + ' / ' + goal + '통', go: 'tab:ta', gl: 'TA ›', auto: calls >= goal });
+    (window.apPending ? apPending() : []).slice(0, 3).forEach(function (c) { out.unshift({ k: 'ap' + c.id + c.date, tm: '📝', tx: c.name + ' 방문 결과 남기기 (' + c.date.slice(5).replace('-', '/') + ')', go: 'aptalk', gl: '톡톡이 ›' }); });
     var gq = (h.greetQ || []).filter(function (x) { return !(S.greeted || {})[x.id]; }).length;
     if (gq) out.push({ k: 'gr', tm: '💬', tx: '이관 인사 문자 ' + gq + '명', go: 'greet', gl: '보내기 ›' });
     var rj = S.rjN && S.rjN[d.who], rc = h.rejCert;
@@ -13110,6 +13111,7 @@ document.addEventListener('click', function (e) { var b = e.target.closest && e.
       if (v.indexOf('cust:') === 0) { try { custSheet(v.slice(5)); } catch (x) { } }
       else if (v === 'tab:ta') { S.sTab = 'ta'; S.taRj = false; renderBehind(); }
       else if (v === 'rj') { S.sTab = 'ta'; S.taRj = true; renderBehind(); }
+      else if (v === 'aptalk') { S.tab = 'talk'; S.tkRoom = ''; S.ttChat = 1; render(); }
       else if (v === 'greet') { var gg = document.getElementById('greetGo'); if (gg) gg.click(); else { S.sTab = 'ta'; renderBehind(); } }
       return;
     }
@@ -13120,6 +13122,97 @@ document.addEventListener('click', function (e) { var b = e.target.closest && e.
 })();
 
 document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-rjcert]'); if (!b) return; e.preventDefault(); try { rejCertSheet(); } catch (x) { } }, true);
+
+/* v278 · 톡톡이가 챙겨 줌: 지난 AP 방문 결과를 안 남겼으면 「어제 ○○님 방문 어떠셨어요?」
+   버튼(PT 완료·재방문·청약·AP 취소·다음 일정) 또는 말·글로 편하게 → 결과 기록 + 날짜가 있으면 다음 일정 등록 화면 */
+(function () {
+  var MK = '📝 ';
+  var key = function (c) { return 'apAsk|' + (S.data.who || S.data.me.name) + '|' + c.id + '|' + c.date; };
+  var asked = function (c) { try { return localStorage.getItem(key(c)); } catch (e) { return null; } };
+  var mark = function (c, v) { try { localStorage.setItem(key(c), v || '1'); } catch (e) { } };
+  var pending = function () { var h = S.data && S.data.home; return ((h && h.apPast) || []).filter(function (c) { return asked(c) !== 'done'; }); };
+  window.apPending = pending;
+  var dayWord = function (d) { var t = new Date(S.data.today + 'T00:00:00'), x = new Date(d + 'T00:00:00'), n = Math.round((t - x) / 86400000); return n === 1 ? '어제' : n === 2 ? '그저께' : Number(d.slice(5, 7)) + '/' + Number(d.slice(8, 10)); };
+  var ask = function () {
+    if (!S.data || S.tab !== 'talk' || typeof talkOwner !== 'function' || !talkOwner() || S.tkRoom === '@지점' || S.tkStat || mirror()) return;
+    var l = pending().filter(function (c) { return !asked(c); }); if (!l.length) return;
+    var c = l[0]; mark(c, 'asked');
+    var nm = S.data.who || S.data.me.name;
+    S.ttHist = S.ttHist || []; S.ttChat = 1; S.apAskCur = c;
+    S.ttHist.push({ role: 'ai', apAsk: c.id, text: MK + nm + ' ' + (typeof ttl === 'function' ? (ttl(nm) === 'TFA' ? '매니저' : ttl(nm)) : '') + '님, ' + dayWord(c.date) + (c.time ? ' ' + c.time : '') + ' ' + c.name + ' 고객님 방문은 어떠셨어요? 😊\n결과를 아래에서 눌러 주시거나,\n말이나 글로 편하게 알려 주시면 제가 잘 기록해 둘게요!\n(예: 「PT 했고 다음 주 화요일 2시에 다시 만나요」)' });
+    setTimeout(function () { try { render(); } catch (e) { } }, 0);
+  };
+  var save = function (c, r, memo, then) {
+    call('apiLogTA', KEY, S.as, c.id, r, memo || '').then(function (home) {
+      S.data.home = home; mark(c, 'done'); if (S.apAskCur && S.apAskCur.id === c.id) S.apAskCur = null;
+      S.ttHist.push({ role: 'ai', text: '✅ ' + c.name + ' 고객님 「' + r + '」로 기록했어요. 수고 많으셨어요! 👏' + (then ? '\n다음 일정도 바로 잡아 드릴게요 📅' : '') });
+      render(); if (then) setTimeout(then, 300);
+      if (r === 'PT완료' && typeof actAsk === 'function') setTimeout(function () { try { actAsk(c, 'PT'); } catch (x) { } }, 600);
+    }).catch(function (m) { toast(m); });
+  };
+  var btns = function () {
+    var box = document.getElementById('ttAns'); if (!box || !S.ttHist) return;
+    var msgs = S.ttHist.filter(function (m) { return m.apAsk; }), els = [].slice.call(box.querySelectorAll('.a')).filter(function (a) { return a.textContent.indexOf(MK) === 0 && /방문은 어떠셨어요/.test(a.textContent); });
+    els.forEach(function (a, i) {
+      var m = msgs[i]; if (!m || a.querySelector('[data-apk]')) return;
+      var c = ((S.data.home && S.data.home.apPast) || []).filter(function (x) { return x.id === m.apAsk; })[0]; if (!c || asked(c) === 'done') return;
+      var w = document.createElement('div'); w.setAttribute('data-apk', c.id); w.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:8px';
+      w.innerHTML = [['PT완료', 'PT 완료'], ['청약', '청약 🎉'], ['AP취소', 'AP 취소'], ['재방문', '📅 다음 일정']].map(function (x) { return '<button data-apr="' + x[0] + '" style="border:1.5px solid #0F6B55;background:#fff;color:#0F6B55;border-radius:10px;padding:7px 4px;font-weight:800;font-size:13px;margin:0">' + x[1] + '</button>'; }).join('');
+      a.appendChild(w);
+      w.querySelectorAll('[data-apr]').forEach(function (b) { b.onclick = function (e) {
+        e.preventDefault(); e.stopPropagation(); var r = b.dataset.apr;
+        if (r === '재방문') { mark(c, 'done'); S.apAskCur = null; apSheet({ id: c.id, name: c.name, visit: null, addr: c.place }, '', '재방문'); return; }
+        w.querySelectorAll('button').forEach(function (x) { x.disabled = true; }); save(c, r, '');
+      }; });
+    });
+  };
+  /* 말·글 알아듣기 */
+  var WK = ['일', '월', '화', '수', '목', '금', '토'];
+  var ymd = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+  var parseWhen = function (t) {
+    var base = new Date(S.data.today + 'T00:00:00'), d = null, m;
+    if (/모레/.test(t)) { d = new Date(base); d.setDate(d.getDate() + 2); }
+    else if (/내일/.test(t)) { d = new Date(base); d.setDate(d.getDate() + 1); }
+    else if ((m = t.match(/(\d{1,2})\s*[\/월.]\s*(\d{1,2})\s*일?/))) { d = new Date(base.getFullYear(), Number(m[1]) - 1, Number(m[2])); if (d < base) d.setFullYear(d.getFullYear() + 1); }
+    else if ((m = t.match(/(다음\s*주|담주|이번\s*주)?\s*([월화수목금토일])요일/))) {
+      var w = WK.indexOf(m[2]); d = new Date(base); var diff = (w - d.getDay() + 7) % 7;
+      if (m[1] && /다음|담/.test(m[1])) diff = (7 - d.getDay()) % 7 + (w === 0 ? 7 : w); else if (diff === 0) diff = 7;
+      d.setDate(d.getDate() + diff);
+    }
+    var tm = null;
+    if ((m = t.match(/(\d{1,2})\s*:\s*(\d{2})/))) tm = ('0' + m[1]).slice(-2) + ':' + m[2];
+    else if ((m = t.match(/(오전|오후|저녁|아침)?\s*(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?/))) {
+      var h = Number(m[2]); if ((m[1] === '오후' || m[1] === '저녁' || (!m[1] && h >= 1 && h <= 7)) && h < 12) h += 12;
+      tm = ('0' + h).slice(-2) + ':' + (m[3] === '반' ? '30' : m[4] ? ('0' + m[4]).slice(-2) : '00');
+    }
+    return d ? { date: ymd(d), time: tm || '14:00' } : null;
+  };
+  var parseRes = function (t) {
+    if (/청약|계약\s*(했|완료|성공)|사인/.test(t)) return '청약';
+    if (/취소|거절|안\s*하|못\s*만|노쇼|파토/.test(t)) return 'AP취소';
+    if (/PT|피티|설명\s*(했|드렸)|상담\s*(했|완료)|만나\s*(봤|뵀)/i.test(t)) return 'PT완료';
+    if (/재방문|다시|또\s*만|한\s*번\s*더/.test(t)) return '재방문';
+    return null;
+  };
+  var pre0 = window.tkPre;
+  window.tkPre = function (e) {
+    var b = e.target.closest && e.target.closest('#tkSend'), inp = document.getElementById('tkIn'), c = S.apAskCur;
+    if (b && inp && c && S.tab === 'talk' && asked(c) !== 'done') {
+      var v = String(inp.value || '').trim(), r = parseRes(v), w = parseWhen(v);
+      if (v && (r || w) && v.length < 200) {
+        e.preventDefault(); e.stopImmediatePropagation(); inp.value = ''; S.tkDraft = '';
+        S.ttHist.push({ role: 'user', text: v });
+        var next = w ? function () { apSheet({ id: c.id, name: c.name, visit: null, addr: c.place }, v, '재방문', w); } : null;
+        if (!r && w) r = 'PT완료';
+        if (r === '재방문') { mark(c, 'done'); S.apAskCur = null; S.ttHist.push({ role: 'ai', text: '📅 ' + c.name + ' 고객님 다음 일정 잡아 드릴게요' + (w ? ' (' + w.date.slice(5).replace('-', '/') + ' ' + w.time + ')' : '') + '. 확인하고 「등록」만 눌러 주세요!' }); render(); setTimeout(function () { apSheet({ id: c.id, name: c.name, visit: null, addr: c.place }, v, '재방문', w || undefined); }, 300); return; }
+        save(c, r, v, next); return;
+      }
+    }
+    if (pre0) return pre0(e);
+  };
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { ask(); btns(); } catch (e) { } return x; };
+  var td = talkDraw; talkDraw = function () { var x = td.apply(this, arguments); try { btns(); } catch (e) { } return x; };
+})();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
  * html2canvas 1.4.1 <https://html2canvas.hertzen.com>
