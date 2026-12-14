@@ -9840,7 +9840,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12141813543b81';
+  var BUILD = '12141819286e11';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -11919,6 +11919,7 @@ window.supFilesDl = function (id) {
       var L = document.querySelector('#layer .sheet') || document;
       var a = L.querySelector('a[href^="sms:"]:not(#greetOne)'); if (!a) return;
       var paid = /유료\s*DB/.test(srcOf(c)), moved = c.grp === '이관 고객';
+      if (c.visit && c.visit.date && c.visit.date >= S.data.today && window.apVisitText) { a.href = smsUrl(c.phone, apVisitText(c)); a.innerHTML = '💬 문자 (방문 안내)'; return; }
       if (!paid && !moved) { a.innerHTML = '💬 문자 보내기'; return; }
       a.href = smsUrl(c.phone, paid ? paidText(c) : greetText(c));
       a.innerHTML = paid ? '💬 문자 (상담 안내)' : '💬 문자 (담당 인사)';
@@ -11953,13 +11954,39 @@ window.supFilesDl = function (id) {
       var L = document.querySelector('#layer .sheet') || document;
       var a = L.querySelector('#smsOne') || L.querySelector('#greetOne'); if (!a) return r;
       var paid = /유료\s*DB/.test(srcOf(c)), moved = c.grp === '이관 고객';
-      var ap = ['AP확보', 'PT완료', '재방문'].indexOf(c.status) >= 0 && c.visit && c.visit.date;
-      if (!paid && !moved) { if (a.id === 'smsOne') a.innerHTML = '💬 문자 보내기'; return r; }
+      var ap = c.visit && c.visit.date && (['AP확보', 'PT완료', '재방문'].indexOf(c.status) >= 0 || c.visit.date >= S.data.today);
+      if (!ap && !paid && !moved) { if (a.id === 'smsOne') a.innerHTML = '💬 문자 보내기'; return r; }
       if (ap) { a.href = smsUrl(c.phone, apVisitText(c)); a.innerHTML = '💬 문자 (방문 안내)'; if (a.id === 'greetOne') a.id = 'smsOne'; }
       else if (a.id === 'smsOne') { a.href = smsUrl(c.phone, paid ? paidText(c) : greetText(c)); a.innerHTML = paid ? '💬 문자 (상담 안내)' : '💬 문자 (담당 인사)'; }
     } catch (e) { }
     return r;
   };
+})();
+
+/* v236 · 지점원 홈 간단하게: 핵심 숫자 · 출근 · 오늘 할 일 · 바로가기만 · 공지·성과·시책은 톡톡이 한 줄로 */
+(function () {
+  var lite = function () { return S.data && S.tab === 'main' && !isSec() && !cmMode() && (S.data.me.role !== '지점장' || mirror()); };
+  var css = document.createElement('style');
+  css.textContent = 'body.hmLite #prGo,body.hmLite #siCard,body.hmLite #ipCard,body.hmLite #arriveOn,body.hmLite #fbBtn,body.hmLite #app>.quick,body.hmLite #app button.pcPrev{display:none!important}' +
+    '#hmTt{display:flex;gap:10px;align-items:center;width:calc(100% - 40px);margin:10px 20px 0;border:1.5px solid #B9D7CF;background:#F3FAF7;border-radius:16px;padding:12px 14px;font:inherit;text-align:left;cursor:pointer}' +
+    '#hmTt b{font-size:15px}#hmTt small{display:block;color:#5B6B66;font-size:12.5px;margin-top:2px}#hmTt i{font-style:normal;background:#E0533B;color:#fff;border-radius:99px;font-size:11.5px;padding:1px 7px;margin-left:4px}';
+  document.head.appendChild(css);
+  var apply = function () {
+    try {
+      var on = lite(); document.body.classList.toggle('hmLite', on);
+      var old = document.getElementById('hmTt'); if (old) old.remove();
+      if (!on) return;
+      document.querySelectorAll('#app button').forEach(function (b) { if (/PC 화면 미리보기/.test(b.textContent)) b.classList.add('pcPrev'); });
+      var nt = S.data.nt && S.data.nt.unread ? S.data.nt.unread.length : 0;
+      var b = document.createElement('button'); b.id = 'hmTt';
+      b.innerHTML = '<span style="font-size:24px">🤖</span><span style="flex:1;min-width:0"><b>톡톡이에게 물어보기' + (nt ? '<i>공지 ' + nt + '</i>' : '') + '</b><small>내 성과 · 시책 · 공지 · 고객 요청 모두 톡톡에서</small></span><span style="color:var(--g);font-weight:800">›</span>';
+      b.onclick = function () { S.tab = 'talk'; S.tkRoom = '@ai'; render(); };
+      var anchor = document.querySelector('#app > .card') || document.getElementById('kpiBox');
+      if (anchor) anchor.after(b); else (document.getElementById('app') || document.body).appendChild(b);
+    } catch (e) { }
+  };
+  var r0 = render;
+  render = function () { var out = r0.apply(this, arguments); apply(); setTimeout(apply, 400); return out; };
 })();
 </script>
 </body>
