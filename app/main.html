@@ -9834,7 +9834,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '1214114443d84d';
+  var BUILD = '12141156dee817';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -9869,6 +9869,71 @@ document.addEventListener('click', function (e) {
     S.tkSup = k; S.tkTo = k === '*' ? null : [k];
     if (window.tk2IsG()) window.tk2Go(''); else render();
   }, true);
+})();
+
+/* v184 · 서류 끌어다 놓기: 요청 화면 서류 칸 + 톡톡 채팅창 (놓으면 요청 화면이 열리고 서류가 붙어요) */
+(function () {
+  var css = document.createElement('style');
+  css.textContent = '#srDrop{margin-top:6px;border:2px dashed #9BB8AE;border-radius:12px;padding:14px 10px;text-align:center;font-size:13px;color:#3D5A52;background:#F6FAF8;cursor:pointer}#srDrop.on{border-color:#0F6B55;background:#E2F0EA}' +
+    '#srDrop b{color:#0F6B55}#srDrop .fl{margin-top:6px;font-size:12px;color:var(--mute);line-height:1.5;max-height:90px;overflow:auto;text-align:left}' +
+    '#tkDropCover{position:fixed;inset:0;z-index:60;background:rgba(15,107,85,.16);display:none;align-items:center;justify-content:center;pointer-events:none}#tkDropCover div{background:#fff;border:3px dashed #0F6B55;border-radius:20px;padding:26px 34px;font-size:18px;font-weight:900;color:#0F6B55;box-shadow:0 10px 30px #0003;text-align:center}' +
+    'body.tkDragOn #tkDropCover{display:flex}';
+  document.head.appendChild(css);
+  var put = function (inp, files) { try { var dt = new DataTransfer(); files.forEach(function (f) { dt.items.add(f); }); inp.files = dt.files; } catch (e) { } };
+  var ok = function (f) { return /^image\//.test(f.type) || f.type === 'application/pdf' || /\.(pdf|jpe?g|png|heic|heif|webp)$/i.test(f.name); };
+  var sr0 = supReqSheet;
+  supReqSheet = function () {
+    var x = sr0.apply(this, arguments), R = S.srR, inp = document.getElementById('srFile');
+    if (!R || !inp) return x;
+    R.files = R.files || [];
+    var max = R.type === '보험금 청구' ? 40 : 5;
+    inp.style.display = 'none';
+    var z = document.createElement('div'); z.id = 'srDrop';
+    var paint = function () {
+      z.innerHTML = '📎 서류를 <b>여기로 끌어다 놓거나</b> 눌러서 고르세요 <span class="mute">(최대 ' + max + '개)</span>' +
+        (R.files.length ? '<div class="fl">' + R.files.map(function (f, i) { return '✓ ' + esc(f.name) + ' <a href="#" data-fx="' + i + '" style="color:#B4361E">빼기</a>'; }).join('<br>') + '</div><div style="margin-top:4px;font-weight:800;color:#0F6B55">' + R.files.length + '개 붙음</div>' : '');
+      put(inp, R.files);
+      z.querySelectorAll('[data-fx]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); e.stopPropagation(); R.files.splice(+a.dataset.fx, 1); paint(); }; });
+    };
+    var addF = function (list) {
+      var add = Array.prototype.filter.call(list || [], ok), bad = (list || []).length - add.length;
+      R.files = R.files.concat(add).slice(0, max); paint();
+      if (bad) toast('사진·PDF만 붙일 수 있어요 · ' + bad + '개는 뺐어요');
+      if (R.files.length >= max) toast('서류는 ' + max + '개까지예요');
+    };
+    inp.parentNode.insertBefore(z, inp.nextSibling);
+    z.onclick = function (e) { if (e.target.dataset.fx === undefined) inp.click(); };
+    inp.onchange = function () { var l = Array.prototype.slice.call(inp.files || []); put(inp, []); addF(l); };
+    z.ondragover = function (e) { e.preventDefault(); z.classList.add('on'); };
+    z.ondragleave = function () { z.classList.remove('on'); };
+    z.ondrop = function (e) { e.preventDefault(); e.stopPropagation(); z.classList.remove('on'); addF(e.dataTransfer.files); };
+    paint();
+    /* 끌어온 서류가 있으면 시트 아무 곳에 놓아도 붙게 */
+    var sh = document.querySelector('#layer .sheet');
+    if (sh && !sh.dataset.drop) { sh.dataset.drop = 1; sh.addEventListener('dragover', function (e) { if (e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) e.preventDefault(); }); sh.addEventListener('drop', function (e) { if (!e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); var zz = document.getElementById('srDrop'); if (zz && S.srR) { S.srR.files = (S.srR.files || []).concat(Array.prototype.filter.call(e.dataTransfer.files, ok)).slice(0, S.srR.type === '보험금 청구' ? 40 : 5); supReqSheet(); } }); }
+    return x;
+  };
+  /* 톡톡 창에 놓기 */
+  var cover = document.createElement('div'); cover.id = 'tkDropCover'; cover.innerHTML = '<div>📎 여기에 놓으면 요청에 서류가 붙어요</div>'; document.body.appendChild(cover);
+  var inTalk = function () { return S.data && S.tab === 'talk' && !document.querySelector('#layer .sheet #srDrop'); };
+  var cnt = 0;
+  document.addEventListener('dragenter', function (e) { if (!inTalk() || !e.dataTransfer || [].indexOf.call(e.dataTransfer.types || [], 'Files') < 0) return; cnt++; document.body.classList.add('tkDragOn'); });
+  document.addEventListener('dragleave', function () { if (--cnt <= 0) { cnt = 0; document.body.classList.remove('tkDragOn'); } });
+  document.addEventListener('dragover', function (e) { if (inTalk() && e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) e.preventDefault(); });
+  document.addEventListener('drop', function (e) {
+    cnt = 0; document.body.classList.remove('tkDragOn');
+    if (!inTalk() || !e.dataTransfer || !e.dataTransfer.files.length) return;
+    e.preventDefault();
+    var files = Array.prototype.filter.call(e.dataTransfer.files, ok);
+    if (!files.length) { toast('사진·PDF만 붙일 수 있어요'); return; }
+    var staff = ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0;
+    if (staff) { toast('요청 처리 화면에서는 결과 파일 칸에 놓아 주세요'); return; }
+    var mgr = typeof tkMgrName === 'function' ? tkMgrName() : '방은미';
+    var ty = S.tkSup === mgr ? '' : '보험금 청구';
+    S.srR = null; supReqSheet(null, ty || undefined);
+    S.srR.files = files.slice(0, ty === '보험금 청구' ? 40 : 5); supReqSheet();
+    toast(files.length + '개 서류를 붙였어요 · ' + (ty ? '보험금 청구 요청' : '요청 종류') + '와 고객을 확인해 주세요');
+  });
 })();
 </script>
 </body>
