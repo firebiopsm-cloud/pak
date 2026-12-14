@@ -9839,7 +9839,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '1214150782e64d';
+  var BUILD = '12141509f60fa4';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -11252,6 +11252,28 @@ document.addEventListener('click', function (e) {
   document.addEventListener('keydown', function (e) { if (e.target && e.target.id === 'ttSIn' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); var v = e.target.value.trim(); if (v && window.ttInsFind && window.ttInsFind(v)) e.target.value = ''; } }, true);
   var r0 = render; render = function () { var x = r0.apply(this, arguments); try { side(); } catch (e) { } return x; };
   var rb0 = renderBehind; renderBehind = function () { var x = rb0.apply(this, arguments); try { side(); } catch (e) { } return x; };
+})();
+
+/* v208 · 요청 칸 정보: 한 번에 묶어서 불러오기 (서버가 미리 계산해 둔 것 사용 → 톡 열 때 빠르게) */
+(function () {
+  var q = [], tm = null;
+  var flush = function () {
+    tm = null; var ids = q.splice(0, 12); if (!ids.length) return;
+    call('apiSupDetails', KEY, ids).then(function (m) {
+      ids.forEach(function (id) {
+        var r = m && m[id]; if (!r) return;
+        S.tkDet[id] = r; tkDetPaint(id);
+        if (r.req && r.req.rrn) call('apiSupRrn', KEY, id).then(function (v) { r.rrn = v; tkDetPaint(id); }).catch(function () { r.rrn = '담당자만 볼 수 있어요'; tkDetPaint(id); });
+      });
+      if (q.length) tm = setTimeout(flush, 0);
+    }).catch(function (e) { ids.forEach(function (id) { S.tkDet[id] = { err: String(e.message || e) }; tkDetPaint(id); }); });
+  };
+  tkDetLoad = function (id) {
+    S.tkDet = S.tkDet || {};
+    if (S.tkDet[id] || (S.tkDetL || {})[id]) return;
+    (S.tkDetL = S.tkDetL || {})[id] = 1;
+    q.push(id); if (!tm) tm = setTimeout(flush, 30);
+  };
 })();
 </script>
 </body>
