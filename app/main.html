@@ -9841,7 +9841,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '1214223745b9f9';
+  var BUILD = '121422397b9e8c';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -10657,7 +10657,9 @@ document.addEventListener('click', function (e) {
 /* v193 · TFA 톡톡 「방은미 매니저」 방 맨 위: 매니저님 지원 내역 (AP 일정 · 통화 결과 · 처리한 요청) */
 (function () {
   var C = { 'AP확보': ['#E7F4EE', '#0F6B55', '📅'], '재방문': ['#E7F4EE', '#0F6B55', '📅'], 'PT완료': ['#E3EAF7', '#1F4E96', '📊'], '재컨택': ['#FFF1B8', '#8A5A00', '🔁'], '거절': ['#FDE8E4', '#B4361E', '✋'], '번호상이': ['#F1F1F1', '#555', '☎'], '보류': ['#F1F1F1', '#555', '⏸'] };
-  var on = function (tk) { return S.data && tk && tk.room !== '@지점' && !S.tkStat && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) < 0 && typeof tkMgrName === 'function' && (S.tkSup === tkMgrName() || (S.tkSup === '*' && S.tkSrvSups && S.tkSrvSups.indexOf(tkMgrName()) >= 0)); };
+  var on = function (tk) { return S.data && tk && tk.room !== '@지점' && !S.tkStat && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) < 0 && typeof tkMgrName === 'function' && (S.tkSup === tkMgrName() || S.tkSup === '*' || !S.tkSup); };
+  /* v265: 콜 매니저 지원 대상이 아니어도 최근 45일 방은미 매니저 콜 내역이 있으면 똑같이 보여 줌 */
+  var sup = function () { return S.tkSup === tkMgrName() || (S.tkSrvSups && S.tkSrvSups.indexOf(tkMgrName()) >= 0); };
   var load = function () {
     if (S.cmFeedL || (S.cmFeed && Date.now() - S.cmFeed.at < 300000)) return; S.cmFeedL = 1;
     call('apiCmFeed', KEY, S.as).then(function (r) { r.at = Date.now(); S.cmFeed = r; S.cmFeedL = 0; if (S.tab === 'talk') talkDraw(false); }).catch(function () { S.cmFeedL = 0; });
@@ -10679,6 +10681,7 @@ document.addEventListener('click', function (e) {
     var h = tl.apply(this, arguments);
     if (!on(tk)) return h;
     load();
+    if (!sup() && !(S.cmFeed && S.cmFeed.list && S.cmFeed.list.length)) return h;
     return card() + h;
   };
   document.addEventListener('click', function (e) {
