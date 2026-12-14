@@ -9840,7 +9840,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12141856ef92cd';
+  var BUILD = '121419282df682';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12058,25 +12058,30 @@ window.supFilesDl = function (id) {
     return new Promise(function (ok, bad) { var sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'; sc.onload = ok; sc.onerror = function () { bad('이미지 도구를 못 불러왔어요 · 인터넷 연결을 확인해 주세요'); }; document.head.appendChild(sc); });
   };
   window.rpSaveImg = function (btn) {
-    var c = S.rp.c, v = S.rp.v, nm = String(c.name || '고객').replace(/[^0-9A-Za-z가-힣 _-]/g, '') + ' 상담 리포트.jpg';
+    var c = S.rp.c, v = S.rp.v, base = String(c.name || '고객').replace(/[^0-9A-Za-z가-힣 _-]/g, '');
     btn.disabled = true; var old = btn.textContent; btn.textContent = '이미지 만드는 중…';
-    var box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;background:#fff';
-    box.innerHTML = rpPages(c, v)[0]; document.body.appendChild(box);
-    loadH2C().then(function () { return window.html2canvas(box, { scale: 2, useCORS: true, backgroundColor: '#ffffff' }); }).then(function (cv) {
-      return new Promise(function (ok) { cv.toBlob(ok, 'image/jpeg', 0.9); });
-    }).then(function (blob) {
-      var f = null; try { f = new File([blob], nm, { type: 'image/jpeg' }); } catch (e) { }
-      if (f && navigator.canShare && navigator.canShare({ files: [f] }) && !IS_PC) return navigator.share({ files: [f], title: nm }).catch(function () { });
-      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nm; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
-      toast('🖼 이미지로 저장했어요 · 카톡에 바로 올리시면 돼요');
-    }).catch(function (m) { toast(String(m && m.message || m)); }).then(function () { box.remove(); btn.disabled = false; btn.textContent = old; });
+    var pages = rpPages(c, v), names = [base + ' 상담 리포트.jpg', base + ' 방문 확인서.jpg'];
+    var shot = function (html) {
+      var box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;background:#fff'; box.innerHTML = html; document.body.appendChild(box);
+      var img = box.querySelector('img'), ready = img && !img.complete ? new Promise(function (ok) { img.onload = img.onerror = ok; setTimeout(ok, 6000); }) : Promise.resolve();
+      return ready.then(function () { return window.html2canvas(box, { scale: 2, useCORS: true, backgroundColor: '#ffffff' }); })
+        .then(function (cv) { return new Promise(function (ok) { cv.toBlob(ok, 'image/jpeg', 0.9); }); })
+        .then(function (bl) { box.remove(); return bl; }, function (e) { box.remove(); throw e; });
+    };
+    loadH2C().then(function () { return shot(pages[0]); }).then(function (b1) { return shot(pages[1]).then(function (b2) { return [b1, b2]; }, function () { return [b1]; }); })
+      .then(function (bl) {
+        var fs = []; try { fs = bl.map(function (b, i) { return new File([b], names[i], { type: 'image/jpeg' }); }); } catch (e) { }
+        if (fs.length && navigator.canShare && navigator.canShare({ files: fs }) && !IS_PC) return navigator.share({ files: fs, title: names[0] }).catch(function () { });
+        bl.forEach(function (b, i) { setTimeout(function () { var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = names[i]; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }, i * 600); });
+        toast('🖼 리포트' + (bl.length > 1 ? ' + 방문 확인서 2장을' : '를') + ' 이미지로 저장했어요');
+      }).catch(function (m) { toast(String(m && m.message || m)); }).then(function () { btn.disabled = false; btn.textContent = old; });
   };
   var d0 = drawReport;
   drawReport = function () {
     d0.apply(this, arguments);
     var pr = document.getElementById('rpPrint'); if (!pr || document.getElementById('rpImg')) return;
     var b = document.createElement('button'); b.id = 'rpImg'; b.className = 'btn pri no-print'; b.style.cssText = 'width:100%;margin-top:8px;background:#1F4E96;border-color:#1F4E96';
-    b.textContent = '🖼 이미지 저장 (카톡으로 보내기)'; b.onclick = function () { rpSaveImg(b); };
+    b.textContent = '🖼 이미지 저장 · 리포트 + 방문 확인서 (카톡으로 보내기)'; b.onclick = function () { rpSaveImg(b); };
     b.style.marginTop = '12px'; pr.parentNode.before(b);
     pr.className = 'btn'; pr.textContent = '📄 PDF (동의서 포함·인쇄용)';
   };
