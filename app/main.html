@@ -8880,6 +8880,112 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
     return h.replace('방문 전에 한 번 보고 가세요', '방문 전에 보고 · 「PDF 저장」으로 동의서까지 챙겨 가세요 · 통화 녹음을 올리면 요약도 붙어요');
   };
 })();
+
+/* ---------- v165 근태보고 (지점장): 선택 → 카톡 문구 자동 · 📌 고정 · 출근 인증 반영 · 복사 / 카톡 보내기 ---------- */
+(function () {
+  var css = document.createElement('style');
+  css.textContent = '.arRow{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #EEF2F1}.arRow .nm{flex:1;min-width:0}.arRow .nm b{font-size:15px}.arRow .nm small{display:block;color:var(--mute);font-size:11.5px;margin-top:1px}' +
+    '.arCh{display:flex;gap:4px}.arCh button{border:0;background:#F2F5F4;border-radius:9px;padding:9px 9px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:#53636C}' +
+    '.arCh button.on{background:#0F6B55;color:#fff}.arCh button.on[data-s="직출"]{background:#356DC5}.arCh button.on[data-s="지각"]{background:#B46117}.arCh button.on[data-s="휴가"]{background:#C0392B}.arCh button.on[data-s="기타"]{background:#79649E}' +
+    '.arCh button.pin{box-shadow:inset 0 0 0 2px #E0A800}.arPinOn .arCh button{background:#FFF8E1}.arPinOn .arCh button.pin{background:#E0A800;color:#fff}' +
+    '.arBub{background:#FFE95B;border-radius:14px 2px 14px 14px;padding:14px 16px;font-size:15px;line-height:1.8;white-space:pre-wrap;color:#29271A;margin-top:6px}' +
+    '.arTop{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0 4px}.arTop button{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}' +
+    '.arTop button.on{background:#E0A800;border-color:#E0A800;color:#fff}.arMemo{width:100%;margin:4px 0 2px;border:1.5px solid var(--line);border-radius:9px;padding:8px 10px;font:inherit;font-size:13px}' +
+    '@media (max-width:420px){.arCh button{padding:9px 7px;font-size:12.5px}}';
+  document.head.appendChild(css);
+  var ST = ['출근', '직출', '지각', '휴가', '기타'];
+  var R = { d: null, sel: {}, memo: {}, pinMode: false, late: '09:00', memoOpen: '' };
+  try { R.late = localStorage.getItem('ar_late') || '09:00'; } catch (e) { }
+  var isBoss = function () { return S.data && S.data.me.role === '지점장' && !mirror(); };
+  var auto = function (p) {
+    if (p.gps) return p.gps > R.late ? '지각' : '출근';
+    if (p.pin) return p.pin;
+    if (p.type === '자율형' || p.type === '독립형') return '기타';
+    return '출근';
+  };
+  var why = function (p) {
+    var a = [];
+    if (p.gps) a.push('📍 ' + p.gps + ' 출근 인증');
+    if (p.pin) a.push('📌 ' + p.pin + ' 고정');
+    if (p.type) a.push(p.type);
+    var m = p.month || {}, k = Object.keys(m).filter(function (s) { return s !== '출근' && s !== '기타'; });
+    if (k.length) a.push('이번 달 ' + k.map(function (s) { return s + ' ' + m[s]; }).join(' · '));
+    return a.join(' · ');
+  };
+  var text = function () {
+    var d = R.d, lines = ['근태보고'];
+    ST.forEach(function (s) {
+      var l = d.people.filter(function (p) { return R.sel[p.name] === s; }).map(function (p) { return p.name + (R.memo[p.name] ? ' (' + R.memo[p.name] + ')' : ''); });
+      if (l.length) lines.push(s + ' ' + l.join(' '));
+    });
+    return lines.join('\n');
+  };
+  var fill = function (force) { R.d.people.forEach(function (p) { if (force || !R.sel[p.name]) R.sel[p.name] = p.st && !force ? p.st : auto(p); if (!force && p.memo && R.memo[p.name] == null) R.memo[p.name] = p.memo; }); };
+  var md = function (x) { var t = new Date(x + 'T00:00:00'); return (t.getMonth() + 1) + '/' + t.getDate() + '(' + ['일', '월', '화', '수', '목', '금', '토'][t.getDay()] + ')'; };
+  var shift = function (x, n) { var t = new Date(new Date(x + 'T00:00:00').getTime() + n * 86400000); return t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2); };
+  var draw = function () {
+    var d = R.d, n = d.people.length;
+    var html = '<span class="chip c-teal">지점장 업무</span><h4 style="margin-top:6px;display:flex;align-items:center;gap:8px">🗒 근태보고 <span style="margin-left:auto;display:flex;gap:4px;align-items:center;font-size:14px">' +
+      '<button class="pill" style="border:0" id="arPrev">‹</button><b>' + md(d.date) + '</b><button class="pill" style="border:0" id="arNext">›</button></span></h4>' +
+      '<div class="sub">' + (d.at ? '오늘 ' + esc(d.at) + '에 보냈어요 · 고치면 다시 저장돼요' : '선택하면 아래 카톡 문구가 바로 바뀌어요') + '</div>' +
+      '<div class="arTop"><button id="arAuto">↺ 기본으로 채우기</button><button id="arPin"' + (R.pinMode ? ' class="on"' : '') + '>📌 고정 설정' + (R.pinMode ? ' 중 · 끝내기' : '') + '</button>' +
+      '<span class="mute" style="font-size:12px;margin-left:auto">지각 기준 <input id="arLate" type="time" value="' + R.late + '" style="font:inherit;font-size:12px;border:1px solid var(--line);border-radius:6px;padding:2px 4px"></span></div>' +
+      (R.pinMode ? '<div class="note" style="margin:4px 0;background:#FFF8E1">📌 누른 상태가 그 사람의 <b>기본값으로 고정</b>돼요 (예: 자주 지각 → 지각, 외부 활동 → 기타). 같은 걸 한 번 더 누르면 고정이 풀려요.<br>출근 인증(📍)이 있는 날은 인증 시각이 먼저예요.</div>' : '') +
+      '<div class="' + (R.pinMode ? 'arPinOn' : '') + '">' + d.people.map(function (p) {
+        var cur = R.pinMode ? p.pin : R.sel[p.name];
+        return '<div class="arRow"><div class="nm"><b data-arnm="' + esc(p.name) + '" style="cursor:pointer">' + esc(p.name) + (p.pin ? ' 📌' : '') + (R.memo[p.name] ? ' <span class="mute" style="font-size:12px;font-weight:600">(' + esc(R.memo[p.name]) + ')</span>' : '') + '</b><small>' + esc(why(p)) + '</small></div>' +
+          '<div class="arCh">' + ST.map(function (s) { return '<button data-ar="' + esc(p.name) + '|' + s + '" data-s="' + s + '" class="' + (cur === s ? (R.pinMode ? 'pin' : 'on') : '') + (!R.pinMode && p.pin === s && cur !== s ? ' pin' : '') + '">' + s + '</button>'; }).join('') + '</div></div>' +
+          (R.memoOpen === p.name ? '<input class="arMemo" data-armemo="' + esc(p.name) + '" placeholder="메모 (예: 가족여행~12/16) · 문구에 괄호로 들어가요" value="' + esc(R.memo[p.name] || '') + '">' : '');
+      }).join('') + '</div>' +
+      '<div class="lbl" style="display:flex">카톡 문구 <span class="mute" style="margin-left:auto;font-weight:600">' + n + '명 · 이름을 누르면 메모</span></div><div class="arBub" id="arTxt">' + esc(text()) + '</div>' +
+      '<div class="g2" style="margin-top:12px"><button class="btn pri" id="arKakao" style="min-height:54px;font-size:16px">💬 카톡으로 보내기</button><button class="btn" id="arCopy" style="min-height:54px;font-size:16px">📋 복사</button></div>' +
+      '<div class="note" style="font-size:12px">' + (isWide() ? 'PC: 「카톡으로 보내기」를 누르면 복사돼요 → 카톡 단톡방에 Ctrl+V' : '「카톡으로 보내기」 → 공유 창에서 카카오톡 → 지점 단톡방 고르기') + ' · 보낼 때 앱에도 기록돼서 이번 달 지각 횟수가 쌓여요</div>' +
+      '<button class="btn" style="width:100%;margin-top:8px" id="closeBtn">닫기</button>';
+    openSheet(html);
+    var $ = function (id) { return document.getElementById(id); };
+    $('closeBtn').onclick = closeSheet;
+    $('arPrev').onclick = function () { load(shift(R.d.date, -1)); };
+    $('arNext').onclick = function () { if (R.d.date < S.data.today) load(shift(R.d.date, 1)); };
+    $('arAuto').onclick = function () { R.memo = {}; fill(true); draw(); };
+    $('arPin').onclick = function () { R.pinMode = !R.pinMode; draw(); };
+    $('arLate').onchange = function () { R.late = this.value || '09:00'; try { localStorage.setItem('ar_late', R.late); } catch (e) { } toast('지각 기준 ' + R.late + ' · 「기본으로 채우기」에 반영돼요'); };
+    document.querySelectorAll('[data-ar]').forEach(function (b) {
+      b.onclick = function () {
+        var x = b.dataset.ar.split('|'), p = R.d.people.filter(function (q) { return q.name === x[0]; })[0];
+        if (R.pinMode) {
+          var v = p.pin === x[1] ? '' : x[1];
+          call('apiAttPin', KEY, x[0], v).then(function () { p.pin = v; if (v && !p.gps) R.sel[p.name] = v; draw(); toast(v ? x[0] + ' · ' + v + ' 고정' : x[0] + ' 고정 풀림'); }).catch(toast);
+          return;
+        }
+        R.sel[x[0]] = x[1]; draw();
+      };
+    });
+    document.querySelectorAll('[data-arnm]').forEach(function (b) { b.onclick = function () { R.memoOpen = R.memoOpen === b.dataset.arnm ? '' : b.dataset.arnm; draw(); var i = document.querySelector('[data-armemo]'); if (i) i.focus(); }; });
+    var mi = document.querySelector('[data-armemo]');
+    if (mi) { mi.oninput = function () { R.memo[mi.dataset.armemo] = mi.value.trim(); $('arTxt').textContent = text(); }; mi.onkeydown = function (e) { if (e.key === 'Enter') { R.memoOpen = ''; draw(); } }; }
+    var save = function () { var l = R.d.people.map(function (p) { return { name: p.name, st: R.sel[p.name], memo: R.memo[p.name] || '' }; }); return call('apiAttRepSave', KEY, R.d.date, l).then(function (d) { R.d = d; }).catch(function () { }); };
+    $('arCopy').onclick = function () { var t = text(); toast(copy(t) ? '복사했어요 · 카톡 단톡방에 붙여 넣으세요' : '복사가 안 돼요 · 문구를 길게 눌러 복사해 주세요'); save(); };
+    $('arKakao').onclick = function () {
+      var t = text(); save();
+      if (!isWide() && navigator.share) { navigator.share({ text: t }).catch(function () { }); return; }
+      toast(copy(t) ? '복사했어요 · 카톡 단톡방에 붙여 넣으세요 (Ctrl+V)' : '복사가 안 돼요 · 문구를 드래그해 복사해 주세요');
+    };
+  };
+  var load = function (date) {
+    openSheet('<span class="chip c-teal">지점장 업무</span><h4 style="margin-top:6px">🗒 근태보고</h4><div class="loading" style="padding:34px 0">불러오는 중…</div>');
+    call('apiAttRep', KEY, date || S.data.today).then(function (d) { R.d = d; R.sel = {}; R.memo = {}; R.memoOpen = ''; fill(false); draw(); }).catch(function (m) { toast(m); closeSheet(); });
+  };
+  window.attReport = load;
+  /* 지점장 홈: 출근 · 앱 사용 옆에 「근태보고」 버튼 */
+  var ab0 = attBtns;
+  attBtns = function () {
+    var h = ab0.apply(this, arguments);
+    if (!h || !isBoss()) return h;
+    setTimeout(function () { var b = document.getElementById('arB'); if (b) b.onclick = function () { load(); }; }, 0);
+    var btn = '<button class="btn" id="arB" style="min-height:58px;flex-direction:column;line-height:1.25;border:1.5px solid #E0A800;background:#FFFBEA"><b>🗒 근태보고</b><span class="mute" style="font-size:12px">선택 → 카톡 문구</span></button>';
+    return h.replace('<div class="g2" style="width:calc(100% - 40px);margin:10px 20px 0">', '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:calc(100% - 40px);margin:10px 20px 0">' + btn);
+  };
+})();
 </script>
 </body>
 </html>
