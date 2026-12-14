@@ -9839,7 +9839,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12141533a57ade';
+  var BUILD = '12141536f48efe';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -11452,6 +11452,50 @@ document.addEventListener('click', function (e) {
     var a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
     var b = document.getElementById('srReload'); if (b) b.click();
   }, 60000);
+})();
+
+/* v215 · 방은미 매니저 TA 지원 화면 간단하게: 다음 전화 카드 중심 · 근무일지·코칭·서포트는 톡톡이로 · 고객 목록·필터는 접기 · 안내 팝업 끄기 */
+(function () {
+  var css = document.createElement('style');
+  css.textContent = 'body.cmU #wlCard,body.cmU .cmStrip,body.cmU .cmSupCard,body.cmU #pgDim,body.cmU .pgDim,body.cmU .pgTip{display:none!important}' +
+    'body.cmU:not(.cmOpen) #cmList,body.cmU:not(.cmOpen) #cmList~.note,body.cmU:not(.cmOpen) #cmTabs+.chips{display:none!important}' +
+    '#cmListT{display:block;width:calc(100% - 40px);margin:8px 20px 0;border:1.5px dashed #B9CBC4;background:#F6FAF8;border-radius:12px;padding:10px;font:inherit;font-size:14px;font-weight:800;color:#0F6B55;cursor:pointer}' +
+    '#ttCm{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}#ttCm button{flex:1 1 140px;border:1.5px solid #DCE5E2;background:#F8FBFA;border-radius:12px;padding:9px 10px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;text-align:left}';
+  document.head.appendChild(css);
+  var cm = function () { return S.data && S.data.me && ['콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0; };
+  var fix = function () {
+    document.body.classList.toggle('cmU', !!cm());
+    if (!cm()) return;
+    document.body.classList.toggle('cmOpen', !!S.cmOpenL);
+    var app = document.getElementById('app');
+    if (app) [].slice.call(app.querySelectorAll(':scope > .card')).forEach(function (c) { if (/서포트 업무/.test(c.textContent)) c.classList.add('cmSupCard'); });
+    var tabs = document.getElementById('cmTabs');
+    if (tabs && !document.getElementById('cmListT')) {
+      var n = (tabs.querySelector('.on') || {}).textContent || '';
+      var b = document.createElement('button'); b.id = 'cmListT';
+      var at = tabs.nextElementSibling && tabs.nextElementSibling.classList.contains('chips') ? tabs.nextElementSibling : tabs;
+      at.parentNode.insertBefore(b, at.nextSibling);
+    }
+    var t = document.getElementById('cmListT'); if (t) t.textContent = S.cmOpenL ? '▲ 고객 목록 접기' : '📋 고객 목록 · 필터 펼치기 (' + ((tabs && tabs.querySelector('.on') || {}).textContent || '').replace(/^\W+/, '').trim() + ')';
+    /* 톡톡이 카드에 근무일지 · 콜 코칭 · 서포트 요청 */
+    var c = document.getElementById('ttSCard');
+    if (c && !document.getElementById('ttCm')) {
+      var d = document.createElement('div'); d.id = 'ttCm';
+      d.innerHTML = '<button data-ttcm="wl">📒 오늘 근무일지</button><button data-ttcm="coach">🎯 콜 코칭</button><button data-ttcm="ta">☎ TA 지원으로</button>';
+      var f = c.firstElementChild; if (f && f.nextSibling) c.insertBefore(d, f.nextSibling); else c.appendChild(d);
+    }
+  };
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('#cmListT,[data-ttcm]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    if (b.id === 'cmListT') { S.cmOpenL = !S.cmOpenL; fix(); return; }
+    var k = b.dataset.ttcm;
+    if (k === 'wl' && typeof wlSheet === 'function') wlSheet();
+    else if (k === 'coach') { if (S.tab !== 'home') { S.tab = 'home'; render(); } setTimeout(function () { var cc = document.getElementById('crCoach'); if (cc) cc.click(); else toast('TA 지원 화면에서 다시 눌러 주세요'); }, 300); }
+    else if (k === 'ta') { S.tab = 'home'; render(); window.scrollTo(0, 0); }
+  }, true);
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { fix(); } catch (e) { } return x; };
+  setTimeout(function () { try { fix(); } catch (e) { } }, 1500);
 })();
 </script>
 </body>
