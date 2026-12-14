@@ -1222,17 +1222,19 @@ function perfHtml() {
     '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="pill" style="border:0" id="mplanBtn">월초 계획</button><button class="pill" style="border:0" id="wgoalBtn">주간 목표</button><button class="pill" style="border:0" id="goalBtn">월 목표</button></div></div>';
   if (!p) return head + '<div class="loading" style="padding:40px 20px">불러오는 중…</div>';
   var per = S.pPeriod || 'month', x = p.stats[per];
-  var html = head + '<div class="chips">' + [['today', '오늘'], ['week', '이번 주'], ['month', '이번 달']].map(function (a) { return '<button data-pp="' + a[0] + '"' + (per === a[0] ? ' class="on"' : '') + '>' + a[1] + '</button>'; }).join('') + '</div>' +
+  /* v274: 목표·달성률을 맨 위로, 활동 숫자(AP·PT·청약·통화)는 아래 접어 두기 */
+  var html = head + (typeof mainGoalCard === 'function' && !isPartner() ? mainGoalCard().replace('id="goalTile"', 'id="goalTileP"') : '');
+  var kp = '<details class="card" style="padding:10px 14px"' + (S.pKpiOpen ? ' open' : '') + ' id="pKpi"><summary style="font-weight:800;font-size:14px;cursor:pointer">📊 활동 숫자 보기 (AP · PT · 청약 · 통화)</summary><div class="chips">' + [['today', '오늘'], ['week', '이번 주'], ['month', '이번 달']].map(function (a) { return '<button data-pp="' + a[0] + '"' + (per === a[0] ? ' class="on"' : '') + '>' + a[1] + '</button>'; }).join('') + '</div>' +
     '<div class="kpis"><div class="kpi main"><span>AP</span><b>' + x.ap + '</b></div><div class="kpi"><span>PT</span><b>' + x.pt + '</b></div><div class="kpi"><span>청약</span><b>' + x.sub + '</b></div></div>' +
     '<div class="kpis" style="margin-top:8px"><div class="kpi"><span>통화</span><b>' + x.calls + '</b></div><div class="kpi"><span>방문</span><b>' + x.visit + '</b></div><div class="kpi"><span>연락처 채움</span><b>' + x.fill + '</b></div></div>' +
-    '<div class="card"><div class="row" style="font-size:13px"><span class="mute">앱 계약 등록</span><b>' + x.ct + '건 · 월 ' + won(x.prem) + '</b></div></div>';
+    '<div class="card"><div class="row" style="font-size:13px"><span class="mute">앱 계약 등록</span><b>' + x.ct + '건 · 월 ' + won(x.prem) + '</b></div></div></details>';
   var wg = p.weekGoal, w = p.stats.week;
   html += '<div class="sec"><h2>이번 주 목표 (' + esc(p.week.slice(5).replace('-', '/')) + '~)</h2><span class="mute" style="font-size:12px">내가 정하는 목표</span></div>';
   html += wg ? goalCard([['AP', w.ap, wg.ap, '건'], ['PT', w.pt, wg.pt, '건'], ['청약', w.sub, wg.sub, '건'], ['월보험료', w.prem, wg.prem, '원']], 0)
     : '<button class="empty" style="width:calc(100% - 40px);border:1.5px dashed var(--line);cursor:pointer" id="wgoalEmpty">이번 주 목표를 아직 안 넣었어요 · <b style="color:var(--g)">눌러서 넣기</b></button>';
   var g = p.goal, m = p.stats.month;
   html += '<div class="sec"><h2>' + esc(p.month.replace('-', '년 ')) + '월 목표</h2><span class="mute" style="font-size:12px">남은 ' + p.daysLeft + '일</span></div>';
-  if (!g) return html + '<div class="empty">이번 달 건수 목표가 아직 없어요 · 오른쪽 위 [월 목표]</div>';
+  if (!g) return html + '<div class="empty">이번 달 건수 목표가 아직 없어요 · 오른쪽 위 [월 목표]</div>' + kp;
   var weeks = Math.max(1, Math.ceil(p.daysLeft / 7));
   html += '<div class="card">' + [['AP', m.ap, g.ap, '건'], ['PT', m.pt, g.pt, '건'], ['청약', m.sub, g.sub, '건'], ['월보험료', m.prem, g.prem, '원']].filter(function (r) { return r[2]; }).map(function (r) {
     var pct = Math.min(100, Math.round(r[1] / r[2] * 100)), left = Math.max(0, r[2] - r[1]);
@@ -1241,7 +1243,7 @@ function perfHtml() {
       '<div class="bar" style="height:8px"><i style="width:' + pct + '%"></i></div>' +
       '<div class="mute" style="font-size:12px;margin-top:4px">' + (left ? '남은 ' + fmt(left) + ' · 주 ' + (r[3] === '원' ? won(Math.ceil(left / weeks)) : Math.ceil(left / weeks) + '건') + '씩' : '목표 달성') + '</div></div>';
   }).join('') + '</div>';
-  return html;
+  return html + kp;
 }
 function goalCard(list, weeks) {
   return '<div class="card">' + list.filter(function (r) { return r[2]; }).map(function (r) {
@@ -5153,6 +5155,7 @@ function salesTa() {
     return '<div style="margin:6px 20px 0"><input id="taQ" type="search" value="' + esc(S.taQ || '') + '" placeholder="🔍 거절 고객 이름 · 번호 4자리" autocomplete="off" style="width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;background:#fff"></div>' +
       '<div style="display:flex;gap:6px;overflow-x:auto;margin:8px 20px 0"><button data-tarj="0" style="flex:none;border:1.5px solid #C9D6D1;background:#fff;color:#3A4A46;border-radius:99px;padding:5px 11px;font-size:13px;font-weight:800">‹ TA 목록</button>' + rjChip + '</div>' + rh;
   }
+  var gc = ''; try { gc = greetCard(S.data.home || {}); } catch (e) { }  /* v274: 이관 인사 문자는 영업에서 */
   var base = l.filter(function (c) { return g === '기계약자' ? (c.grp === '기계약자' || c.grp === '본인 고객') : c.grp === g; });
   var cnt = function (s) { return base.filter(function (c) { return c.st === s; }).length; };
   var pm = Number(S.taPm || 0);
@@ -5160,7 +5163,7 @@ function salesTa() {
   if (pm) f.sort(function (a, b) { return (b.prem || 0) - (a.prem || 0); });
   S.sList = f.slice(0, 40);
   var chip = function (on, label, data) { return '<button ' + data + ' style="flex:none;border:1.5px solid ' + (on ? 'var(--g)' : '#C9D6D1') + ';background:' + (on ? 'var(--g)' : '#fff') + ';color:' + (on ? '#fff' : '#3A4A46') + ';border-radius:99px;padding:5px 11px;font-size:13px;font-weight:800">' + label + '</button>'; };
-  return '<div style="margin:6px 20px 0"><input id="taQ" type="search" value="' + esc(S.taQ || '') + '" placeholder="🔍 이름 · 초성 · 번호 4자리 · 보험사 · 상품명" autocomplete="off" style="width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;background:#fff"></div>' +
+  return gc + '<div style="margin:6px 20px 0"><input id="taQ" type="search" value="' + esc(S.taQ || '') + '" placeholder="🔍 이름 · 초성 · 번호 4자리 · 보험사 · 상품명" autocomplete="off" style="width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;background:#fff"></div>' +
     '<div style="display:flex;gap:6px;overflow-x:auto;margin:8px 20px 0">' + chip(g === '이관 고객', '이관 ' + l.filter(function (c) { return c.grp === '이관 고객'; }).length, 'data-tag="이관 고객"') + chip(g === '기계약자', '기계약자 ' + l.filter(function (c) { return c.grp === '기계약자' || c.grp === '본인 고객'; }).length, 'data-tag="기계약자"') + rjChip + '<span style="color:#C9D6D1">│</span>' +
     chip(!st, '전체', 'data-tst=""') + TA_ST.map(function (t) { var n = cnt(t[0]); return n ? chip(st === t[0], t[1] + ' ' + n, 'data-tst="' + t[0] + '"') : ''; }).join('') + '</div>' +
     '<div style="display:flex;gap:6px;overflow-x:auto;margin:6px 20px 0;align-items:center"><span class="mute" style="flex:none;font-size:12px;font-weight:800">💰 월보험료</span>' + [0, 5, 10, 20, 30, 50].map(function (v) { return chip(pm === v, v ? v + '만↑' : '전체', 'data-tpm="' + v + '"'); }).join('') + '</div>' +
@@ -9856,7 +9859,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12150543b48ece';
+  var BUILD = '12150547331c2c';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12024,7 +12027,7 @@ window.supFilesDl = function (id) {
 (function () {
   var lite = function () { return S.data && S.tab === 'main' && !isSec() && !cmMode() && !isPartner() && (S.data.me.role !== '지점장' || mirror()); };  /* v266: 파트너(한창완 팀장) 홈은 원래대로 */
   var css = document.createElement('style');
-  css.textContent = 'body.hmLite #prGo,body.hmLite #siCard,body.hmLite #ipCard,body.hmLite #arriveOn,body.hmLite #fbBtn,body.hmLite #ciBanner,body.hmLite #kpiBox,body.hmLite #goalTile .gtLine,body.hmLite:not(.hmMirror) #app button.pcPrev{display:none!important}' +
+  css.textContent = 'body.hmLite #prGo,body.hmLite #siCard,body.hmLite #ipCard,body.hmLite #arriveOn,body.hmLite #fbBtn,body.hmLite #ciBanner,body.hmLite #greetGo,body.hmLite #rjBtn,body.hmLite #kpiBox,body.hmLite #goalTile .gtLine,body.hmLite:not(.hmMirror) #app button.pcPrev{display:none!important}' +
     '#hmTt{display:flex;gap:10px;align-items:center;width:calc(100% - 40px);margin:10px 20px 0;border:1.5px solid #B9D7CF;background:#F3FAF7;border-radius:16px;padding:12px 14px;font:inherit;text-align:left;cursor:pointer}' +
     '#hmTt b{font-size:15px}#hmTt small{display:block;color:#5B6B66;font-size:12.5px;margin-top:2px}#hmTt i{font-style:normal;background:#E0533B;color:#fff;border-radius:99px;font-size:11.5px;padding:1px 7px;margin-left:4px}';
   document.head.appendChild(css);
@@ -12036,7 +12039,7 @@ window.supFilesDl = function (id) {
       document.querySelectorAll('#app button').forEach(function (b) { if (/PC 화면 미리보기/.test(b.textContent)) b.classList.add('pcPrev'); });
       var nt = S.data.nt && S.data.nt.unread ? S.data.nt.unread.length : 0;
       var b = document.createElement('button'); b.id = 'hmTt';
-      b.innerHTML = '<span style="font-size:24px">🤖</span><span style="flex:1;min-width:0"><b>톡톡이에게 물어보기' + (nt ? '<i>공지 ' + nt + '</i>' : '') + '</b><small>내 성과 · 시책 · 공지 · 고객 요청 모두 톡톡에서</small></span><span style="color:var(--g);font-weight:800">›</span>';
+      b.innerHTML = '<span style="font-size:20px">🤖</span><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;font-weight:800">톡톡이를 눌러 주시면 모든 업무를 바로 도와드려요' + (nt ? '<i>공지 ' + nt + '</i>' : '') + '</span><span style="color:var(--g);font-weight:800">›</span>';
       b.onclick = function () { S.tab = 'talk'; S.tkRoom = '@ai'; render(); };
       /* v272: 이번 달 목표·실적·달성률을 이름 바로 밑으로 */
       var gt = document.getElementById('goalTile'), top = document.querySelector('#app > .top');
@@ -12339,7 +12342,7 @@ window.supFilesDl = function (id) {
     insf: ['🏢 원수사 바로가기', '', null],
     how: ['🏆 레벨업', '', null]
   };
-  var row = function () { return '<div id="ttHelp">' + Object.keys(T).map(function (k) { return '<button data-tth="' + k + '">' + T[k][0] + '</button>'; }).join('') + '</div>'; };
+  var row = function () { return '<div id="ttHelp">' + (S.data && S.data.ga ? '<button data-tth="aiga">🤖 톡톡이 보장분석</button>' : '') + Object.keys(T).map(function (k) { return '<button data-tth="' + k + '">' + T[k][0] + '</button>'; }).join('') + '</div>'; };
   var paint = function () {
     var box = document.getElementById('ttAns'); if (!box || box.querySelector('#ttHelp')) return;
     var as = box.querySelectorAll('.a'); if (!as.length) return;
@@ -12360,6 +12363,7 @@ window.supFilesDl = function (id) {
       window.baForm(k); return;
     }
     if (k === 'how') { if (window.ttLvShow) window.ttLvShow(); return; }
+    if (k === 'aiga') { if (window.ttGaShow) window.ttGaShow(); return; }
     if (k === 'insf') { try { window.ttGo('insf'); } catch (x) { } return; }
     if (k === 'si') { if (window.ttSiAns) window.ttSiAns('이번 달 시책 분석 보여줘'); return; }
     if (k === 'ask') { (window.openAsk ? window.openAsk() : window.open('https://asknow.kr/', '_blank')); return; }
@@ -12979,6 +12983,61 @@ document.addEventListener('click', function (e) {
   if (b) { e.preventDefault(); e.stopPropagation(); S.taRj = b.dataset.tarj === '1'; if (!S.taRj) S.rjOpen = false; renderBehind(); return; }
   if (e.target.closest && e.target.closest('#rjClose') && S.taRj) { S.taRj = false; }
 }, true);
+
+/* v274 · 「🤖 톡톡이 보장분석」: 지점 AI 자동 보장분석(성장형 · 박세민·김재현·방지영·장규삼 등 '사용 Y'인 사람만)
+   톡톡이 말풍선에서 분석 맡기기 · 완성된 분석표 · 내 보관함 · 내 분석 목록 · 말로 「톡톡이 보장분석」「AI 보장분석」「보장분석 불러오기」도 됨 */
+(function () {
+  var MK = '🤖 톡톡이 보장분석';
+  var UP = 'https://script.google.com/macros/s/AKfycbx4Ylpi3X7VqGGESxLspD6-IiPb-GUUg-Yglm16WqTNoWUANPMEQntGIyQ_0dnem51u_w/exec';
+  window.ttGaShow = function (q) {
+    if (!S.data || !S.data.ga) return false;
+    S.ttHist = S.ttHist || []; S.ttChat = 1;
+    if (q) S.ttHist.push({ role: 'user', text: q });
+    S.ttHist.push({ role: 'ai', text: MK + '\n증권 사진·PDF를 올리면 분석표가 자동으로 만들어져요 😊\n\n① 분석 맡기기 → 증권 올리기\n② 다 되면 「완성된 분석표」나 「내 분석 목록」에서 확인' });
+    try { render(); } catch (e) { }
+    return true;
+  };
+  var btn = function () {
+    var box = document.getElementById('ttAns'); if (!box || !S.data || !S.data.ga) return;
+    var g = S.data.ga;
+    box.querySelectorAll('.a').forEach(function (a) {
+      if (a.textContent.indexOf(MK) !== 0 || a.querySelector('[data-gago]')) return;
+      var w = document.createElement('div'); w.setAttribute('data-gago', '1'); w.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:8px';
+      var L = [[UP, '✍ 분석 맡기기'], [g.res, '📄 완성된 분석표'], [g.root, '📁 내 보관함']];
+      if (g.all) L.push([g.all, '🗂 전체 보관']);
+      w.innerHTML = L.filter(function (x) { return x[0]; }).map(function (x) { return '<a href="' + esc(x[0]) + '" target="' + EXT + '" rel="noopener" style="border:1.5px solid #0F6B55;background:#fff;color:#0F6B55;border-radius:99px;padding:6px 12px;font-weight:800;font-size:13px;text-decoration:none">' + x[1] + '</a>'; }).join('') +
+        '<button data-galist="1" style="border:1.5px solid #0F6B55;background:#0F6B55;color:#fff;border-radius:99px;padding:6px 12px;font-weight:800;font-size:13px;margin:0">🗒 내 분석 목록</button>';
+      a.appendChild(w);
+      w.querySelector('[data-galist]').onclick = function (e) { e.preventDefault(); e.stopPropagation(); try { gaListSheet(); } catch (x) { } };
+    });
+  };
+  var pre0 = window.tkPre;
+  window.tkPre = function (e) {
+    var b = e.target.closest && e.target.closest('#tkSend'), inp = document.getElementById('tkIn');
+    if (b && inp && S.tab === 'talk' && S.tkRoom !== '@지점' && S.data && S.data.ga) {
+      var v = String(inp.value || '').trim().replace(/[!?.~ ]+$/, '');
+      if (/^(톡톡이\s*|AI\s*|지점\s*|자동\s*)?보장\s*분석(\s*(불러\s*오기|불러\s*줘|열어\s*줘|맡기기|할래|하기))?$/i.test(v) && !/^보장\s*분석$/.test(v) || /^(톡톡이|AI|지점)\s*보장\s*분석/i.test(v) && v.length < 20 || /^내\s*분석\s*목록$/.test(v)) {
+        e.preventDefault(); e.stopImmediatePropagation(); inp.value = ''; S.tkDraft = '';
+        if (/분석\s*목록/.test(v)) { try { gaListSheet(); } catch (x) { } return; }
+        window.ttGaShow(v); return;
+      }
+    }
+    if (pre0) return pre0(e);
+  };
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { btn(); } catch (e) { } return x; };
+  var td = talkDraw; talkDraw = function () { var x = td.apply(this, arguments); try { btn(); } catch (e) { } return x; };
+})();
+
+/* v274: 성과 탭 활동 숫자 접기 상태 기억 · 위 목표 카드 누르면 월초 계획 */
+document.addEventListener('toggle', function (e) { if (e.target && e.target.id === 'pKpi') S.pKpiOpen = e.target.open; }, true);
+document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('#goalTileP'); if (!b) return; e.preventDefault(); var m = document.getElementById('mplanBtn'); if (m) m.click(); }, true);
+
+/* v274b: 성과 탭에서 목표 카드를 제목 바로 밑으로 */
+(function () {
+  var mv = function () { if (S.tab !== 'perf') return; var g = document.getElementById('goalTileP'), t = document.querySelector('#app > .top'); if (g && t && t.nextElementSibling !== g) t.after(g); };
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { mv(); } catch (e) { } return x; };
+  var rb = renderBehind; renderBehind = function () { var x = rb.apply(this, arguments); try { mv(); } catch (e) { } return x; };
+})();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
  * html2canvas 1.4.1 <https://html2canvas.hertzen.com>
