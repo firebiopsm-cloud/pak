@@ -9022,7 +9022,7 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
     if (!c) { box.innerHTML = '<div class="scr"><div class="mute" style="font-size:13px">📜 스크립트 · 계약 정보 불러오는 중…</div></div>'; return; }
     var f = fields(c, who), L = c.contracts || [], mine = L.filter(function (x) { return x.mgr === who; }), show = st.all ? L : (mine.length ? mine : L);
     var h = '<div class="scr" id="scrBox"><h5>📜 통화 스크립트 <span class="mute" style="font-size:12px;font-weight:600">' + esc(c.name) + ' 고객님 정보로 자동</span>' +
-      '<span class="sw"><button data-scr="mine"' + (!st.all ? ' class="on"' : '') + '>' + esc(who) + ' 담당 ' + mine.length + '</button><button data-scr="all"' + (st.all ? ' class="on"' : '') + '>전체 계약 ' + L.length + '</button></span></h5>' +
+      '<button id="scrClose" title="스크립트 닫기" style="order:9;border:0;background:#F1F4F3;border-radius:8px;padding:4px 9px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;margin-left:6px">✕ 닫기</button>' + '<span class="sw"><button data-scr="mine"' + (!st.all ? ' class="on"' : '') + '>' + esc(who) + ' 담당 ' + mine.length + '</button><button data-scr="all"' + (st.all ? ' class="on"' : '') + '>전체 계약 ' + L.length + '</button></span></h5>' +
       '<div class="inf"><div><span>계약자</span><b>' + esc(c.name) + (c.birth ? ' · ' + esc(String(c.birth).slice(0, 8)) : '') + '</b></div><div><span>피보험자</span><b>' + esc(f['피보험자'] || '-') + '</b></div>' +
       '<div><span>원모집자</span><b>' + esc(f['원모집자'] || '-') + '</b></div><div><span>주소</span><b style="font-size:12.5px">' + esc(c.addr || '-') + '</b></div></div>' +
       '<div class="ct">' + (show.length ? show.slice(0, 8).map(function (x) {
@@ -9039,6 +9039,7 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
     box.innerHTML = h + '</div>';
     box.querySelectorAll('[data-scr]').forEach(function (b) { b.onclick = function () { st.all = b.dataset.scr === 'all'; draw(box, id); }; });
     var $ = function (x) { return document.getElementById(x); };
+    if ($('scrClose')) $('scrClose').onclick = function () { st.open = false; try { localStorage.setItem('scr_open', '0'); } catch (e) { } if (ph) ph.dataset.id = ''; var sl = document.getElementById('scrSlot'); if (sl) sl.remove(); mount(); };
     if ($('scrEd')) $('scrEd').onclick = function () { st.edit = true; draw(box, id); };
     if ($('scrX')) $('scrX').onclick = function () { st.edit = false; draw(box, id); };
     if ($('scrSave')) $('scrSave').onclick = function () { try { localStorage.setItem(K(), $('scrTa').value); } catch (e) { } st.edit = false; toast('내 스크립트를 저장했어요'); draw(box, id); };
@@ -9061,8 +9062,10 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
     /* 고른 지원 대상 = 오른쪽 「누구 계정」 자동 전환 */
     if (S.data.who && S.railWho !== S.data.who && (S.data.me.tfas || []).indexOf(S.data.who) >= 0) { S.railWho = S.data.who; try { var m0 = document.getElementById('railMemo'); if (m0) m0.remove(); railDraw(); var sel = document.getElementById('railWho'); if (sel) sel.value = S.data.who; } catch (e) { } }
     /* PC: 오른쪽 창에 스크립트 (배너) */
+    if (st.open == null) { try { var sv = localStorage.getItem('scr_open'); if (sv != null) st.open = sv === '1'; } catch (e) { } }
     if (isWide() && ph) {
       ph.classList.add('cmPane');
+      if (st.open === false) { if (ph.dataset.id !== 'closed') { ph.dataset.id = 'closed'; ph.innerHTML = '<div style="padding:20px 14px"><button class="scrTg" id="scrOpenP" style="width:100%;margin:0">📜 스크립트 · 계약 정보 열기</button></div>'; document.getElementById('scrOpenP').onclick = function () { st.open = true; try { localStorage.setItem('scr_open', '1'); } catch (e) { } ph.dataset.id = ''; mount(); }; } return; }
       if (ph.dataset.id !== id || !cache[id] || !ph.querySelector('.scr')) { ph.dataset.id = id; draw(ph, id); if (!cache[id]) call('apiCustDetail', KEY, S.as, id).then(function (c) { cache[id] = c; if (ph.dataset.id === id) draw(ph, id); }).catch(function () { }); }
       return;
     }
@@ -9070,7 +9073,7 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
     if (document.getElementById('scrSlot')) return;
     var slot = document.createElement('div'); slot.id = 'scrSlot'; nx.after(slot);
     var open = st.open == null ? isWide() : st.open;
-    if (!open) { slot.innerHTML = '<button class="scrTg" id="scrOpen">📜 스크립트 · 계약 정보 보기</button>'; document.getElementById('scrOpen').onclick = function () { st.open = true; slot.remove(); mount(); }; return; }
+    if (!open) { slot.innerHTML = '<button class="scrTg" id="scrOpen">📜 스크립트 · 계약 정보 보기</button>'; document.getElementById('scrOpen').onclick = function () { st.open = true; try { localStorage.setItem('scr_open', '1'); } catch (e) { } slot.remove(); mount(); }; return; }
     draw(slot, id);
     if (!cache[id]) call('apiCustDetail', KEY, S.as, id).then(function (c) { cache[id] = c; if (document.body.contains(slot)) draw(slot, id); }).catch(function () { slot.innerHTML = ''; });
   };
