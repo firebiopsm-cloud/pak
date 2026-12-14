@@ -848,7 +848,7 @@ function cmHtml() {
 /* 서포트 매니저: 오늘 내 기록 · 잘못 누른 것 고치기 */
 function recentHtml(cm) {
   var l = cm.recent || [];
-  var html = '<div class="sec" id="recent"><h2>오늘 내 기록</h2><span class="mute" style="font-size:12px">잘못 눌렀으면 눌러서 고치기</span></div>';
+  var html = '<div class="sec" id="recent"><h2>오늘 내 기록</h2></div>';
   if (!l.length) return html + '<div class="empty">오늘 남긴 기록이 없어요</div>';
   return html + '<div class="list">' + l.map(function (r, i) {
     var cls = r.res === 'AP확보' ? 'c-blue' : r.res === '거절' ? 'c-or' : r.res === '부재' ? 'c-gray' : 'c-teal';
@@ -8604,21 +8604,21 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
       return '<button data-cm="' + esc(n) + '" class="' + (on ? 'on' : '') + (BOSS(n) ? ' boss' : '') + '">' + (BOSS(n) ? '★ ' : '') + esc(n) + ' <b>' + cnt + '</b>' + (on && h ? '<small> / 남 ' + h.callTotal + '</small>' : '') +
         (rq ? ' <small style="background:#E0A800;color:#fff;border-radius:99px;padding:0 6px;opacity:1">🙋' + rq + '</small>' : '') + '</button>';
     };
-    html += '<div class="sec"><h2>지원할 사람</h2><span class="mute" style="font-size:12px">숫자 = 오늘 통화 · ★ 지점장 먼저</span></div><div class="cmChips" id="cmChips">' + sup.map(chip).join('') +
+    html += '<div class="sec"><h2>지원할 사람</h2></div><div class="cmChips" id="cmChips">' + sup.map(chip).join('') +
       (others.length ? '<button id="cmMore" style="border-style:dashed;color:var(--mute)">' + (S.cmAll ? '접기' : '+ 다른 지점원 ' + others.length) + '</button>' : '') + '</div>' +
       (S.cmAll && others.length ? '<div class="cmChips" style="margin-top:7px">' + others.map(chip).join('') + '</div>' : '');
     if (!h) return html + '<div class="empty" style="margin-top:14px">위에서 지원할 사람을 고르면<br>그 사람의 다음 전화가 바로 떠요</div>' + recentHtml(cm);
     var calls = h.calls || [], pin = (S.cmPin || {})[d.who], nxt = (pin && calls.filter(function (c) { return c.phone && c.id === pin; })[0]) || calls.filter(function (c) { return c.phone; })[0];
     if (nxt) {
-      var hist = nxt.last ? '🕘 지난 기록: ' + md5(nxt.lastDate) + ' ' + nxt.last + (nxt.absent ? ' · 부재 ' + nxt.absent + '회' : '') + ' › 전체 보기' : '🕘 아직 연락 기록 없음';
-      html += '<div class="cmNext" id="cmNext"><div class="tg">다음 전화 · ' + esc(d.who) + ' · ' + esc(nxt.status) + (nxt.month ? ' · ' + esc(nxt.month) + ' 분배' : '') + '</div>' +
+      var hist = nxt.last ? '🕘 ' + md5(nxt.lastDate) + ' ' + nxt.last + (nxt.absent ? ' · 부재 ' + nxt.absent : '') + ' ›' : '🕘 첫 연락';
+      html += '<div class="cmNext" id="cmNext"><div class="tg">다음 전화 · ' + esc(d.who) + '</div>' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b class="nm">' + esc(nxt.name) + ' 고객님</b><button data-cmskip="' + esc(nxt.id) + '" style="background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:99px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap">⏭ 다음 고객</button></div><div class="sb">' + esc([nxt.co, nxt.prem ? '월 ' + won(nxt.prem) : '', nxt.recruiter ? '원모집 ' + nxt.recruiter : ''].filter(Boolean).join(' · ')) + '</div>' +
         '<button class="hist" data-cmhist="' + esc(nxt.id) + '">' + esc(hist) + '</button>' +
         (isWide() ? '<button class="callb" style="width:100%;border:0;font:inherit;font-weight:900;font-size:16px;cursor:pointer" data-cmcopy="' + esc(nxt.phone) + '">📋 번호 복사 · ' + esc(nxt.phone) + '</button>'
           : '<a class="callb" data-tid="' + esc(nxt.id) + '" href="tel:' + digits(nxt.phone) + '" target="_top">📞 전화</a>') +
         '<input id="cmMemo" data-mid="' + esc(nxt.id) + '" placeholder="📝 메모 (먼저 적고 결과를 누르면 같이 저장)" value="' + esc((function () { try { return localStorage.getItem('tamemo|' + nxt.id) || ''; } catch (e) { return ''; } })()) + '" style="width:100%;box-sizing:border-box;margin-top:8px;border:0;border-radius:10px;padding:10px 12px;font:inherit;font-size:13.5px;color:#1B2421;background:#fff">' +
         '<div class="rs" id="cmRes">' + RES.map(function (r) { return '<button data-cmres="' + esc(nxt.id) + '|' + r[0] + '">' + r[1] + '</button>'; }).join('') + '</div>' +
-        '<div style="font-size:11.5px;opacity:.8;margin-top:6px">결과를 한 번 누르면 저장되고 다음 고객이 떠요 · 아래 목록에서 고객을 누르면 이 카드로 올라와요</div></div>';
+        '</div>';
     }
     var tab = S.cmTab || 'ta', rjn = S.rjN && S.rjN[d.who];
     html += '<div class="cmTabs" id="cmTabs">' + [['ta', '📞 TA ' + h.callTotal], ['rej', '🔁 거절' + (rjn != null ? ' ' + rjn : '')], ['fill', '📵 연락처 ' + (h.fillTotal || 0)], ['card', '📇 명함' + (S.cardLeads && S.cardLeads[d.who] ? ' ' + S.cardLeads[d.who].length : '')]].map(function (x) {
@@ -9847,7 +9847,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12150529b55f36';
+  var BUILD = '12150534f2c3e6';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12915,6 +12915,48 @@ window.openAsk = function () {
   var r0 = render; render = function () { var x = r0.apply(this, arguments); try { paint(); } catch (e) { } return x; };
   var rb = renderBehind; renderBehind = function () { var x = rb.apply(this, arguments); try { paint(); } catch (e) { } return x; };
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#mirBack')) { S.cmBossReq = null; } }, true);
+})();
+
+/* v269 · 방은미 매니저 첫 화면 정리 (지점장이 볼 때도 똑같이)
+   스크립트는 고객 카드 안 작은 📜 버튼 · TA/거절/연락처/명함 줄은 고객 목록 펼쳤을 때만 · 톡톡은 지원 대상 방만 (나머지는 「다른 지점원」) */
+(function () {
+  var css = document.createElement('style');
+  css.textContent = 'body.cmX #scrOpen{display:none!important}body.cmX:not(.cmOpen2):not(.cmOpen) #cmTabs{display:none!important}' +
+    '#cmScrB{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:99px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;margin-right:4px}' +
+    '#tkMoreRooms{display:block;width:calc(100% - 32px);margin:8px 16px;border:1.5px dashed #B9CCC5;background:#fff;border-radius:12px;padding:9px;font:inherit;font-size:13px;color:#5B6B66;font-weight:700}';
+  document.head.appendChild(css);
+  var fix = function () {
+    var on = !!(S.data && cmMode()); document.body.classList.toggle('cmX', on);
+    if (!on) return;
+    document.body.classList.toggle('cmOpen2', !!S.cmOpenL);
+    var nx = document.getElementById('cmNext');
+    if (nx && !document.getElementById('cmScrB')) {
+      var sk = nx.querySelector('[data-cmskip]');
+      if (sk) { var b = document.createElement('button'); b.id = 'cmScrB'; b.textContent = '📜 스크립트'; b.onclick = function (e) { e.preventDefault(); var o = document.getElementById('scrOpen'); if (o) o.click(); else { var sl = document.getElementById('scrSlot'); if (sl) sl.scrollIntoView({ behavior: 'smooth' }); } }; sk.parentNode.insertBefore(b, sk); }
+    }
+  };
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#cmListT')) setTimeout(fix, 30); }, true);
+  var keep = function (x) {
+    if (!x || !x.room || x.room === '@지점' || x.unread) return true;
+    var cm = S.data && S.data.cm; if (!cm || !cm.support || !cm.support.length) return true;
+    return cm.support.indexOf(x.room) >= 0 || ((cm.byTfa || {})[x.room] || 0) > 0;
+  };
+  var c0 = call;
+  call = function (fn) {
+    var p = c0.apply(this, arguments);
+    if (fn === 'apiTalkRooms' && p && p.then && S.data && cmMode()) return p.then(function (l) { S.tkRoomsHid = 0; if (S.tkAllRooms || !l) return l; var k = l.filter(keep); S.tkRoomsHid = l.length - k.length; return k; });
+    return p;
+  };
+  var more = function () {
+    var o = document.getElementById('tkMoreRooms');
+    if (!S.data || !cmMode() || S.tab !== 'talk' || !S.tkRoomsHid || S.tkAllRooms) { if (o) o.remove(); return; }
+    var host = document.getElementById('tkSSide') || document.querySelector('#app .list'); if (!host || o) return;
+    var b = document.createElement('button'); b.id = 'tkMoreRooms'; b.textContent = '＋ 다른 지점원 ' + S.tkRoomsHid;
+    b.onclick = function () { S.tkAllRooms = 1; call('apiTalkRooms', KEY).then(function (l) { S.tkRooms = l; render(); }); };
+    host.appendChild(b);
+  };
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { fix(); more(); } catch (e) { } return x; };
+  var rb = renderBehind; renderBehind = function () { var x = rb.apply(this, arguments); try { fix(); more(); } catch (e) { } return x; };
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
