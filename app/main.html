@@ -9840,7 +9840,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12141731dc405c';
+  var BUILD = '12141737c6243f';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -11777,6 +11777,38 @@ window.supFilesDl = function (id) {
   }, true);
   var r0 = render; render = function () { var x = r0.apply(this, arguments); try { if (where()) { load(); put(); } } catch (e) { } return x; };
   setInterval(function () { try { if (where()) { load(); if (!document.getElementById('dcCard')) put(); } } catch (e) { } }, 1500);
+})();
+
+/* v231 · 요청 정보 미리 불러오기: 실장님·매니저님 화면이 열려 있으면 아직 안 끝난 요청의 고객 정보·로그인·서류를 뒤에서 미리 받아 두고, 누르면 바로 보여 줌 */
+(function () {
+  var staff = function () { return S.data && (['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0 || (S.data.me.role === '지점장' && !mirror())); };
+  var C = {}, FRESH = 5 * 60000;
+  var fresh = function (id) { return C[id] && Date.now() - C[id].t < FRESH; };
+  var keep = function (id, d) { if (!d || d.err) return; C[id] = { t: Date.now(), d: d }; S.tkDet = S.tkDet || {}; if (!S.tkDet[id] || S.tkDet[id].err) S.tkDet[id] = d; };
+  var c0 = call; call = function (fn, k, id) {
+    if (fn === 'apiSupDetail' && fresh(id)) {
+      var hit = C[id].d;
+      c0('apiSupDetail', k, id).then(function (d) { keep(id, d); }, function () { });  // 뒤에서 최신으로
+      return Promise.resolve(hit);
+    }
+    var p = c0.apply(this, arguments);
+    if (fn === 'apiSupDetail') p.then(function (d) { keep(id, d); }, function () { });
+    if (fn === 'apiSupDetails') p.then(function (o) { Object.keys(o || {}).forEach(function (x) { keep(x, o[x]); }); }, function () { });
+    if (fn === 'apiSupSet' || fn === 'apiSupReply') { var rid = fn === 'apiSupReply' ? arguments[3] : id; delete C[rid]; if (S.tkDet) delete S.tkDet[rid]; }
+    return p;
+  };
+  var busy = 0, last = 0;
+  var pre = function () {
+    if (busy || !staff() || document.hidden || Date.now() - last < 60000) return;
+    var l = S.srList && S.srList.work; if (!l) return;
+    var ids = l.filter(function (r) { return r.st !== '완료' && r.st !== '취소'; }).map(function (r) { return r.id; }).filter(function (id) { return !fresh(id); });
+    last = Date.now(); if (!ids.length) return;
+    busy = 1;
+    var chunks = []; for (var i = 0; i < ids.length; i += 12) chunks.push(ids.slice(i, i + 12));
+    chunks.reduce(function (p, ch) { return p.then(function () { return call('apiSupDetails', KEY, ch).catch(function () { }); }); }, Promise.resolve()).then(function () { busy = 0; }, function () { busy = 0; });
+  };
+  setInterval(pre, 5000);
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { setTimeout(pre, 300); } catch (e) { } return x; };
 })();
 </script>
 </body>
