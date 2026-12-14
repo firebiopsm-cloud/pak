@@ -9838,7 +9838,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121414273b868e';
+  var BUILD = '121414384e5038';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -10881,7 +10881,11 @@ document.addEventListener('click', function (e) {
     var E = items.filter(function (d) { return kind(d) === 'E'; }), N = items.filter(function (d) { return kind(d) === 'N'; }), L = items.filter(function (d) { return kind(d) === 'L'; });
     var anchor = items[0], parent = anchor.parentNode, ref = document.getElementById('railPaste');
     var put = function (d) { parent.insertBefore(d, ref); };
-    E.forEach(put);
+    var inl = el.querySelector('[data-inl]');
+    if (inl && E.length) {  // v200: 세일즈플러스·보케어 등은 「사내」 칸에만 (김재현 제안)
+      var dv = inl.lastElementChild;
+      E.forEach(function (d) { var x = S.railL[Number(d.dataset.ri)] || {}, nm = String(x.co || '').slice(0, 3); [].slice.call(inl.querySelectorAll('a.ri')).forEach(function (a) { if (a.textContent.indexOf(nm) >= 0) a.remove(); }); inl.insertBefore(d, dv); });
+    } else E.forEach(put);
     if (N.length) { put(lab('🚗 손해보험', '#1F4E96')); N.forEach(put); }
     if (L.length) { put(lab('💗 생명보험', '#B4361E')); L.forEach(put); }
   };
@@ -10939,7 +10943,7 @@ document.addEventListener('click', function (e) {
     if (!document.getElementById('railPick')) { var b = document.createElement('button'); b.id = 'railPick'; b.title = '보일 원수사 고르기'; b.textContent = '⚙'; b.style.cssText = 'display:block;width:100%;margin-top:6px;border:1.5px dashed #9BB8AE;background:#fff;border-radius:10px;font-size:15px;padding:4px 0;cursor:pointer'; var p = document.getElementById('railPaste'); if (p) p.parentNode.insertBefore(b, p); b.onclick = pick; }
   };
   var pick = function () {
-    var hid = get(), L = (S.railL || []).map(function (x) { return x.co; });
+    var hid = get(), L = (S.railL || []).map(function (x) { return x.co; }).filter(function (co) { return /생명|라이프|손보|손해|화재|해상|AIA|ABL|메트|푸본|교보|동양|KDB|IBK|DGB|카디프|BNP|처브|AXA|악사|캐롯|ACE|AIG|MG/.test(co); });
     var draw = function () {
       openSheet('<h4>⚙ 원수사 줄에 보일 곳</h4><div class="sub">자주 쓰는 곳만 켜 두세요 · 이 PC에 기억해요</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px">' +
         L.map(function (co, i) { var on = hid.indexOf(co) < 0; return '<label style="display:flex;gap:8px;align-items:center;padding:8px 10px;border:1.5px solid ' + (on ? '#0F6B55' : '#DCE5E2') + ';border-radius:10px;font-size:13.5px;font-weight:800;cursor:pointer;background:' + (on ? '#F3FAF7' : '#fff') + '"><input type="checkbox" data-rp="' + i + '"' + (on ? ' checked' : '') + '>' + esc(co) + '</label>'; }).join('') +
