@@ -1293,7 +1293,8 @@ function loadPros() {
   call('apiProspects', KEY, S.as).then(function (l) { S.pros = l; if (S.tab === 'cust') renderBehind(); }).catch(toast);
 }
 function custHtml() {
-  var html = (!isPartner() && !cmMode() && !isSec() ? salesSeg() : '') + '<div class="top"><div><small><button class="link" style="border:0;background:none;padding:0;color:var(--g);font-weight:700;font-size:13px" data-tab-go="soon">‹ 더보기</button></small><h1>고객</h1></div>' +
+  var inS = !isPartner() && !cmMode() && !isSec();
+  var html = (inS ? salesSeg() : '') + '<div class="top"><div><small>' + (inS ? '내 고객 · 가망·신규 · 다음 할 일' : '<button class="link" style="border:0;background:none;padding:0;color:var(--g);font-weight:700;font-size:13px" data-tab-go="soon">‹ 더보기</button>') + '</small><h1>고객</h1></div>' +
     '<button class="pill" style="border:0" id="prosAdd">＋ 가망고객</button></div>' +
     '<div class="search"><input id="cq" type="search" placeholder="이름 또는 전화 뒷자리 4자리 (계약·가망 모두)" value="' + esc(S.cq || '') + '"></div>';
   if (S.cq && S.cres) {
@@ -5113,7 +5114,7 @@ function salesOn() { return S.tab === 'home' && !isPartner() && !cmMode() && !is
 function salesSeg() {
   var cur = S.tab === 'cust' ? 'cust' : (S.sTab || 'today');
   return '<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin:10px 14px 4px;background:#E4EBE8;border-radius:12px;padding:4px;position:sticky;top:0;z-index:4">' +
-    [['today', '오늘'], ['ta', 'TA'], ['ap', 'AP'], ['ct', '기계약자'], ['cust', '👥 고객'], ['req', '🙋 요청']].map(function (x) {
+    [['cust', '👥 고객'], ['today', '오늘'], ['ta', 'TA'], ['ap', 'AP'], ['ct', '기계약자'], ['req', '🙋 요청']].map(function (x) {
       var on = cur === x[0];
       return '<button data-stab="' + x[0] + '" style="border:0;border-radius:9px;padding:9px 0;font-weight:900;font-size:13px;background:' + (on ? (x[0] === 'req' ? '#FFF3C4' : '#fff') : 'transparent') + ';color:' + (on ? (x[0] === 'req' ? '#7A5A00' : 'var(--g)') : '#5F6F6B') + (on ? ';box-shadow:0 1px 3px #0002' : '') + '">' + x[1] + '</button>';
     }).join('') + '</div>';
@@ -9839,7 +9840,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12141617f13d78';
+  var BUILD = '12141623556746';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -11631,6 +11632,41 @@ document.addEventListener('click', function (e) {
   e.preventDefault(); e.stopPropagation();
   if (b.dataset.stab !== 'cust') { S.sTab = b.dataset.stab; S.tab = 'home'; render(); window.scrollTo(0, 0); }
 }, true);
+
+/* v223 · 영업 TA 칸에 「가망고객」 묶음: 내가 등록한 가망·신규 고객도 TA 목록에서 바로 (다음 할 일 날짜 순) */
+(function () {
+  var chipH = function (on, n) { return '<button data-tag="가망고객" style="flex:none;border:1.5px solid ' + (on ? 'var(--g)' : '#C9D6D1') + ';background:' + (on ? 'var(--g)' : '#fff') + ';color:' + (on ? '#fff' : '#3A4A46') + ';border-radius:99px;padding:5px 12px;font:inherit;font-size:13px;font-weight:800;cursor:pointer">가망고객' + (n != null ? ' ' + n : '') + '</button>'; };
+  var need = function () { if (!S.pros && !S.prosL) { S.prosL = 1; call('apiProspects', KEY, S.as).then(function (l) { S.pros = l; S.prosL = 0; if (salesOn()) renderBehind(); }).catch(function () { S.prosL = 0; }); } return S.pros; };
+  var st0 = salesTa; salesTa = function () {
+    var p = need(), n = p ? p.filter(function (x) { return x.stage !== '계약' && x.stage !== '종료'; }).length : null;
+    if (S.taG !== '가망고객') {
+      var h = st0.apply(this, arguments), i = h.indexOf('<button data-tag=');
+      return i < 0 ? h : h.slice(0, i) + chipH(false, n) + h.slice(i);
+    }
+    var saved = S.taG; S.taG = '이관 고객'; var h0 = st0.apply(this, arguments); S.taG = saved;
+    var a = h0.indexOf('<div style="display:flex;gap:6px;overflow-x:auto;margin:8px 20px 0">'), b = h0.indexOf('</div>', a);
+    var chips = a >= 0 ? h0.slice(a, b).replace(/(<button data-tag="[^"]*" style="flex:none;border:1.5px solid )var\(--g\);background:var\(--g\);color:#fff/g, '$1#C9D6D1;background:#fff;color:#3A4A46') + chipH(true, n) + '</div>' : '';
+    if (!p) return chips + '<div class="loading" style="padding:30px">가망고객 불러오는 중…</div>';
+    var q = (S.taQ || '').trim(), today = S.data.today;
+    var l = p.filter(function (x) { return x.stage !== '계약' && x.stage !== '종료' && (!q || String(x.name).indexOf(q) >= 0 || String(x.phone4 || '').indexOf(q) >= 0); });
+    l.sort(function (x, y) { return String(x.due || '9999').localeCompare(String(y.due || '9999')); });
+    return '<div style="margin:6px 20px 0"><input id="taQ" type="search" value="' + esc(S.taQ || '') + '" placeholder="🔍 이름 · 번호 4자리" autocomplete="off" style="width:100%;min-height:44px;border:1.5px solid var(--line2);border-radius:12px;padding:0 12px;font:inherit;font-size:15px"></div>' + chips +
+      '<div class="sec"><h2>가망고객 ' + l.length + '명</h2><button class="pill" style="border:0" id="prosAdd2">＋ 가망고객</button></div>' +
+      (l.length ? '<div class="list" style="margin:0 20px">' + l.map(function (x) {
+        var late = x.due && x.due < today, td = x.due === today;
+        return '<button class="item" data-cust="' + esc(x.id) + '"><span class="t"><span class="l1"><span class="chip c-pur">' + esc(x.stage || '첫 연락') + '</span><span class="nm">' + esc(x.name) + '</span></span><span class="l2">' + (late ? '<b class="warn">기한 지남 ' + esc(String(x.due).slice(5)) + '</b> · ' : td ? '<b class="warn">오늘</b> · ' : x.due ? esc(String(x.due).slice(5)) + ' · ' : '') + esc([x.next, x.src, x.phone4 ? '…' + x.phone4 : ''].filter(Boolean).join(' · ')) + '</span></span>' + CHEV + '</button>';
+      }).join('') + '</div>' : '<div class="empty">진행 중인 가망고객이 없어요</div>');
+  };
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('#prosAdd2'); if (!b) return; e.preventDefault(); prosSheet(); }, true);
+})();
+
+/* v224 · 영업을 누르면 「👥 고객」부터 (앱 열고 처음 한 번) */
+(function () {
+  var r0 = render; render = function () {
+    try { if (S.data && S.tab === 'home' && !S.salesLanded && typeof salesOn === 'function' && salesOn() && !mirror()) { S.salesLanded = 1; S.tab = 'cust'; } else if (S.tab === 'home') S.salesLanded = 1; } catch (e) { }
+    return r0.apply(this, arguments);
+  };
+})();
 </script>
 </body>
 </html>
