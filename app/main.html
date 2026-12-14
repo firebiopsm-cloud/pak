@@ -9838,7 +9838,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121413402ff291';
+  var BUILD = '12141347172529';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -10593,10 +10593,8 @@ document.addEventListener('click', function (e) {
   };
   window.custRegTalk = readSheet;
   /* ① 끌어다 놓기: 무엇을 할지 먼저 묻기 (window 단계에서 먼저 받음) */
-  window.addEventListener('drop', function (e) {
-    if (!mine() || !e.dataTransfer || !e.dataTransfer.files.length || document.querySelector('#layer .sheet')) return;
-    var files = Array.prototype.filter.call(e.dataTransfer.files, okF); if (!files.length) return;
-    e.preventDefault(); e.stopImmediatePropagation(); document.body.classList.remove('tkDragOn');
+  window.chooseDrop = function (files) {
+    if (!files.length) return;
     openSheet('<h4>📎 ' + files.length + '개 · 무엇을 할까요?</h4>' +
       '<button class="btn pri" id="dpReg" style="width:100%;margin-top:12px;min-height:54px;font-size:16px">👤 고객 등록 <small style="opacity:.8">카톡 캡처·명함을 읽어서</small></button>' +
       '<button class="btn" id="dpClaim" style="width:100%;margin-top:8px;min-height:50px;font-size:15.5px">💰 보험금 청구 <small class="mute">병원 서류</small></button>' +
@@ -10604,7 +10602,7 @@ document.addEventListener('click', function (e) {
     document.getElementById('dpReg').onclick = function () { readSheet(files.slice(0, 6), ''); };
     document.getElementById('dpClaim').onclick = function () { S.srR = null; supReqSheet(null, '보험금 청구'); S.srR.files = files.slice(0, 40); supReqSheet(); };
     document.getElementById('dpReq').onclick = function () { S.srR = null; supReqSheet(null); S.srR.files = files.slice(0, 5); supReqSheet(); };
-  }, true);
+  };
   /* ② 고객 정보 같은 글을 보내면: 등록할지 한 번만 묻기 */
   var looks = function (v) {
     if (/보험금|청구|영수증/.test(v)) return false;
@@ -10622,7 +10620,7 @@ document.addEventListener('click', function (e) {
     document.getElementById('lkReg').onclick = function () { inp.value = ''; S.tkDraft = ''; readSheet([], v); };
     document.getElementById('lkSend').onclick = function () { closeSheet(); skip = v; var b = document.getElementById('tkSend'); if (b) b.click(); setTimeout(function () { skip = ''; }, 1500); };
   };
-  window.addEventListener('click', intercept, true);
+  // v194: 글은 막지 않고 보내면서 자동 처리 (아래 v194)
   /* ③ ＋ 서랍 맨 앞에 「👤 고객 등록」 (사진 불러오기) */
   var fin = document.createElement('input'); fin.type = 'file'; fin.accept = 'image/*,application/pdf'; fin.multiple = true; fin.style.display = 'none'; document.body.appendChild(fin);
   fin.onchange = function () { var fs = Array.prototype.filter.call(fin.files || [], okF); fin.value = ''; if (fs.length) readSheet(fs.slice(0, 6), ''); };
@@ -10681,6 +10679,74 @@ document.addEventListener('click', function (e) {
   /* 서버가 준 받는 사람 목록 따로 기억 (화면이 S.tk.sups를 바꿔도 「방은미 매니저」 방이 사라지지 않게) */
   var c0 = call;
   call = function (fn) { var p = c0.apply(this, arguments); if (fn === 'apiTalkList' && p && p.then) p.then(function (r) { if (r && r.room && S.data && r.room === S.data.me.name) S.tkSrvSups = (r.sups || []).slice(); }, function () { }); return p; };
+})();
+
+/* v194 · 톡톡 자동 처리: 보내면 그대로 톡이 가고, 앱이 읽어서 알아서 요청
+ *  「윤혜정 실장님께 홍길동님 보장분석 요청드려요」 → 내 고객이면 바로 요청 / 인적사항·주민번호·카톡 캡처 → 신규 등록 + 요청 · 잘못되면 ↩ 취소 */
+(function () {
+  var mine = function () { return S.data && S.tab === 'talk' && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) < 0 && S.tkRoom !== '@지점' && !S.tkStat && !!S.data.who; };
+  var okF = function (f) { return /^image\//.test(f.type) || f.type === 'application/pdf'; };
+  var css = document.createElement('style');
+  css.textContent = '#taBox{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9400;width:min(460px,calc(100vw - 24px));background:#fff;border:2px solid #0F6B55;border-radius:16px;box-shadow:0 8px 26px rgba(0,0,0,.22);padding:12px 14px;font-size:14px;line-height:1.5}#taBox .x{float:right;border:0;background:none;font-size:18px;color:#888;cursor:pointer}#taBox .rw{display:flex;gap:8px;align-items:center;padding:5px 0;border-top:1px solid #EEF1F0}#taBox .rw:first-of-type{border-top:0}#taBox .un{margin-left:auto;border:1.5px solid #C0392B;color:#C0392B;background:#fff;border-radius:9px;font-weight:800;font-size:12.5px;padding:3px 9px;cursor:pointer}';
+  document.head.appendChild(css);
+  var box = function (html, keep) {
+    var b = document.getElementById('taBox'); if (b) b.remove();
+    b = document.createElement('div'); b.id = 'taBox'; b.innerHTML = '<button class="x">×</button>' + html; document.body.appendChild(b);
+    b.querySelector('.x').onclick = function () { b.remove(); };
+    if (!keep) setTimeout(function () { if (b.parentNode) b.remove(); }, 15000);
+    return b;
+  };
+  var TO = function (t) { return /방은미|매니저/.test(t) ? '방은미 매니저님' : '윤혜정 실장님'; };
+  var show = function (r, text) {
+    var h = '';
+    if (r.done.length) h += '<b style="color:#0F6B55">✅ 자동으로 요청했어요</b>' + r.done.map(function (d) { return '<div class="rw">' + (d.isNew ? '<span class="chip c-or">🆕 신규 등록</span>' : '<span class="chip c-teal">내 고객</span>') + '<span><b>' + esc(d.cust) + '</b> · ' + esc(srLabel ? srLabel(d.type) : d.type) + ' → ' + TO(text) + '</span><button class="un" data-taun="' + esc(d.id) + '">↩ 취소</button></div>'; }).join('');
+    if (r.fail.length) h += '<div style="margin-top:6px;color:#B4361E;font-size:13px">' + r.fail.map(function (f) { return '⚠ ' + esc((f.cust || '') + ' ' + f.why); }).join('<br>') + '</div>';
+    if (r.ask.length) h += r.ask.map(function (a, i) { return '<div style="margin-top:8px"><b>🔎 ' + esc(a.name) + ' 고객이 ' + a.cands.length + '명이에요 · 누구인가요?</b>' + a.cands.map(function (c) { return '<div class="rw"><span>' + esc(c.name) + ' <span class="mute" style="font-size:12px">' + esc([c.birth, c.phone4 ? '…' + c.phone4 : '', c.grp].filter(Boolean).join(' · ')) + '</span></span><button class="un" style="border-color:#0F6B55;color:#0F6B55" data-tapick="' + esc(c.id + '|' + a.type) + '">이 분</button></div>'; }).join('') + '</div>'; }).join('');
+    if (!h) return;
+    var b = box(h, !!r.ask.length);
+    b.querySelectorAll('[data-taun]').forEach(function (u) { u.onclick = function () { b.remove(); srCancel(u.dataset.taun); }; });
+    b.querySelectorAll('[data-tapick]').forEach(function (u) { u.onclick = function () { var p = u.dataset.tapick.split('|'); u.disabled = true; u.textContent = '요청 중…'; call('apiTalkAuto', KEY, S.as, text, [], { custId: p[0], type: p[1] }).then(function (x) { show(x, text); refresh(); }).catch(toast); }; });
+  };
+  var refresh = function () { S.srList = null; try { if (typeof loadTalk === 'function') setTimeout(loadTalk, 600); } catch (e) { } };
+  var intent = function (v) { return /(보장\s*분석|정보\s*(제공\s*)?동의|고객\s*등록|배서)/.test(v) && /요청|부탁|해\s*주|드려|드립|해줘|넣어/.test(v); };
+  var looksNew = function (v) { return /\d{6}\s*-?\s*[1-8]\d{6}/.test(v) || (/01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}/.test(v) && (/\d{6}\s*-?\s*[1-8]/.test(v) || /(시|구|동|로|길)\s*\d/.test(v))); };
+  /* ① 글: 막지 않고 그대로 보내면서 뒤에서 자동 처리 */
+  window.addEventListener('click', function (e) {
+    var sd = e.target && e.target.closest && e.target.closest('#tkSend'); if (!sd || !mine()) return;
+    var inp = document.getElementById('tkIn'), v = inp ? inp.value.trim() : '';
+    if (!v || /보험금|청구|영수증/.test(v) || !(intent(v) || looksNew(v))) return;
+    box('<b>🔎 읽고 있어요…</b><div class="mute" style="font-size:12.5px">' + (looksNew(v) ? '인적사항 → 신규 고객 등록 후 요청' : '고객 찾아서 요청') + '</div>', true);
+    call('apiTalkAuto', KEY, S.as, v, []).then(function (r) {
+      var b = document.getElementById('taBox'); if (b) b.remove();
+      if (r.kind === 'notfound') { box('<b>🔎 글에서 내 고객 이름을 못 찾았어요</b><div style="font-size:13px;margin-top:4px">신규 고객이면 이름·연락처·생년월일(주민번호)을 같이 보내 주시거나 카톡 캡처를 끌어다 놓아 주세요</div>'); return; }
+      show(r, v); refresh();
+    }).catch(function (m) { var b = document.getElementById('taBox'); if (b) b.remove(); toast(m.message || m); });
+  }, true);
+  /* ② 캡처 끌어다 놓기: AI가 보고 신규 고객이면 등록+요청, 병원 서류면 보험금 청구 화면 */
+  window.addEventListener('drop', function (e) {
+    if (!mine() || !e.dataTransfer || !e.dataTransfer.files.length || document.querySelector('#layer .sheet')) return;
+    var files = Array.prototype.filter.call(e.dataTransfer.files, okF); if (!files.length) return;
+    e.preventDefault(); e.stopImmediatePropagation(); document.body.classList.remove('tkDragOn');
+    auto(files);
+  }, true);
+  var auto = function (files) {
+    var inp = document.getElementById('tkIn'), v = inp ? inp.value.trim() : '';
+    box('<b>🔎 캡처 ' + files.length + '장을 읽고 있어요…</b><div class="mute" style="font-size:12.5px">신규 고객이면 등록하고 윤혜정 실장님께 요청까지 해요 · 병원 서류면 보험금 청구로 열어요</div>', true);
+    Promise.all(files.slice(0, 5).map(function (f) { return new Promise(function (res) { shrinkImg(f, res); }); })).then(function (fs) { return call('apiTalkAuto', KEY, S.as, v, fs); }).then(function (r) {
+      var b = document.getElementById('taBox'); if (b) b.remove();
+      if (r.kind === 'claim') { S.srR = null; supReqSheet(null, '보험금 청구'); S.srR.files = files.slice(0, 40); supReqSheet(); toast('병원 서류 같아요 · 보험금 청구로 열었어요'); return; }
+      if (r.kind === 'none' || (!r.done.length && !r.fail.length && !r.ask.length)) { if (window.chooseDrop) window.chooseDrop(files); return; }
+      if (inp && v) { inp.value = ''; S.tkDraft = ''; }
+      show(r, v); refresh();
+    }).catch(function (m) { var b = document.getElementById('taBox'); if (b) b.remove(); toast(m.message || m); if (window.chooseDrop) window.chooseDrop(files); });
+  };
+  window.talkAutoFiles = auto;
+  /* 예전 노란 「고객 정보 같아요」 칸은 끔 (자동으로 처리하니까) */
+  var sg0 = tkSugCheck; tkSugCheck = function (v) { if (mine()) { var b = document.getElementById('tkSug'); if (b) b.innerHTML = ''; return; } return sg0.apply(this, arguments); };
+  /* 안내 문구 */
+  var cv = document.querySelector('#tkDropCover div'); if (cv) cv.textContent = '📎 놓으면 앱이 읽어요 · 신규 고객은 등록+요청 / 병원 서류는 보험금 청구';
+  var ph0 = function () { var i = document.getElementById('tkIn'); if (i && mine() && !i.dataset.ph194) { i.dataset.ph194 = 1; i.placeholder = '예: 윤혜정 실장님께 홍길동님 보장분석 요청드려요'; } };
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { ph0(); } catch (e) { } return x; };
 })();
 </script>
 </body>
