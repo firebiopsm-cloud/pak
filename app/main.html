@@ -9524,6 +9524,63 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
       (r ? '<div class="mute" style="font-size:12.5px;margin-top:6px;line-height:1.7">' + (ok.length ? '✅ ' + ok.map(function (x) { return esc(x.name); }).join(' · ') + '<br>' : '') + (no.length ? '⬜ 아직: <b style="color:#17211E">' + no.map(function (x) { return esc(x.name); }).join(' · ') + '</b>' : '🎉 모두 완료') + '</div>' : '') + '</div>';
   };
 })();
+/* v175 · 통화 결과 창 메모: 결과 버튼 위로, 임시 저장, 메모만 저장, 지난 메모 보기 */
+(function () {
+  var K = function (id) { return 'tamemo|' + id; };
+  var get = function (id) { try { return localStorage.getItem(K(id)) || ''; } catch (e) { return ''; } };
+  var put = function (id, v) { try { if (v) localStorage.setItem(K(id), v); else localStorage.removeItem(K(id)); } catch (e) { } };
+  var c0 = call;
+  call = function (fn) {
+    var a = arguments, p = c0.apply(this, a);
+    if ((fn === 'apiLogTA' || fn === 'apiAddMemo') && p && p.then) p.then(function () { put(a[3], ''); }, function () { });
+    return p;
+  };
+  var cs0 = callSheet;
+  callSheet = function (id) {
+    cs0.apply(this, arguments);
+    try { fix(id); } catch (e) { }
+  };
+  function fix(id) {
+    var m = document.getElementById('memo'), rb = document.querySelector('[data-res]');
+    if (!m || !rb) return;
+    var mLbl = m.previousElementSibling, box = rb.parentNode, rLbl = box.previousElementSibling;
+    var wrap = document.createElement('div');
+    wrap.innerHTML = '<div class="lbl">📝 메모 · 먼저 적고 아래 결과를 누르세요</div>';
+    wrap.appendChild(m);
+    var bar = document.createElement('div');
+    bar.className = 'g2'; bar.style.marginTop = '6px';
+    bar.innerHTML = '<button class="btn" id="memoOnly" style="min-height:38px;font-size:13px">💾 메모만 저장</button><button class="btn" id="memoHist" style="min-height:38px;font-size:13px">📒 지난 메모 보기</button>';
+    wrap.appendChild(bar);
+    var hist = document.createElement('div'); hist.id = 'memoHistBox'; wrap.appendChild(hist);
+    if (mLbl && mLbl.classList.contains('lbl')) mLbl.remove();
+    box.parentNode.insertBefore(wrap, rLbl && rLbl.classList.contains('lbl') ? rLbl : box);
+    m.style.minHeight = '64px';
+    m.value = get(id);
+    m.addEventListener('input', function () { put(id, m.value.trim() ? m.value : ''); });
+    var save = function (after) {
+      var v = m.value.trim();
+      if (!v) { if (after) after(); else toast('메모를 적어 주세요'); return; }
+      call('apiAddMemo', KEY, S.as, id, v).then(function () { toast('메모를 저장했어요 · 고객 기록에서 볼 수 있어요'); m.value = ''; if (after) after(); else showHist(); })
+        .catch(function (e) { toast(e); });
+    };
+    document.getElementById('memoOnly').onclick = function () { save(); };
+    document.getElementById('memoHist').onclick = showHist;
+    function showHist() {
+      hist.innerHTML = '<div class="note" style="margin-top:6px">불러오는 중…</div>';
+      call('apiCustDetail', KEY, S.as, id).then(function (c) {
+        var h = (c.ta || []).map(function (x) { return { d: x.date, t: x.res, m: x.memo, by: x.by }; })
+          .concat((c.memos || []).map(function (x) { return { d: x.at, t: '메모', m: x.text, by: x.by }; }))
+          .filter(function (x) { return x.m; })
+          .sort(function (a, b) { return String(b.d).localeCompare(String(a.d)); }).slice(0, 5);
+        hist.innerHTML = '<div class="card" style="margin:8px 0 0;padding:8px 12px;background:var(--bg)">' + (h.length ? h.map(function (x) {
+          return '<div style="font-size:12.5px;padding:5px 0;border-top:1px solid #EEF1F0"><b>' + esc(x.t || '-') + '</b> <span class="mute">' + esc(String(x.d).slice(0, 16)) + (x.by ? ' · ' + esc(x.by) : '') + '</span><div>' + esc(x.m) + '</div></div>';
+        }).join('') : '<div class="mute" style="font-size:12.5px">아직 남긴 메모가 없어요</div>') + '</div>';
+      }).catch(function () { hist.innerHTML = '<div class="note" style="margin-top:6px">불러오지 못했어요</div>'; });
+    }
+    var cb = document.getElementById('closeBtn');
+    if (cb) cb.onclick = function () { save(function () { S.chain = false; closeSheet(); }); };
+  }
+})();
 </script>
 </body>
 </html>
