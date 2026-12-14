@@ -9840,7 +9840,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12142049b046d3';
+  var BUILD = '121420558b755c';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12383,6 +12383,37 @@ window.supFilesDl = function (id) {
   };
   var r0 = render; render = function () { var o = r0.apply(this, arguments); try { paint(); } catch (e) { } return o; };
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-ttx="end"]')) setTimeout(paint, 50); }, true);
+})();
+
+/* v255 · ＋ 도구 서랍 위에 「▼ 내리기」 (아래로 쓸어내려도 닫힘) · 톡톡은 열면 항상 마지막 대화로 */
+(function () {
+  var css = document.createElement('style');
+  css.textContent = '#tkDrDown{display:none;width:100%;border:0;background:none;padding:2px 0 8px;cursor:pointer;color:#6B7A76;font:inherit;font-size:12.5px;font-weight:800}#tkDrDown i{display:block;width:44px;height:5px;border-radius:9px;background:#C9D6D1;margin:0 auto 4px}body.tkDr #tkDrDown{display:block}';
+  document.head.appendChild(css);
+  var close = function () { var p = document.getElementById('tkPlus'); if (S.tkDr && p) p.click(); };
+  var addDown = function () {
+    var dr = document.getElementById('tkDrawer'); if (!dr || document.getElementById('tkDrDown')) return;
+    var b = document.createElement('button'); b.id = 'tkDrDown'; b.innerHTML = '<i></i>▼ 내리기'; b.onclick = close;
+    dr.insertBefore(b, dr.firstChild);
+    var y0 = null;
+    dr.addEventListener('touchstart', function (e) { y0 = e.touches[0].clientY; }, { passive: true });
+    dr.addEventListener('touchend', function (e) { if (y0 != null && e.changedTouches[0].clientY - y0 > 70) close(); y0 = null; }, { passive: true });
+  };
+  var toEnd = function () {
+    window.scrollTo(0, document.body.scrollHeight);
+    var el = document.getElementById('tkList');
+    while (el && el !== document.body) { if (el.scrollHeight > el.clientHeight + 4) el.scrollTop = el.scrollHeight; el = el.parentElement; }
+  };
+  window.tkToEnd = toEnd;
+  var lastRoom = null, lastN = -1;
+  var after = function () {
+    addDown();
+    if (S.tab !== 'talk') { lastRoom = null; return; }
+    var room = (S.tk && S.tk.room) || S.tkRoom || '', n = S.tk && S.tk.list ? S.tk.list.length : 0;
+    if (room !== lastRoom || n !== lastN) { lastRoom = room; lastN = n; [50, 400, 1200].forEach(function (t) { setTimeout(toEnd, t); }); }
+  };
+  var r0 = render; render = function () { var o = r0.apply(this, arguments); try { after(); } catch (e) { } return o; };
+  var t0 = talkDraw; talkDraw = function () { var o = t0.apply(this, arguments); try { after(); } catch (e) { } return o; };
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
