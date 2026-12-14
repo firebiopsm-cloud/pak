@@ -9839,7 +9839,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12141559428cba';
+  var BUILD = '12141608a41f9b';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -11566,6 +11566,25 @@ document.addEventListener('click', function (e) {
     load().then(function () { toast('🔄 ' + (S.asSupName || S.data.who) + '님 화면을 새로 불러왔어요'); try { if (S.tab === 'talk') loadTalk(); } catch (x) { } })
       .catch(function (m) { toast(m && m.message || m); var c = document.getElementById('mirRe'); if (c) { c.disabled = false; c.textContent = '🔄 새로고침'; } });
   }, true);
+})();
+
+/* v219 · 톡톡 빨리 열기: 방마다 마지막 대화를 기억해 두었다가 바로 보여 주고, 새 내용은 뒤에서 받아 바꿔 끼움 */
+(function () {
+  var mem = {}, LK = function (room) { return 'tkc_' + KEY + '_' + room; };
+  var get = function (room) { if (mem[room]) return mem[room]; try { var v = JSON.parse(localStorage.getItem(LK(room)) || 'null'); if (v && v.room === room) return (mem[room] = v); } catch (e) { } return null; };
+  var put = function (r) { if (!r || !r.room) return; mem[r.room] = r; try { localStorage.setItem(LK(r.room), JSON.stringify({ room: r.room, me: r.me, sups: r.sups, list: (r.list || []).slice(-40) })); } catch (e) { } };
+  var lt = loadTalk; loadTalk = function () {
+    try {
+      var room = talkRoom();
+      if (room && (!S.tk || S.tk.room !== room)) { var c = get(room); if (c) { S.tk = c; if (S.tab === 'talk') talkDraw(true); } }
+    } catch (e) { }
+    return lt.apply(this, arguments);
+  };
+  var c0 = call; call = function (fn) {
+    var p = c0.apply(this, arguments);
+    if (fn === 'apiTalkList') p.then(put, function () { });
+    return p;
+  };
 })();
 </script>
 </body>
