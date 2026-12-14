@@ -9840,7 +9840,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '1214204212db0e';
+  var BUILD = '12142048283a42';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -11560,7 +11560,7 @@ document.addEventListener('click', function (e) {
     var h = '<div class="h"><span>🤖 톡톡이와 대화 중 · 이어서 입력하면 톡톡이가 답해요</span><button data-ttx="end">대화 끝내기</button></div>' +
       H().map(function (m) { return '<div class="' + (m.role === 'user' ? 'q' : 'a') + '">' + esc(m.text) + '</div>'; }).join('') +
       (busy ? '<div class="a">생각하는 중…</div>' : '') +
-      '<div>' + (perf ? '<button data-ttx="perf">📊 자세히 보기 (현황)</button>' : '') + '<button data-ttx="send">실장님·매니저님께 이 질문 보내기</button></div>';
+      '<div>' + (perf ? '<button data-ttx="perf">📊 자세히 보기 (현황)</button>' : '') + (H().some(function (m) { return m.role === 'user'; }) ? '<button data-ttx="send">실장님·매니저님께 이 질문 보내기</button>' : '') + '</div>';
     if (!old) { old = document.createElement('div'); old.id = 'ttAns'; list.appendChild(old); }
     old.innerHTML = h; try { old.scrollIntoView({ block: 'end' }); } catch (e) { }
   };
@@ -12337,6 +12337,46 @@ window.supFilesDl = function (id) {
     if (box) { var old = box.querySelector('.tip'); if (old) old.remove(); var d = document.createElement('div'); d.className = 'a tip'; d.textContent = tip; var hp = box.querySelector('#ttHelp'); (hp || box).after ? (hp ? hp.after(d) : box.appendChild(d)) : box.appendChild(d); try { d.scrollIntoView({ block: 'end' }); } catch (x) { } }
     else toast('✍ 양식 무시하고 그냥 붙여넣어도 알아서 잘 알아들을게요! 😊');
   }, true);
+})();
+
+/* v253 · 화면 안의 톡톡이: 오른쪽 아래 🤖 + 「눌러주세요」 말풍선 → 누르면 인사말 + 도와줄 수 있는 버튼 */
+(function () {
+  var css = document.createElement('style');
+  css.textContent = '#ttBot{position:fixed;right:14px;bottom:250px;z-index:60;display:flex;align-items:center;gap:6px;border:0;background:none;padding:0;cursor:pointer}' +
+    '#ttBot .av{width:58px;height:58px;border-radius:20px;background:#fff;border:2.5px solid #0F6B55;box-shadow:0 6px 18px #0F6B5540;display:flex;align-items:center;justify-content:center;font-size:32px;animation:ttBob 2.4s ease-in-out infinite}' +
+    '#ttBot .bb{background:#0F6B55;color:#fff;font-weight:900;font-size:13px;padding:7px 11px;border-radius:14px 14px 4px 14px;box-shadow:0 4px 12px #0003;white-space:nowrap}' +
+    '@keyframes ttBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}body.ttOn #ttBot{display:none}';
+  document.head.appendChild(css);
+  var where = function () {
+    if (!S.data || S.asRole) return false;
+    var staff = ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0;
+    if (staff) return false;
+    if (S.tab === 'talk') return typeof talkOwner === 'function' && talkOwner() && S.tkRoom !== '@지점' && !S.tkStat;
+    return S.tab === 'main';
+  };
+  var greet = function () {
+    var nm = S.data.who || S.data.me.name, t = typeof ttl === 'function' ? ttl(nm) : '';
+    return '안녕하세요 ' + nm + ' ' + t + '님 🙂 저는 톡톡이에요!\n고객등록, 보장분석, 정보동의, 보험금 청구, 애스크나우 같은 걸 도와드릴 수 있어요~\n아래 버튼을 누르거나 편하게 말 걸어 주세요.';
+  };
+  var open = function () {
+    S.ttHist = S.ttHist || [];
+    if (!S.ttHist.length || S.ttHist[S.ttHist.length - 1].text !== greet()) S.ttHist.push({ role: 'ai', text: greet() });
+    S.ttChat = 1;
+    if (S.tab !== 'talk') { S.tab = 'talk'; S.tkRoom = ''; }
+    render();
+    setTimeout(function () { var a = document.getElementById('ttAns'); if (a) try { a.scrollIntoView({ block: 'end' }); } catch (e) { } var i = document.getElementById('tkIn'); if (i) i.focus(); }, 300);
+  };
+  var paint = function () {
+    var b = document.getElementById('ttBot'), on = where();
+    document.body.classList.toggle('ttOn', !!S.ttChat && S.tab === 'talk');
+    if (!on) { if (b) b.remove(); return; }
+    if (b) return;
+    b = document.createElement('button'); b.id = 'ttBot'; b.setAttribute('aria-label', '톡톡이 부르기');
+    b.innerHTML = '<span class="bb">눌러주세요 👋</span><span class="av">🤖</span>';
+    b.onclick = open; document.body.appendChild(b);
+  };
+  var r0 = render; render = function () { var o = r0.apply(this, arguments); try { paint(); } catch (e) { } return o; };
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-ttx="end"]')) setTimeout(paint, 50); }, true);
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
