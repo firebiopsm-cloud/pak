@@ -9840,7 +9840,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121419588cde2d';
+  var BUILD = '121420069fc5d9';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12140,7 +12140,7 @@ window.supFilesDl = function (id) {
     return Promise.all(list).then(function (a) { return a.filter(Boolean); });
   };
   var row = function (c) {
-    return '<button class="btn" id="mv2Row" data-mv2="img" style="width:100%;margin-top:8px;font-size:13.5px;border-color:#0F6B55;color:#0F6B55">🖼 같은 문자 + 고객용 리포트 · 명함 · 리포트 예시 (카톡·문자)</button>';
+    return '<button class="btn" id="mv2Row" data-mv2="img" style="width:100%;margin-top:8px;font-size:13.5px;border-color:#0F6B55;color:#0F6B55">🖼 문자 + 이미지 3장 (고객용 리포트 · 명함 · 예시) 차례로 보내기</button>';
   };
   var put = function (c) {
     try {
@@ -12165,15 +12165,34 @@ window.supFilesDl = function (id) {
           }).then(function (r) {
             var txt = moveText2(c, r[0]); b.disabled = false;
             if (k === 'sms') { location.href = smsUrl(c.phone, txt); return; }
-            try { copy(txt); } catch (e) { }
             var fs = r[1] || [];
-            if (fs.length && navigator.canShare && navigator.canShare({ files: fs })) {
-              navigator.share({ files: fs, text: txt, title: '보험 점검 리포트 예시' }).then(function () { toast('보냈어요 · 문구가 빠졌으면 붙여넣기 하세요 (복사돼 있어요)'); }).catch(function () { });
-              toast('📋 문구는 복사해 뒀어요 · 받는 사람 고르고 붙여넣기도 돼요');
-            } else {
+            var canShare = fs.length && navigator.canShare && navigator.canShare({ files: fs }) && !IS_PC;
+            if (!canShare) {
+              try { copy(txt); } catch (e) { }
               fs.forEach(function (f, i) { setTimeout(function () { var x = document.createElement('a'); x.href = URL.createObjectURL(f); x.download = f.name; document.body.appendChild(x); x.click(); x.remove(); }, i * 600); });
-              toast('🖼 고객용 리포트·명함·리포트 예시를 저장하고 문구를 복사했어요 · 카톡에 같이 보내세요');
+              toast('🖼 이미지를 저장하고 문구를 복사했어요 · 고객 문자창에 붙여 보내세요');
+              return;
             }
+            // ① 그 고객 문자창으로 바로 (문구) → ② 돌아오면 이미지만 공유 (방금 보낸 고객이 최근 대화 맨 위)
+            window.__mvImgs = { fs: fs, name: c.name, phone: c.phone };
+            var show = function () {
+              if (document.hidden || !window.__mvImgs) return;
+              document.removeEventListener('visibilitychange', show);
+              var old = document.getElementById('mvStep2'); if (old) old.remove();
+              var d = document.createElement('div'); d.id = 'mvStep2';
+              d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:84px;z-index:9999;background:#fff;border:2px solid #0F6B55;border-radius:16px;padding:12px 14px;box-shadow:0 6px 24px #0003;font-size:14px';
+              d.innerHTML = '<b>② ' + esc(window.__mvImgs.name) + ' 고객님께 이미지 ' + fs.length + '장 보내기</b><div class="mute" style="font-size:12.5px;margin:3px 0 8px">공유 창 → 메시지 → 최근 대화 맨 위 ' + esc(window.__mvImgs.name) + '님(' + esc(String(window.__mvImgs.phone).slice(-4)) + ') 선택</div>' +
+                '<div style="display:flex;gap:6px"><button id="mvGo" class="btn pri" style="flex:2;min-height:42px">🖼 이미지 보내기</button><button id="mvNo" class="btn" style="flex:1;min-height:42px">닫기</button></div>';
+              document.body.appendChild(d);
+              document.getElementById('mvNo').onclick = function () { d.remove(); window.__mvImgs = null; };
+              document.getElementById('mvGo').onclick = function () {
+                var m = window.__mvImgs; if (!m) return;
+                navigator.share({ files: m.fs, title: m.name + ' 고객님 자료' }).then(function () { d.remove(); window.__mvImgs = null; toast('🖼 이미지를 보냈어요'); }).catch(function () { });
+              };
+            };
+            document.addEventListener('visibilitychange', show);
+            location.href = smsUrl(c.phone, txt);
+            toast('① ' + c.name + ' 고객님 문자창을 열어요 · 보내고 돌아오면 이미지 보내기 버튼이 떠요');
           }).catch(function (m) { b.disabled = false; toast(String(m && m.message || m)); });
         };
       });
