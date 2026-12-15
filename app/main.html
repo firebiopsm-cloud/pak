@@ -10000,7 +10000,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12152333ac9b54';
+  var BUILD = '12160547bbd3d9';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -11730,7 +11730,7 @@ document.addEventListener('click', function (e) {
     var h = '<div class="h"><span>🤖 톡톡이와 대화 중 · 이어서 입력하면 톡톡이가 답해요</span><button data-ttx="end">대화 끝내기</button></div>' +
       H().map(function (m) { return '<div class="' + (m.role === 'user' ? 'q' : 'a') + '">' + esc(m.text) + '</div>'; }).join('') +
       (busy ? '<div class="a">생각하는 중…</div>' : '') +
-      '<div>' + (perf ? '<button data-ttx="perf">📊 자세히 보기 (현황)</button>' : '') + (H().some(function (m) { return m.role === 'user'; }) ? '<button data-ttx="send">실장님·매니저님께 이 질문 보내기</button>' : '') + '</div>';
+      '<div>' + (perf ? '<button data-ttx="perf">📊 자세히 보기 (현황)</button>' : '') + (window.ttRouteBtn ? window.ttRouteBtn(H()) : '') + '</div>';
     if (!old) { old = document.createElement('div'); old.id = 'ttAns'; list.appendChild(old); }
     old.innerHTML = h; try { old.scrollIntoView({ block: 'end' }); } catch (e) { }
   };
@@ -11738,7 +11738,7 @@ document.addEventListener('click', function (e) {
     var hl = H(), lu = hl.filter(function (m) { return m.role === 'user'; }).pop();
     if (lu && lu.text === v && Date.now() - (lu.t || 0) < 4000) return;  // v250: 같은 말 연속 전송 막기
     hl.push({ role: 'user', text: v, t: Date.now() }); S.ttChat = 1; draw(true);
-    call('apiTtChat', KEY, S.as || '', H().slice(-12)).then(function (r) { H().push({ role: 'ai', text: r && r.text || '잘 모르겠어요.' }); draw(); })
+    Promise.race([call('apiTtChat', KEY, S.as || '', H().slice(-12)), new Promise(function (_, no) { setTimeout(function () { no('답이 너무 늦어요 😥 인터넷이 잠깐 끊겼을 수 있어요. 한 번 더 보내 주세요.'); }, 75000); })]).then(function (r) { H().push({ role: 'ai', text: r && r.text || '잘 모르겠어요.' }); draw(); })
       .catch(function (m) { H().push({ role: 'ai', text: String(m && m.message || m) }); draw(); });
   };
   window.addEventListener('click', function (e) {
@@ -11747,10 +11747,10 @@ document.addEventListener('click', function (e) {
       e.preventDefault(); e.stopPropagation(); var k = x.dataset.ttx;
       if (k === 'end') { S.ttChat = 0; S.ttHist = []; draw(); }
       else if (k === 'perf') { S.ttChat = 0; draw(); S.tab = 'perf'; render(); window.scrollTo(0, 0); }
-      else if (k === 'send') { var q = H().filter(function (m) { return m.role === 'user'; }).pop(); S.ttChat = 0; draw(); var inp = document.getElementById('tkIn'); if (q && inp) { inp.value = q.text; var sd = document.getElementById('tkSend'); S.ttBypass = 1; if (sd) sd.click(); S.ttBypass = 0; } }
+      else if (k === 'send') { var q = H().filter(function (m) { return m.role === 'user'; }).pop(), nm = x.dataset.to === 'mgr' ? tkMgrName() : tkSecName(); S.ttChat = 0; draw(); S.tkSup = nm; S.tkTo = [nm]; try { render(); } catch (z) { } var inp = document.getElementById('tkIn'); if (q && inp) { inp.value = q.text; var sd = document.getElementById('tkSend'); S.ttBypass = 1; if (sd) sd.click(); S.ttBypass = 0; toast((x.dataset.to === 'mgr' ? '🙋 ' + nm + ' 매니저님' : '🧾 ' + nm + ' 실장님') + ' 방으로 보냈어요'); } }
       return;
     }
-    var sd = e.target && e.target.closest && e.target.closest('#tkSend'); if (!sd || S.ttBypass || !S.data || S.tab !== 'talk' || S.tkRoom === '@지점' || S.tkStat) return;
+    var sd = e.target && e.target.closest && e.target.closest('#tkSend'); if (!sd || S.ttBypass || !S.data || S.tab !== 'talk' || S.tkRoom === '@지점' || S.tkStat || (S.tkSup && S.tkSup !== '*')) return;  // v320: 실장님·매니저님 방 글은 그분께
     var inp = document.getElementById('tkIn'), v = inp ? inp.value.trim() : '';
     if (!v || STAFF.test(v) || (REQ.test(v) && /요청|부탁|해\s*주|드려|해줘|좀/.test(v))) return;  // 요청은 원래대로 자동 요청
     // v240: 내 톡톡에서는 기본이 톡톡이 대화 · 요청·고객 정보(주민번호·전화번호·여러 줄 붙여넣기)·보험사 등록 말만 원래대로
@@ -12919,6 +12919,7 @@ window.openAsk = function () {   /* v296: 애스크나우는 바로 열면 「�
     var inp = document.getElementById('tkIn'); if (!inp) return;
     var v = String(inp.value || '').trim().replace(/[!?.~ ]+$/, '');
     var pm = v.match(/^(?:📍\s*)?([가-힣0-9\s]{2,20}?(?:동|구|시|군|읍|면|리|역|가|로|길))\s*(?:근처|주변|쪽|에\s*사는|사는|인근)\s*(?:에\s*)?(?:있는\s*)?(?:고객|분)?(?:님)?(?:들)?\s*(?:좀\s*)?(?:알려\s*줘|보여\s*줘|찾아\s*줘|있어|누구야|뭐야)?$/);
+    if (!pm) pm = v.match(/^(?:📍\s*)?([가-힣0-9\s]{2,20}?(?:동|구|시|군|읍|면|역))\s*(?:에\s*)?(?:있는\s*|사는\s*)?(?:고객|분)(?:님)?(?:들)?\s*(?:좀\s*)?(?:알려\s*줘|보여\s*줘|찾아\s*줘|있어|누구야|뭐야|목록)?$/);  // v320: 「송파구 고객들좀」
     if (pm && !/^내\s*/.test(pm[1])) { e.preventDefault(); e.stopImmediatePropagation(); inp.value = ''; S.tkDraft = ''; try { nearSheet(pm[1].trim()); } catch (x) { } return; }
     if (!/^(📍\s*)?(내\s*주변|주변\s*고객|근처\s*고객|내\s*근처)(\s*(고객|보여\s*줘|찾아\s*줘|알려\s*줘))*$/.test(v)) return;
     e.preventDefault(); e.stopImmediatePropagation();
@@ -14733,6 +14734,143 @@ document.addEventListener('click', function (e) {
     };
     setTimeout(add, 80); setTimeout(add, 400);
   }, true);
+})();
+
+/* v320 · 톡톡 정리: ① 톡톡이 방 = AI 전용(사람 대화는 각자 방, 보낼 땐 담당자 한 분 방으로) ② 「○○ 고객 어디 살아?」 주소·길안내 ③ 입력줄 한 줄 + ＋ 기능판(입력칸 바로 위) + 🎤 말로 채팅 */
+(function () {
+  var staffR = function () { return S.data && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0; };
+  var aiRoom = function () { return S.data && S.tab === 'talk' && !staffR() && S.tkRoom !== '@지점' && !S.tkStat && (!S.tkSup || S.tkSup === '*') && !(window.tk2IsG && window.tk2IsG()); };
+  var SEC_T = /(청구|고객\s*등록|고등|등록|배서|서류|주민|계약\s*변경|해지|증권|정보\s*확인|명의|수익자)/;
+  var MGR_T = /(보장\s*분석|분석|AP|재방문|TA|콜|가망|상담\s*준비|정보\s*동의|동의)/i;
+  var who = function (t) { var a = t.search(SEC_T), b = t.search(MGR_T); if (a < 0 && b < 0) return ''; if (a < 0) return 'mgr'; if (b < 0) return 'sec'; return a <= b ? 'sec' : 'mgr'; };
+  /* ① 톡톡이 답 아래: 실장님·매니저님 일일 때만 담당자 버튼 하나 */
+  window.ttRouteBtn = function (hist) {
+    var q = (hist || []).filter(function (m) { return m.role === 'user'; }).pop(); if (!q) return '';
+    var w = who(String(q.text || '')); if (!w) return '';
+    return w === 'sec' ? '<button data-ttx="send" data-to="sec">🧾 ' + esc(tkSecName()) + ' 실장님께 요청하기</button>' : '<button data-ttx="send" data-to="mgr">🙋 ' + esc(tkMgrName()) + ' 매니저님께 요청하기</button>';
+  };
+  /* ① 톡톡이 방에서 사람에게 가는 글은 두 분 다가 아니라 한 분 방으로 */
+  window.addEventListener('click', function (e) {
+    var sd = e.target && e.target.closest && e.target.closest('#tkSend'); if (!sd || S.ttBypass || !aiRoom()) return;
+    var inp = document.getElementById('tkIn'), v = inp ? String(inp.value || '').trim() : ''; if (!v) return;
+    var sec = tkSecName(), mgr = tkMgrName();
+    var toM = new RegExp(mgr + '|매니저').test(v), toS = new RegExp(sec + '|실장').test(v);
+    var w = toM && !toS ? 'mgr' : toS && !toM ? 'sec' : (who(v) || 'sec'), nm = w === 'mgr' ? mgr : sec;
+    S.tkSup = nm; S.tkTo = [nm];
+    setTimeout(function () { try { render(); } catch (x) { } toast((w === 'mgr' ? '🙋 ' + nm + ' 매니저님' : '🧾 ' + nm + ' 실장님') + ' 방으로 보냈어요'); }, 400);
+  }, true);
+  /* ① 톡톡이 방에는 실장님·매니저님과 나눈 사람 대화를 섞지 않음 (자동 알림·요청 표시는 그대로) */
+  var tl0 = talkListHtml; talkListHtml = function (tk) {
+    try {
+      if (aiRoom() && tk && tk.list && S.data.who) {
+        var st = [tkSecName(), tkMgrName()];
+        var L = tk.list.filter(function (m) { if (m.role === '자동') return true; if (st.indexOf(m.who) >= 0) return false; if (m.to && st.some(function (n) { return String(m.to).indexOf(n) >= 0; })) return false; return true; });
+        if (L.length !== tk.list.length) { var c = {}; for (var k in tk) c[k] = tk[k]; c.list = L; arguments[0] = c; }
+      }
+    } catch (x) { }
+    return tl0.apply(this, arguments);
+  };
+  /* ② 「○○ 고객 어디 살아?」 → 주소 + 길안내 + 고객 카드 */
+  var LOC = /^([가-힣A-Za-z]{2,6})\s*(?:고객)?\s*(?:님)?\s*(?:은|는|이|가|의)?\s*(?:어디\s*(?:살아|사세요|사셔|살지|사는지|살아요|야|에\s*살아)|(?:집\s*)?주소(?:\s*(?:알려\s*줘|뭐야|좀|어디야?|알려\s*줄래))?|집\s*(?:이\s*)?어디(?:야)?|위치(?:\s*알려\s*줘)?|길\s*안내(?:\s*해\s*줘)?|가는\s*길)\s*[?？!.~]*$/;
+  var addH = function (role, text) { S.ttHist = S.ttHist || []; S.ttHist.push({ role: role, text: text, t: Date.now() }); S.ttChat = 1; };
+  var showOne = function (c, nm) {
+    call('apiCustDetail', KEY, S.as, c.id).then(function (d) {
+      var a = String(d && d.addr || '').trim();
+      addH('ai', a ? '📍 ' + nm + ' 고객님 주소: ' + a : '📍 ' + nm + ' 고객님은 주소가 비어 있어요. 고객 카드에서 넣어 주세요.'); try { render(); } catch (x) { }
+      openSheet('<h4>📍 ' + esc(nm) + ' 고객님</h4><div class="sub">' + (a ? esc(a) : '주소가 아직 없어요') + '</div>' + (a ? navBtns(a, nm + ' 고객님') : '') +
+        '<button class="btn" id="locCard" style="width:100%;margin-top:10px">👤 고객 카드 열기</button><button class="btn" id="locX" style="width:100%;margin-top:8px">닫기</button>');
+      try { if (a) prepNav(a); } catch (x) { }
+      document.getElementById('locX').onclick = closeSheet;
+      document.getElementById('locCard').onclick = function () { try { custSheet(c.id); } catch (x) { } };
+    }).catch(function (m) { addH('ai', '주소를 불러오지 못했어요 · ' + (m && m.message || m)); try { render(); } catch (x) { } });
+  };
+  var p0 = window.tkPre;
+  window.tkPre = function (e) {
+    var b = e.target.closest && e.target.closest('#tkSend'), inp = document.getElementById('tkIn');
+    if (b && inp && S.data && S.tab === 'talk' && S.tkRoom !== '@지점' && !staffR()) {
+      var v = String(inp.value || '').trim(), m = v.match(LOC);
+      if (m && !/^(내|우리|지점|여기|거기|그|이)$/.test(m[1])) {
+        e.preventDefault(); e.stopImmediatePropagation(); inp.value = ''; S.tkDraft = '';
+        var nm = m[1].replace(/님$/, ''); addH('user', v); try { render(); } catch (x) { }
+        call('apiSupFind', KEY, S.as, nm).then(function (l) {
+          l = (l || []).filter(function (c) { return c && c.id && !c.card; });
+          var ex = l.filter(function (c) { return c.name === nm; }); if (ex.length) l = ex;
+          if (!l.length) { addH('ai', '「' + nm + '」 고객님을 내 고객에서 찾지 못했어요. 이름을 다시 확인해 주세요.'); render(); return; }
+          if (l.length === 1) return showOne(l[0], l[0].name);
+          addH('ai', nm + ' 고객님이 ' + l.length + '분이에요. 아래 창에서 골라 주세요.'); render();
+          openSheet('<h4>어느 ' + esc(nm) + ' 고객님인가요?</h4>' + l.slice(0, 10).map(function (c, i) { return '<button class="btn" data-locp="' + i + '" style="width:100%;margin-top:8px;text-align:left">' + esc(c.name) + (c.birth ? ' · ' + esc(String(c.birth).slice(0, 6)) : '') + (c.phone ? ' · ' + esc(String(c.phone).slice(-4)) : '') + '</button>'; }).join(''));
+          document.querySelectorAll('[data-locp]').forEach(function (x) { x.onclick = function () { var c = l[Number(x.dataset.locp)]; closeSheet(); showOne(c, c.name); }; });
+        }).catch(function (er) { addH('ai', '고객을 찾지 못했어요 · ' + (er && er.message || er)); try { render(); } catch (x) { } });
+        return;
+      }
+    }
+    if (p0) return p0(e);
+  };
+  /* ③ 입력줄: 한 줄로 길게 · ＋ = 입력칸 바로 위 기능판 · 📎는 기능판 안 · 동그란 ➤ · 🎤 */
+  var css = document.createElement('style');
+  css.textContent = 'body.tkA #ttRow{display:none!important}body.tkA #tkMF{display:none!important}' +
+    'body.tkA #tkPlus{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;border-radius:50%!important;padding:0!important;align-self:flex-end}body.tkA.tkPO #tkPlus{background:#0F6B55!important;color:#fff!important;border-color:#0F6B55!important}' +
+    'body.tkA #tkIn{border-radius:22px!important;min-height:44px!important;padding:11px 46px 11px 16px!important;line-height:1.35!important;max-height:120px!important}' +
+    'body.tkA #tkSend{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;border-radius:50%!important;padding:0!important;font-size:0!important;align-self:flex-end;flex:0 0 auto}body.tkA #tkSend::before{content:"➤";font-size:19px}' +
+    '#tkMic{flex:0 0 auto;align-self:flex-end;width:36px;height:36px;margin:0 0 4px -46px;border:0;border-radius:50%;background:#EEF3F1;font-size:17px;cursor:pointer;position:relative;z-index:2;padding:0}#tkMic.on{background:#E0533B;color:#fff;box-shadow:0 0 0 5px #E0533B33;animation:micP 1s infinite alternate}@keyframes micP{to{box-shadow:0 0 0 9px #E0533B22}}' +
+    '#tkPanel{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 4px;padding:10px 4px 8px;margin:0 0 6px;background:#F6F9F8;border:1px solid #E3E8E6;border-radius:16px}#tkPanel button{border:0;background:none;font:inherit;font-size:11.5px;font-weight:800;color:#17211E;cursor:pointer;padding:2px 0;line-height:1.25}#tkPanel i{font-style:normal;display:flex;width:44px;height:44px;margin:0 auto 4px;border-radius:14px;background:#fff;border:1px solid #E3E8E6;align-items:center;justify-content:center;font-size:21px}' +
+    '#tkLis{display:flex;align-items:center;gap:8px;background:#FFF4F1;border:1px solid #F5D5CC;border-radius:12px;padding:8px 12px;margin:0 0 6px;font-size:13px;color:#B23A22;font-weight:800}#tkLis small{margin-left:auto;font-weight:600;color:#7a5a52}';
+  document.head.appendChild(css);
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var split = function (t) { var m = String(t || '').trim().match(/^(\S+)\s+(.+)$/); return m && !/[가-힣A-Za-z0-9]/.test(m[1]) ? [m[1], m[2]] : ['•', String(t || '').trim()]; };
+  var tiles = function () {
+    var out = [], row = document.getElementById('ttRow');
+    if (row) [].slice.call(row.querySelectorAll('button')).forEach(function (b, i) { if (b.offsetParent === null && getComputedStyle(b).display === 'none') return; var t = split(b.textContent); if (/톡톡이$/.test(t[1])) return; out.push({ ic: t[0], tx: t[1], go: function () { b.click(); } }); });
+    if (!out.some(function (x) { return /주변/.test(x.tx); })) out.push({ ic: '📍', tx: '내 주변 고객', go: function () { try { nearSheet(); } catch (x) { } } });
+    if (document.getElementById('tkMF')) out.push({ ic: '📎', tx: '서류·사진', go: function () { var f = document.getElementById('tkMF'); if (f) f.click(); } });
+    out.push({ ic: '⋯', tx: '더 보기', go: function () { window.__tkRaw = 1; var p = document.getElementById('tkPlus'); if (p) p.click(); window.__tkRaw = 0; } });
+    return out;
+  };
+  var T = [];
+  var padL = function (h) { var l = document.getElementById('tkList'); if (!l) return; if (l.__pb0 == null) l.__pb0 = parseFloat(getComputedStyle(l).paddingBottom) || 0; l.style.paddingBottom = h ? (l.__pb0 + h) + 'px' : ''; if (!h) l.__pb0 = null; };
+  var close = function () { var p = document.getElementById('tkPanel'); if (p) { p.remove(); padL(0); } document.body.classList.remove('tkPO'); };
+  var open = function () {
+    var bar = document.getElementById('tkBar'), inp = document.getElementById('tkIn'); if (!bar || !inp) return;
+    var rowIn = inp.parentElement; T = tiles();
+    var p = document.createElement('div'); p.id = 'tkPanel';
+    p.innerHTML = T.map(function (t, i) { return '<button data-tkt="' + i + '"><i>' + esc(t.ic) + '</i>' + esc(t.tx) + '</button>'; }).join('');
+    rowIn.parentNode.insertBefore(p, rowIn); document.body.classList.add('tkPO');
+    padL(p.offsetHeight + 6); setTimeout(function () { try { window.scrollTo(0, document.documentElement.scrollHeight); } catch (x) { } }, 30);
+  };
+  document.addEventListener('click', function (e) {
+    if (!document.body.classList.contains('tkA')) return;
+    var t = e.target.closest && e.target.closest('[data-tkt]');
+    if (t) { e.preventDefault(); e.stopImmediatePropagation(); var f = T[Number(t.dataset.tkt)]; close(); if (f) f.go(); return; }
+    var pl = e.target.closest && e.target.closest('#tkPlus');
+    if (pl && !window.__tkRaw) { e.preventDefault(); e.stopImmediatePropagation(); if (document.getElementById('tkPanel')) close(); else open(); return; }
+    if (e.target.closest && e.target.closest('#tkSend')) close();
+  }, true);
+  /* 🎤 말로 채팅: 말한 대로 입력칸에 채움 · 보내기는 직접 (잘못 알아들은 말이 그냥 가지 않게) */
+  var rec = null, base = '';
+  var lis = function (on) { var l = document.getElementById('tkLis'), inp = document.getElementById('tkIn'); if (!on) { if (l) l.remove(); return; } if (l || !inp) return; l = document.createElement('div'); l.id = 'tkLis'; l.innerHTML = '🎙 듣고 있어요…<small>말이 끝나면 자동으로 멈춰요 · 다시 누르면 멈춤</small>'; inp.parentElement.parentNode.insertBefore(l, inp.parentElement); };
+  var stopMic = function () { try { rec && rec.stop(); } catch (x) { } };
+  var startMic = function () {
+    if (!SR) { toast('이 기기에서는 말로 입력이 안 돼요 · 키보드의 🎤를 써 주세요'); return; }
+    var inp = document.getElementById('tkIn'); if (!inp) return;
+    close(); base = String(inp.value || ''); if (base && !/\s$/.test(base)) base += ' ';
+    rec = new SR(); rec.lang = 'ko-KR'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+    rec.onresult = function (ev) { var t = ''; for (var i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript; var x = document.getElementById('tkIn'); if (!x) return; x.value = base + t; S.tkDraft = x.value; try { tkGrow(x); } catch (z) { } try { x.dispatchEvent(new Event('input', { bubbles: true })); } catch (z) { } };
+    rec.onerror = function (ev) { if (ev && ev.error === 'not-allowed') toast('마이크 권한을 허용해 주세요 (주소창 왼쪽 🔒 › 마이크)'); else if (ev && ev.error === 'no-speech') toast('말소리가 안 들렸어요 · 다시 눌러 주세요'); };
+    rec.onend = function () { rec = null; lis(false); var m = document.getElementById('tkMic'); if (m) m.classList.remove('on'); var x = document.getElementById('tkIn'); if (x) { try { x.focus(); } catch (z) { } } };
+    try { rec.start(); lis(true); var m = document.getElementById('tkMic'); if (m) m.classList.add('on'); } catch (x) { toast('마이크를 켜지 못했어요'); }
+  };
+  document.addEventListener('click', function (e) { var m = e.target.closest && e.target.closest('#tkMic'); if (!m) return; e.preventDefault(); e.stopImmediatePropagation(); if (rec) stopMic(); else startMic(); }, true);
+  var paint = function () {
+    var inp = document.getElementById('tkIn'), on = !!(inp && S.tab === 'talk');
+    document.body.classList.toggle('tkA', on); if (!on) { close(); return; }
+    if (inp.placeholder && !/말하듯|메시지/.test(inp.placeholder)) { } 
+    if (!document.getElementById('tkMic')) { var b = document.createElement('button'); b.id = 'tkMic'; b.type = 'button'; b.title = '말로 입력'; b.textContent = '🎤'; if (!SR) b.style.opacity = '.45'; inp.parentNode.insertBefore(b, inp.nextSibling); }
+    if (rec) { var m = document.getElementById('tkMic'); if (m) m.classList.add('on'); lis(true); }
+  };
+  var later = function () { setTimeout(paint, 0); setTimeout(paint, 120); };
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); later(); return x; };
+  var td = talkDraw; talkDraw = function () { var x = td.apply(this, arguments); later(); return x; };
+  var rb = renderBehind; renderBehind = function () { var x = rb.apply(this, arguments); later(); return x; };
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
