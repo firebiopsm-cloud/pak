@@ -10000,7 +10000,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121520160edebb';
+  var BUILD = '12152032779af0';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -14598,7 +14598,7 @@ document.addEventListener('click', function (e) {
     var me = S.data.me.name, cur = avaMap_()[me];
     openSheet('<h4>🎨 ' + (first ? '내 톡톡 캐릭터를 골라 주세요' : '내 톡톡 캐릭터') + '</h4><div class="sub">' + (first ? '실장님·매니저님 톡톡에 내 이름 옆에 보여요 · 나중에 왼쪽 「내 캐릭터」에서 언제든 바꿀 수 있어요' : '누르면 바로 바뀌어요 · 지점원 모두에게 보여요') + '</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px">' +
       AVA_SET.map(function (a, i) { return '<button data-avai2="' + i + '" style="aspect-ratio:1;border-radius:16px;border:2.5px solid ' + (cur === i ? 'var(--g)' : 'transparent') + ';background:' + a[1] + ';font-size:34px;cursor:pointer">' + a[0] + '</button>'; }).join('') +
-      '</div><button class="btn" id="ava2None" style="width:100%;margin-top:12px">' + (first ? '나중에 고를게요 (이름 글자로)' : '이름 글자로 (기본)') + '</button>' + (pushOn() ? '' : '<button class="btn" id="ava2Push" style="width:100%;margin-top:8px;background:#FEE500;border:0;font-weight:800">🔔 앱 닫아도 톡톡 알림 켜기</button>'));
+      '</div><button class="btn" id="ava2None" style="width:100%;margin-top:12px">' + (first ? '나중에 고를게요 (이름 글자로)' : '이름 글자로 (기본)') + '</button>' + (pushOn() ? '<button class="btn" data-pushtest="1" style="width:100%;margin-top:8px">🔔 알림 시험 보내기 (이 기기·내 다른 기기)</button>' : '<button class="btn" id="ava2Push" style="width:100%;margin-top:8px;background:#FEE500;border:0;font-weight:800">🔔 앱 닫아도 톡톡 알림 켜기</button>'));
     var set = function (i) { var m = avaMap_(); if (i == null) delete m[me]; else m[me] = i; LS('avaM', JSON.stringify(m)); closeSheet(); try { render(); } catch (e) { } if (i == null && first) return; call('apiAvatarSet', KEY, i == null ? -1 : i).then(function (m2) { if (m2) { S.avaM = m2; LS('avaM', JSON.stringify(m2)); } toast('캐릭터를 바꿨어요'); }).catch(toast); };
     document.querySelectorAll('[data-avai2]').forEach(function (b) { b.onclick = function () { set(Number(b.dataset.avai2)); }; });
     document.getElementById('ava2None').onclick = function () { set(null); };
@@ -14655,6 +14655,16 @@ document.addEventListener('click', function (e) {
   var r0 = render; render = function () { if (S.tkRoom !== lastRoom) { lastRoom = S.tkRoom; S.bossTkF = ''; } var x = r0.apply(this, arguments); setTimeout(paint, 0); return x; };
   setInterval(paint, 1500);
 })();
+
+/* v315 · 알림 시험: ① 이 기기에서 바로 알림 띄워 보기(휴대폰 설정 확인) ② 서버에서 내 기기들로 보내기 */
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('[data-pushtest]'); if (!b) return;
+  e.preventDefault(); e.stopImmediatePropagation(); b.disabled = true; b.textContent = '보내는 중…';
+  var local = function () { try { return navigator.serviceWorker.ready.then(function (r) { return r.showNotification('🔔 이 기기 알림 확인', { body: '이게 보이면 이 기기 알림 설정은 정상이에요', icon: 'icon-192.png', tag: 'local-test' }); }).then(function () { return '이 기기 알림 띄움'; }); } catch (er) { return Promise.resolve('이 기기 알림 못 띄움'); } };
+  local().catch(function (er) { return '이 기기 알림 못 띄움 (' + (er && er.message || er) + ')'; }).then(function (l) {
+    return call('apiPushTestMe', KEY).then(function (r) { return l + ' · 서버 보냄 ' + r.ok + '/' + r.n + '대' + (r.bad ? ' · 끊긴 기기 ' + r.bad + '대 정리' : ''); }, function (m) { return l + ' · 서버 실패: ' + m; });
+  }).then(function (msg) { b.disabled = false; b.textContent = '🔔 알림 시험 보내기 (이 기기·내 다른 기기)'; openSheet('<h4>🔔 알림 시험 결과</h4><div class="note" style="font-size:14px;line-height:1.7">' + esc(msg) + '<br><br>· 알림이 <b>2개</b>(이 기기 확인 + 서버 알림) 떠야 정상이에요<br>· 하나도 안 뜨면: 휴대폰 설정 › 알림 › 크롬(또는 서울중앙지점) 허용<br>· 「이 기기 확인」만 뜨면 서버 알림 문제라 지점장님께 알려 주세요</div><button class="btn" style="width:100%;margin-top:12px" onclick="closeSheet()">닫기</button>'); });
+}, true);
 </script>
 <script type="text/plain" id="h2cSrc">/*!
  * html2canvas 1.4.1 <https://html2canvas.hertzen.com>

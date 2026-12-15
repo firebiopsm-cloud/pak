@@ -7,7 +7,7 @@ self.addEventListener('push', function (e) {
   var title = n.title || d.title || '💬 톡톡', body = n.body || d.body || '';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cl) {
     var focused = cl.some(function (c) { return c.focused && c.visibilityState === 'visible'; });
-    if (focused) return;   // 지금 앱을 보고 있으면 알림 대신 화면에 바로 떠요
+    if (focused && d.test !== '1') return;   // 지금 앱을 보고 있으면 알림 대신 화면에 바로 떠요
     return self.registration.showNotification(title, { body: body, icon: n.icon || 'icon-192.png', badge: 'favicon.png', tag: n.tag || 'talk', renotify: true, data: { link: link } });
   }));
 });
