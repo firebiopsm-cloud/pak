@@ -261,6 +261,15 @@ var IS_PC = !/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent) && !(nav
 var EXT = IN_GAS || IS_PC ? '_blank' : '_self'; // 구글 틀 안·PC 브라우저에서는 새 창, 휴대폰 앱 화면에서는 바로
 function call(fn) {
   var args = Array.prototype.slice.call(arguments, 1);
+  /* v309: 같은 읽기 요청이 동시에 여러 번 나가면 한 번만 보내고 결과를 나눠 씀 */
+  var DD = { apiTalkRooms: 1, apiSupList: 1, apiMyCusts: 1, apiNotices: 1, apiReqBoard: 1, apiCmFeed: 1, apiMyPerf: 1, apiAccList: 1, apiProspects: 1, apiTalkList: 1, apiTalkPing: 1, apiAvatars: 1 };
+  if (!DD[fn]) return callBase_.apply(this, arguments);
+  var IF = callBase_.__if || (callBase_.__if = {}), dk = fn + '|' + JSON.stringify(args);
+  if (IF[dk]) return IF[dk].then(function (d) { try { return JSON.parse(JSON.stringify(d)); } catch (e) { return d; } });
+  var pr = callBase_.apply(this, arguments); IF[dk] = pr; var clr = function () { delete IF[dk]; }; pr.then(clr, clr); return pr;
+}
+function callBase_(fn) {
+  var args = Array.prototype.slice.call(arguments, 1);
   /* v309: 톡톡에 주민번호 13자리를 쓰면 뒷자리 가림 · 파이어베이스로 바로 전달 */
   if (fn === 'apiTalkSend' && typeof args[2] === 'string') {
     var mk = args[2].replace(/(\d{6})\s*-?\s*([1-8])\d{6}(?!\d)/g, '$1-$2●●●●●●');
@@ -3811,10 +3820,19 @@ function talkHtml() {
 }
 function talkListHtml(tk) {
   if (!tk.list.length) return '<div style="text-align:center;padding:40px 0;color:#3E5266;font-size:14px">💬 첫 메시지를 보내 보세요<br><span style="font-size:12.5px;opacity:.8">아래 📊 보장분석 · ✍ 정보동의 버튼으로 바로 요청할 수 있어요</span></div>';
-  var me = S.data.me.name, prev = '';
+  var me = S.data.me.name, prev = '', pw = '';
   return tk.list.map(function (m) {
     var mine = m.who === me, day = m.t.slice(0, 10), dh = '';
-    if (day !== prev) { prev = day; dh = '<div style="text-align:center;font-size:11.5px;margin:10px 0 6px;color:#3E5266">' + esc(day.slice(5).replace('-', '/')) + '</div>'; }
+    if (day !== prev) { prev = day; pw = ''; dh = '<div style="text-align:center;font-size:11.5px;margin:10px 0 6px;color:#3E5266">' + esc(day.slice(5).replace('-', '/')) + '</div>'; }
+    /* v309: 남이 쓴 글은 캐릭터 + 큰 이름 (같은 사람이 이어 쓰면 첫 글에만) */
+    if (!mine && m.role !== '자동') {
+      var cont = pw === m.who + '|' + m.t.slice(0, 16); pw = m.who + '|' + m.t.slice(0, 16);
+      return dh + '<div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:' + (cont ? 4 : 8) + 'px">' + (cont ? '<div style="width:40px;flex:0 0 40px"></div>' : avaHtml(m.who, 40)) + '<div style="display:flex;flex-direction:column;align-items:flex-start;min-width:0;flex:1">' +
+        (cont ? '' : '<div style="margin:0 2px 3px;display:flex;align-items:baseline;gap:6px"><b style="font-size:15px;color:#1B2B3A">' + esc(m.who) + '</b>' + (m.role && m.role !== 'TFA' ? '<span style="font-size:11px;color:#3E5266">' + esc(m.role) + '</span>' : '') + '<span style="font-size:11px;color:#3E5266">' + esc(m.t.slice(11, 16)) + '</span></div>') +
+        ((m.to && !(cmEff() && S.tkRoom && S.tkRoom !== '@지점')) ? '<div class="mute" style="font-size:11px;margin:0 4px 2px">→ ' + esc(m.to.split(',').join(' · ')) + '</div>' : '') +
+        '<div style="max-width:86%;padding:9px 12px;border-radius:4px 14px 14px 14px;background:#fff;box-shadow:0 1px 1px rgba(0,0,0,.08);color:#191919;font-size:15.5px;line-height:1.5;white-space:pre-wrap;word-break:break-all;' + (/^live/.test(m.id) ? 'opacity:.85' : '') + '">' + esc(m.text) + '</div>' + talkCards(m, tk.room) + '</div></div>';
+    }
+    pw = '';
     if (m.role === '자동') return dh + '<div style="text-align:center;margin:6px 0 10px"><span style="display:inline-block;background:rgba(0,0,0,.14);border-radius:99px;padding:5px 12px;font-size:12.5px;color:#fff">' + esc(m.text) + ' <span class="mute" style="font-size:11px">' + esc(m.who + ' · ' + m.t.slice(11, 16)) + '</span>' + (mine && m.ur != null ? (m.ur ? ' <b style="color:#FFE066;font-size:11px">안 읽음</b>' : ' <span style="font-size:11px;opacity:.8">읽음</span>') : '') + '</span>' + tkCancelBtn(m) + '</div>';
     return dh + '<div style="display:flex;flex-direction:column;align-items:' + (mine ? 'flex-end' : 'flex-start') + ';margin-bottom:8px"><div class="mute" style="font-size:11px;margin:0 4px 2px">' + (mine && m.ur ? '<b style="color:#E0A800;font-size:12px;margin-right:4px">' + m.ur + '</b>' : '') + esc((mine ? '' : m.who + ' · ') + m.t.slice(11, 16)) + '</div>' +
       ((m.to && !(cmEff() && S.tkRoom && S.tkRoom !== '@지점')) ? '<div class="mute" style="font-size:11px;margin:0 4px 2px">→ ' + esc(m.to.split(',').join(' · ')) + '</div>' : '') + '<div style="max-width:82%;padding:9px 12px;border-radius:' + (mine ? '14px 4px 14px 14px' : '4px 14px 14px 14px') + ';background:' + (mine ? '#FEE500' : '#fff') + ';border:0;box-shadow:0 1px 1px rgba(0,0,0,.08);color:#191919;font-size:15.5px;line-height:1.5;white-space:pre-wrap;word-break:break-all">' + esc(m.text) + '</div>' + talkCards(m, tk.room) + '</div>';
@@ -9980,7 +9998,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12151840817680';
+  var BUILD = '1215191351fa94';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -14376,6 +14394,78 @@ window.tkFileRoute = function (e) {
       });
     };
   })();
+})();
+
+/* v309 · 톡톡 캐릭터 · 이름 크게 · 앱이 닫혀 있어도 톡톡 알림 */
+var AVA_SET = [['🐶', '#FFE3C2'], ['🐱', '#FFE9A8'], ['🐻', '#E9D6C3'], ['🐼', '#E6E9EE'], ['🦊', '#FFD8C2'], ['🐰', '#FCE3EC'], ['🐯', '#FFE0B2'], ['🦁', '#FFEBB5'], ['🐨', '#DDE5EE'], ['🐸', '#D9F2D6'], ['🐧', '#D6E6F7'], ['🐥', '#FFF4B8'], ['🦄', '#EEDDF7'], ['🐳', '#D3ECF7'], ['🌻', '#FFF1C9'], ['⭐', '#FFF0B3']];
+var AVA_BG = ['#0F6B5C', '#1F4E96', '#B4561E', '#7A3FA0', '#2E7D32', '#C2185B', '#00838F', '#5D4037'];
+function avaMap_() { if (!S.avaM) { try { S.avaM = JSON.parse(localStorage.getItem('avaM') || '{}') || {}; } catch (e) { S.avaM = {}; } } return S.avaM; }
+function avaHtml(name, sz) {
+  sz = sz || 40; name = String(name || '');
+  var c = avaMap_()[name], a = (c != null && AVA_SET[c]) || (name === '톡톡이' ? ['🤖', '#E3EAF7'] : null);
+  var box = 'width:' + sz + 'px;height:' + sz + 'px;flex:0 0 ' + sz + 'px;border-radius:' + Math.round(sz * 0.38) + 'px;display:flex;align-items:center;justify-content:center;';
+  if (a) return '<div style="' + box + 'background:' + a[1] + ';font-size:' + Math.round(sz * 0.6) + 'px">' + a[0] + '</div>';
+  var h = 0; name.split('').forEach(function (ch) { h = (h * 31 + ch.charCodeAt(0)) >>> 0; });
+  return '<div style="' + box + 'background:' + AVA_BG[h % AVA_BG.length] + ';color:#fff;font-weight:800;font-size:' + Math.round(sz * 0.42) + 'px">' + esc(name.length >= 3 ? name.charAt(1) : name.charAt(0)) + '</div>';
+}
+(function () {
+  var PUSH_CFG = { apiKey: 'AIzaSyDyQ82rG9OBapAN0TROpKlVV4_SI4fQFJE', authDomain: 'seoul-jungang-branch-app.firebaseapp.com', projectId: 'seoul-jungang-branch-app', messagingSenderId: '972452082716', appId: '1:972452082716:web:7e196c88838af7ee0a1bd9' };
+  var VAPID = 'BIQgKufGgjUW9YixZGAh_xUjxQUytta2WfRvtny7oMQzx8Fxm1Y276xDlEIuKvbSQj8xtRzW00B0NJC52pfHBtg';
+  var V = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  var js = function (src) { return new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }); };
+  var pushOk = function () { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && location.protocol === 'https:'; };
+  var iosNeedHome = function () { var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); var sa = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches); return ios && !sa; };
+  var reg = function () { try { return localStorage.getItem('pushOn') === '1'; } catch (e) { return false; } };
+  window.pushSetup = function (ask) {
+    if (!pushOk()) return Promise.reject(iosNeedHome() ? '아이폰은 Safari에서 「홈 화면에 추가」한 앱 아이콘으로 열어야 알림을 켤 수 있어요' : '이 기기·브라우저는 알림을 지원하지 않아요');
+    return (ask ? Notification.requestPermission() : Promise.resolve(Notification.permission)).then(function (p) {
+      if (p !== 'granted') throw '알림이 막혀 있어요. 휴대폰 설정 › 알림에서 이 앱(또는 크롬)을 허용해 주세요';
+      return navigator.serviceWorker.register('sw.js');
+    }).then(function (sw) {
+      return (window.firebase && firebase.messaging ? Promise.resolve() : (window.firebase ? Promise.resolve() : js(V + 'firebase-app-compat.js')).then(function () { return js(V + 'firebase-messaging-compat.js'); })).then(function () {
+        var app = firebase.apps.filter(function (a) { return a.name === 'push'; })[0] || firebase.initializeApp(PUSH_CFG, 'push');
+        return app.messaging().getToken({ vapidKey: VAPID, serviceWorkerRegistration: sw });
+      });
+    }).then(function (tok) {
+      if (!tok) throw '알림 등록에 실패했어요';
+      var last = ''; try { last = localStorage.getItem('pushTok') || ''; } catch (e) { }
+      if (last === tok && !ask) return tok;
+      return call('apiPushReg', KEY, tok, (navigator.userAgent.match(/(iPhone|iPad|Android[^;)]*|Windows|Mac OS X)/) || [''])[0]).then(function () { try { localStorage.setItem('pushTok', tok); localStorage.setItem('pushOn', '1'); } catch (e) { } return tok; });
+    });
+  };
+  // 이미 허용된 기기는 하루 한 번 조용히 다시 등록 (토큰이 바뀔 수 있음)
+  setTimeout(function () {
+    try { if (!KEY || !pushOk() || Notification.permission !== 'granted') return; var d = new Date().toISOString().slice(0, 10); if (localStorage.getItem('pushDay') === d) return; localStorage.setItem('pushDay', d); window.pushSetup(false).catch(function () { }); } catch (e) { }
+  }, 8000);
+  // 톡톡 위 도구 줄: 🎨 내 캐릭터 · 🔔 알림 켜기
+  var loadAva = function () { if (S.avaL) return; S.avaL = 1; call('apiAvatars', KEY).then(function (m) { if (!m) return; var o = JSON.stringify(avaMap_()); S.avaM = m; try { localStorage.setItem('avaM', JSON.stringify(m)); } catch (e) { } if (o !== JSON.stringify(m) && S.tab === 'talk') { try { talkDraw(false); } catch (e) { } } }).catch(function () { S.avaL = 0; }); };
+  var pick = function () {
+    var me = S.data.me.name, cur = avaMap_()[me];
+    openSheet('<h4>🎨 내 톡톡 캐릭터</h4><div class="sub">고르면 지점원 톡톡에서 내 이름 옆에 보여요</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px">' +
+      AVA_SET.map(function (a, i) { return '<button data-avai="' + i + '" style="aspect-ratio:1;border-radius:16px;border:2.5px solid ' + (cur === i ? 'var(--g)' : 'transparent') + ';background:' + a[1] + ';font-size:34px;cursor:pointer">' + a[0] + '</button>'; }).join('') +
+      '</div><button class="btn" id="avaNone" style="width:100%;margin-top:12px">이름 글자로 (기본)</button>');
+    var set = function (i) { var m = avaMap_(); if (i == null) delete m[me]; else m[me] = i; try { localStorage.setItem('avaM', JSON.stringify(m)); } catch (e) { } closeSheet(); try { talkDraw(false); } catch (e) { } call('apiAvatarSet', KEY, i == null ? -1 : i).then(function (m2) { if (m2) { S.avaM = m2; try { localStorage.setItem('avaM', JSON.stringify(m2)); } catch (e) { } } toast('캐릭터를 바꿨어요'); }).catch(toast); };
+    document.querySelectorAll('[data-avai]').forEach(function (b) { b.onclick = function () { set(Number(b.dataset.avai)); }; });
+    var n = document.getElementById('avaNone'); if (n) n.onclick = function () { set(null); };
+  };
+  var tools = function () {
+    if (!S || !S.data || S.tab !== 'talk') return;
+    var l = document.getElementById('tkList'); if (!l) return;
+    loadAva();
+    if (document.getElementById('tkTools')) return;
+    var need = pushOk() ? (Notification.permission !== 'granted' || !reg()) : iosNeedHome();
+    var d = document.createElement('div'); d.id = 'tkTools';
+    d.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0';
+    d.innerHTML = '<button class="chip" id="avaBtn" style="font-weight:800">' + avaHtml(S.data.me.name, 20).replace('<div style="', '<span style="display:inline-flex;vertical-align:middle;margin-right:4px;').replace('</div>', '</span>') + '내 캐릭터</button>' +
+      (need ? '<button class="chip" id="pushBtn" style="background:#FEE500;color:#191919;font-weight:800">🔔 앱 닫아도 톡톡 알림 받기</button>' : '');
+    l.parentNode.insertBefore(d, l);
+    document.getElementById('avaBtn').onclick = pick;
+    var pb = document.getElementById('pushBtn'); if (pb) pb.onclick = function () {
+      pb.disabled = true; pb.textContent = '켜는 중…';
+      window.pushSetup(true).then(function () { toast('🔔 알림을 켰어요 · 앱을 닫아도 톡톡이 오면 알려 드려요'); d.remove(); }).catch(function (m) { pb.disabled = false; pb.textContent = '🔔 앱 닫아도 톡톡 알림 받기'; openSheet('<h4>🔔 알림 켜기</h4><div class="note" style="font-size:14px;line-height:1.6">' + esc(String(m)) + '</div>' + (iosNeedHome() ? '<div class="note" style="font-size:13.5px;line-height:1.7;margin-top:10px">① Safari 아래 <b>공유 버튼</b> 누르기<br>② <b>홈 화면에 추가</b><br>③ 홈 화면의 <b>서울중앙지점</b> 아이콘으로 열기<br>④ 톡톡에서 이 버튼 다시 누르기</div>' : '') + '<button class="btn" style="width:100%;margin-top:12px" onclick="closeSheet()">닫기</button>'); });
+    };
+  };
+  setInterval(tools, 1000);
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
