@@ -1385,6 +1385,7 @@ function custDraw(c) {
     html += '<div class="lbl">진행 단계</div><div class="picks">' + STAGES.map(function (s) { return '<button data-stage="' + s + '"' + (s === c.stage ? ' class="on"' : '') + '>' + s + '</button>'; }).join('') + '</div>';
     if (c.next || c.due) html += '<div class="note">다음 할 일: ' + esc([c.next, c.due].filter(Boolean).join(' · ')) + '</div>';
     if (c.memo) html += '<div class="note">' + esc(c.memo) + '</div>';
+    html += '<button class="btn" id="cuDel" data-delid="' + esc(c.id) + '" data-delnm="' + esc(c.name) + '" style="width:100%;margin-top:8px;border:1.5px solid #E9C29F;color:#B4561E;background:#fff">🗑 가망고객 삭제</button>';
   }
   html += '<div class="lbl">보유 계약 ' + live.length + '건' + (sum ? ' · 월 ' + won(sum) : '') + (c.contracts.length > live.length ? ' (소멸 ' + (c.contracts.length - live.length) + '건)' : '') + '</div>';
   html += c.contracts.length ? c.contracts.map(function (x) {
@@ -9998,7 +9999,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '1215191351fa94';
+  var BUILD = '12151941f75b0d';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -14467,6 +14468,29 @@ function avaHtml(name, sz) {
   };
   setInterval(tools, 1000);
 })();
+
+/* v311 · 가망고객 삭제 (본인 담당 · 사유 고르기 · 지점장님은 「가망고객_삭제」 시트에서 되살릴 수 있음) */
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('#cuDel'); if (!b) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  var id = b.dataset.delid, nm = b.dataset.delnm;
+  var R = ['중복 등록', '번호 틀림', '연락 거부 (다시 연락 금지)', '기타'];
+  openSheet('<h4>🗑 ' + esc(nm) + ' 가망고객 삭제</h4><div class="sub">목록·검색·오늘 할 일에서 빠져요. 통화 기록과 거절 콜 인증은 그대로 남아요.</div><div class="lbl">왜 지우나요?</div>' +
+    R.map(function (r) { return '<button class="btn" data-delr="' + esc(r) + '" style="width:100%;margin-top:6px;text-align:left">' + esc(r) + '</button>'; }).join('') +
+    '<button class="btn" id="delNo" style="width:100%;margin-top:12px">취소</button>');
+  document.getElementById('delNo').onclick = function () { closeSheet(); };
+  document.querySelectorAll('[data-delr]').forEach(function (x) {
+    x.onclick = function () {
+      document.querySelectorAll('[data-delr]').forEach(function (y) { y.disabled = true; }); x.textContent = '지우는 중…';
+      call('apiProspectDel', KEY, S.as || '', id, x.dataset.delr).then(function () {
+        closeSheet(); toast('🗑 ' + nm + ' 가망고객을 지웠어요');
+        try { if (S.myCusts) S.myCusts = S.myCusts.filter(function (c) { return String(c.id) !== String(id); }); } catch (er) { }
+        try { if (S.data && S.data.home && S.data.home.calls) S.data.home.calls = S.data.home.calls.filter(function (c) { return String(c.id) !== String(id); }); } catch (er) { }
+        try { renderBehind(); } catch (er) { try { render(); } catch (er2) { } }
+      }).catch(function (m) { toast(m); closeSheet(); });
+    };
+  });
+}, true);
 </script>
 <script type="text/plain" id="h2cSrc">/*!
  * html2canvas 1.4.1 <https://html2canvas.hertzen.com>
