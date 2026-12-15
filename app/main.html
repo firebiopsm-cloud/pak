@@ -9963,7 +9963,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12151531514be2';
+  var BUILD = '1215160090266c';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -13931,7 +13931,7 @@ function supSlim() { var d = S.data; if (!d || !d.me) return false; var r = d.me
       loadX(function () {
         if (!window.XLSX) { send(''); return; }
         var rd = new FileReader();
-        rd.onload = function () { var t = ''; try { var wb = XLSX.read(new Uint8Array(rd.result), { type: 'array' }); wb.SheetNames.slice(0, 5).forEach(function (n) { t += '### ' + n + '\n' + XLSX.utils.sheet_to_csv(wb.Sheets[n]).split('\n').slice(0, 400).join('\n') + '\n'; }); } catch (e) { t = ''; } send(t.slice(0, 60000)); };
+        rd.onload = function () { var t = ''; try { var wb = XLSX.read(new Uint8Array(rd.result), { type: 'array' }); var fp = window.feeFromWorkbook && feeFromWorkbook(wb, x.f.name); if (fp) { x.fee = 1; fp.then(function (r) { toast('💰 수수료표 ' + r.n + '줄 저장 · 톡톡이 「수수료 조회」에서 바로 볼 수 있어요'); }).catch(function (m) { toast('수수료표 저장 실패: ' + (m.message || m)); }); } wb.SheetNames.slice(0, 5).forEach(function (n) { t += '### ' + n + '\n' + XLSX.utils.sheet_to_csv(wb.Sheets[n]).split('\n').slice(0, fp ? 4000 : 400).join('\n') + '\n'; }); } catch (e) { t = ''; } send(t.slice(0, fp ? 190000 : 60000)); };
         rd.readAsArrayBuffer(x.f);
       });
     };
@@ -14102,6 +14102,97 @@ window.tkFileRoute = function (e) {
     go(); return true;
   } catch (x) { return false; }
 };
+
+/* v303 · 💰 수수료 조회: 지점장이 올린 수수료예시표 → 큰 분류 · 보험사 · 납입기간 · 상품명 검색 · 수수료계 높은 순 */
+(function () {
+  var CAT = [['', '전체'], ['종신', '종신'], ['건강', '건강·보장'], ['연금', '연금'], ['변액', '변액'], ['저축', '저축']];
+  var catOf = function (g) { g = String(g || ''); return /VUL|^VA$|변액/.test(g) ? '변액' : /세제적격|연금/.test(g) ? '연금' : /종신|CI/.test(g) ? '종신' : /저축/.test(g) ? '저축' : '건강'; };
+  var PAYS = ['5', '7', '10', '12', '15', '20', '일시납', '전기납'];
+  var payOf = function (p) { p = String(p || ''); if (/일시/.test(p)) return '일시납'; if (/전기/.test(p)) return '전기납'; var m = p.match(/(\d+)/); if (!m) return ''; var n = Number(m[1]); if (n >= 20) return '20'; if (n >= 15) return '15'; if (n >= 12) return '12'; if (n >= 10) return '10'; if (n >= 7) return '7'; return '5'; };
+  var shortCoF = function (c) { return String(c || '').replace(/생명보험|생명|연금보험|라이프$/g, '').trim() || c; };
+  var T = null, F = { cat: '', co: '', pay: '', q: '', simple: false, nr: false };
+  var load = function (cb) {
+    if (T) return cb();
+    call('apiFeeTable', KEY).then(function (r) {
+      T = r; var H = r.head, I = function (h) { return H.indexOf(h); };
+      T.L = r.rows.map(function (x) { return { co: x[I('보험사')], g: x[I('상품군')], cat: catOf(x[I('상품군')]), nm: x[I('상품명')], d1: x[I('구분1')], cyc: x[I('납입주기')], pay: x[I('납기')], pb: payOf(x[I('납기')]), d2: x[I('구분2')], mat: x[I('만기')], r1: Number(x[I('1회차')]) || 0, y1: Number(x[I('1차년계')]) || 0, tot: Number(x[I('수수료계')]) || 0 }; });
+      cb();
+    }).catch(function (m) { toast(m); });
+  };
+  window.feeSheet = function (pre) {
+    F = Object.assign({ cat: '', co: '', pay: '', q: '', simple: false, nr: false }, pre || {});
+    openSheet('<h4>💰 수수료 조회</h4><div class="loading" style="padding:24px">수수료표 불러오는 중…</div>');
+    load(draw);
+  };
+  var chip = function (on, label, attr) { return '<button ' + attr + ' style="flex:none;border:1.5px solid ' + (on ? 'var(--g)' : '#C9D6D1') + ';background:' + (on ? 'var(--g)' : '#fff') + ';color:' + (on ? '#fff' : '#3A4A46') + ';border-radius:99px;padding:6px 11px;font-size:13px;font-weight:800;white-space:nowrap">' + label + '</button>'; };
+  var row = function (h) { return '<div style="display:flex;gap:6px;overflow-x:auto;margin-top:6px;padding-bottom:2px">' + h + '</div>'; };
+  var draw = function () {
+    if (!T || !T.L || !T.L.length) { openSheet('<h4>💰 수수료 조회</h4><div class="note">아직 수수료표가 없어요. 지점장님이 톡톡에 수수료예시표 엑셀을 올리면 바로 생겨요.</div><button class="btn" style="width:100%;margin-top:10px" onclick="closeSheet()">닫기</button>'); return; }
+    var L = T.L, q = F.q.trim().toLowerCase();
+    var base = L.filter(function (x) { return (!F.cat || x.cat === F.cat) && (!F.pay || x.pb === F.pay) && (!F.simple || /간편/.test(x.nm + x.d1)) && (!F.nr || /미지급|무해지|저해지/.test(x.nm + x.d1)) && (!q || (x.nm + ' ' + x.d1 + ' ' + x.co).toLowerCase().indexOf(q) >= 0); });
+    var cos = {}; base.forEach(function (x) { cos[x.co] = (cos[x.co] || 0) + 1; });
+    var list = base.filter(function (x) { return !F.co || x.co === F.co; }).sort(function (a, b) { return b.tot - a.tot; });
+    var m = T.meta || {}, ym = String(m.ym || '');
+    var h = '<h4>💰 수수료 조회 <span class="mute" style="font-size:12px;font-weight:600">' + (ym ? esc(ym.slice(0, 4) + '.' + ym.slice(4)) + ' · ' : '') + L.length.toLocaleString() + '줄</span></h4>' +
+      '<input class="fld" id="feQ" placeholder="🔍 상품명 일부 · 예: 상속, 변액연금, 암" value="' + esc(F.q) + '" autocomplete="off">' +
+      row(CAT.map(function (c) { return chip(F.cat === c[0], c[1], 'data-fec="' + c[0] + '"'); }).join('')) +
+      row(chip(!F.co, '보험사 전체', 'data-feo=""') + Object.keys(cos).sort(function (a, b) { return cos[b] - cos[a]; }).map(function (c) { return chip(F.co === c, esc(shortCoF(c)) + ' ' + cos[c], 'data-feo="' + esc(c) + '"'); }).join('')) +
+      row(chip(!F.pay, '납입 전체', 'data-fep=""') + PAYS.map(function (p) { return chip(F.pay === p, /\d/.test(p) ? p + (p === '20' ? '년+' : '년') : p, 'data-fep="' + p + '"'); }).join('') + chip(F.simple, '간편', 'data-fet="simple"') + chip(F.nr, '미지급·저해지', 'data-fet="nr"')) +
+      '<div class="mute" style="font-size:12px;margin:8px 0 2px">' + list.length + '개 · 수수료계 높은 순' + (list.length > 60 ? ' · 위 60개만' : '') + '</div>' +
+      (list.length ? list.slice(0, 60).map(function (x) {
+        return '<div style="display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid #EEF1F0"><div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:800;line-height:1.35">' + esc(x.nm) + '</div>' +
+          '<div class="mute" style="font-size:12px;margin-top:2px">' + esc([shortCoF(x.co), x.d1, x.cyc === '월납' ? '' : x.cyc, x.pay, x.d2, x.mat].filter(function (v) { return v && v !== '-'; }).join(' · ')) + '</div></div>' +
+          '<div style="flex:none;text-align:right"><div style="font-size:17px;font-weight:900;color:#0F6B55">' + x.tot.toFixed(1) + '%</div><div class="mute" style="font-size:11px">초년 ' + x.y1.toFixed(1) + '%</div></div></div>';
+      }).join('') : '<div class="empty">맞는 상품이 없어요</div>') +
+      '<div class="mute" style="font-size:11px;margin-top:8px">수수료계 = 1~5차년 합계 · 지점장님이 올린 수수료예시표 기준 · 확정 수수료는 원수사 규정을 확인하세요</div>' +
+      '<button class="btn" id="feX" style="width:100%;margin-top:10px">닫기</button>';
+    openSheet(h);
+    document.getElementById('feX').onclick = closeSheet;
+    var qi = document.getElementById('feQ'); qi.oninput = function () { F.q = qi.value; clearTimeout(F.t); F.t = setTimeout(function () { draw(); var x = document.getElementById('feQ'); x.focus(); x.selectionStart = x.selectionEnd = x.value.length; }, 300); };
+    document.querySelectorAll('[data-fec]').forEach(function (b) { b.onclick = function () { F.cat = b.dataset.fec; F.co = ''; draw(); }; });
+    document.querySelectorAll('[data-feo]').forEach(function (b) { b.onclick = function () { F.co = b.dataset.feo; draw(); }; });
+    document.querySelectorAll('[data-fep]').forEach(function (b) { b.onclick = function () { F.pay = b.dataset.fep; draw(); }; });
+    document.querySelectorAll('[data-fet]').forEach(function (b) { b.onclick = function () { F[b.dataset.fet] = !F[b.dataset.fet]; draw(); }; });
+  };
+  /* 톡톡에 「IBK 변액연금 7년납 수수료」처럼 쓰면 → 조건 채워서 바로 열기 */
+  window.feeParse = function (v) {
+    var p = { cat: '', co: '', pay: '', q: '' }, t = v.replace(/수수료(율|표)?|조회|얼마(야|예요|에요)?|알려\s*줘|보여\s*줘|좀|\?|요$/g, ' ');
+    var m = t.match(/(\d+)\s*년\s*납?/); if (m) { p.pay = payOf(m[1] + '년'); t = t.replace(m[0], ' '); } else if (/일시납/.test(t)) { p.pay = '일시납'; t = t.replace('일시납', ' '); }
+    if (T && T.L) { var cs = {}; T.L.forEach(function (x) { cs[x.co] = 1; }); Object.keys(cs).forEach(function (c) { var k = shortCoF(c); if (k.length >= 2 && t.indexOf(k) >= 0) { p.co = c; t = t.replace(k, ' ').replace(/생명|연금보험/, ' '); } }); }
+    if (/종신/.test(t) && !/변액|VUL/i.test(t)) { p.cat = '종신'; t = t.replace('종신', ' '); } else if (/변액/.test(t)) { p.cat = '변액'; t = t.replace(/변액(연금|종신)?/, function (w) { return w === '변액연금' ? '연금' : ' '; }); } else if (/연금/.test(t)) { p.cat = '연금'; t = t.replace('연금', ' '); } else if (/건강|보장/.test(t)) { p.cat = '건강'; t = t.replace(/건강|보장/, ' '); } else if (/저축/.test(t)) { p.cat = '저축'; t = t.replace('저축', ' '); }
+    p.q = t.replace(/\s+/g, ' ').trim(); if (p.q.length < 2) p.q = '';
+    return p;
+  };
+  var feeHit = function (e) {
+    var b = e.target.closest && e.target.closest('#tkSend'); if (!b || !S.data || S.tab !== 'talk' || S.tkRoom === '@지점') return false;
+    var inp = document.getElementById('tkIn'); if (!inp) return false;
+    var v = String(inp.value || '').trim(); if (!/수수료/.test(v) || /시책|청구|요청/.test(v) || v.length > 40) return false;
+    e.preventDefault(); e.stopImmediatePropagation(); inp.value = ''; S.tkDraft = '';
+    openSheet('<h4>💰 수수료 조회</h4><div class="loading" style="padding:24px">수수료표 불러오는 중…</div>');
+    load(function () { var pr = feeParse(v); F = Object.assign({ simple: false, nr: false }, pr); draw(); });
+    return true;
+  };
+  var tp0 = window.tkPre; window.tkPre = function (e) { if (feeHit(e)) return; if (tp0) return tp0.apply(this, arguments); };
+  /* 톡톡이 줄 버튼 */
+  var addChip = function () {
+    var r = document.getElementById('ttRow'); if (!r || r.querySelector('[data-fee]')) return;
+    var a = document.createElement('button'); a.dataset.fee = '1'; a.textContent = '💰 수수료 조회';
+    a.onclick = function (e) { e.preventDefault(); e.stopPropagation(); feeSheet(); };
+    r.insertBefore(a, r.firstChild ? r.firstChild.nextSibling : null);
+  };
+  new MutationObserver(function () { try { addChip(); } catch (e) { } }).observe(document.body, { childList: true, subtree: true });
+  /* 지점장 파일 올리기: 수수료예시표 엑셀이면 표로도 저장 */
+  window.feeFromWorkbook = function (wb, fileName) {
+    try {
+      var ws = wb.Sheets[wb.SheetNames[0]], a = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+      var hi = -1; for (var i = 0; i < Math.min(10, a.length); i++) if (a[i].indexOf('수수료계') >= 0 && a[i].indexOf('상품명') >= 0) { hi = i; break; }
+      if (hi < 0) return null;
+      var head = a[hi].map(String), rows = a.slice(hi + 1).filter(function (r) { return r.some(function (c) { return c !== ''; }); });
+      var ym = String((rows[0] || [])[head.indexOf('계약년월')] || (String(fileName).match(/20\d{4}/) || [''])[0]);
+      return call('apiFeeSave', KEY, ym, head, rows, fileName).then(function (r) { T = null; return r; });
+    } catch (e) { return null; }
+  };
+})();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
  * html2canvas 1.4.1 <https://html2canvas.hertzen.com>
