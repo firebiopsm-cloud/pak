@@ -10000,7 +10000,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12152209c5c0e0';
+  var BUILD = '121523282b29e8';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -13233,12 +13233,25 @@ document.addEventListener('click', function (e) { var b = e.target.closest && e.
   document.head.appendChild(css);
   var key = function () { return 'todo|' + (S.data.who || S.data.me.name) + '|' + S.data.today; };
   var get = function () { try { return JSON.parse(localStorage.getItem(key()) || '{"done":{},"mine":[]}'); } catch (e) { return { done: {}, mine: [] }; } };
-  var put = function (o) { try { localStorage.setItem(key(), JSON.stringify(o)); } catch (e) { } };
+  /* v318 · PC·폰 같이 보기: 바꾸면 서버에도 저장, 화면 열 때 서버 것이 더 새것이면 가져옴 */
+  var tdT = 0, tdSync = {};
+  var push = function (o) { var d = S.data.today, a = S.as; clearTimeout(tdT); tdT = setTimeout(function () { call('apiTodoPut', KEY, a, d, JSON.stringify(o)).catch(function () { }); }, 600); };
+  var put = function (o, raw) { if (!raw) o.u = Date.now(); try { localStorage.setItem(key(), JSON.stringify(o)); } catch (e) { } if (!raw) push(o); };
+  window.todoPull = function () {
+    if (!S.data || !S.data.today) return; var k = key(), now = Date.now(); if (tdSync[k] && now - tdSync[k] < 30000) return; tdSync[k] = now;
+    call('apiTodoGet', KEY, S.as, S.data.today).then(function (txt) {
+      if (k !== key()) return; var loc = get(), srv = null; try { srv = txt ? JSON.parse(txt) : null; } catch (e) { }
+      if (srv && (srv.u || 0) > (loc.u || 0)) { put(srv, true); try { renderBehind(); } catch (e) { } }
+      else if (loc.u && (!srv || loc.u > (srv.u || 0))) push(loc);
+      else if (!srv && ((loc.mine || []).length || Object.keys(loc.done || {}).length)) put(loc);
+    }).catch(function () { });
+  };
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { tdSync = {}; try { if (document.getElementById('todo')) window.todoPull(); } catch (e) { } } });
   var carry = function (o) { /* 어제 안 끝낸 내 할 일은 오늘로 넘김 */
     if (o.carried) return o; o.carried = 1;
     try { var y = new Date(S.data.today + 'T00:00:00'); y.setDate(y.getDate() - 1); var yk = 'todo|' + (S.data.who || S.data.me.name) + '|' + y.toISOString().slice(0, 10); var yo = JSON.parse(localStorage.getItem(yk) || 'null');
       if (yo && yo.mine) yo.mine.forEach(function (m) { if (!yo.done['m' + m.id] && !o.mine.some(function (x) { return x.t === m.t; })) o.mine.push({ id: Date.now() + Math.random(), t: m.t }); }); } catch (e) { }
-    put(o); return o;
+    put(o, true); return o;
   };
   var items = function () {
     var d = S.data, h = d.home || {}, out = [], t = d.today;
@@ -13257,6 +13270,7 @@ document.addEventListener('click', function (e) { var b = e.target.closest && e.
     return out;
   };
   window.todoHtml = function () {
+    setTimeout(function () { try { window.todoPull(); } catch (e) { } }, 0);
     var o = carry(get()), L = items(), n = 0, dn = 0;
     var row = function (it) {
       var done = !!o.done[it.k] || it.auto; n++; if (done) dn++;
@@ -14673,6 +14687,52 @@ document.addEventListener('click', function (e) {
   if (!('serviceWorker' in navigator) || location.protocol !== 'https:') return;
   var go = function () { navigator.serviceWorker.register('sw.js').then(function (r) { try { r.update(); } catch (e) { } }).catch(function () { }); };
   if (document.readyState === 'complete') setTimeout(go, 1500); else window.addEventListener('load', function () { setTimeout(go, 1500); });
+})();
+
+/* v318 · 폰 화면 자동 맞춤: 좁은 폰은 톡톡 방 목록을 위쪽 가로줄로 (대화 칸을 화면 전체로) · 폴드 펴면 원래대로 · 톡 글자 크기 3단계 */
+(function () {
+  var narrow = function () { return !isWide() && window.innerWidth < 600; };
+  var css = document.createElement('style');
+  css.textContent = 'body.tkN #tk2Side{flex-direction:row!important;overflow-x:auto;overflow-y:hidden;height:auto!important;padding:6px 8px!important;gap:4px!important;border-right:0!important;border-bottom:1px solid var(--line2);align-items:center!important;box-shadow:0 2px 6px rgba(0,0,0,.05);scrollbar-width:none}' +
+    'body.tkN #tk2Side::-webkit-scrollbar{display:none}' +
+    'body.tkN #tk2Side button{width:auto!important;min-width:58px;flex:0 0 auto;font-size:11px!important;padding:4px 6px!important;white-space:nowrap}body.tkN #tk2Side button small{display:none}' +
+    'body.tkN #tk2Side button .av{width:34px!important;height:34px!important;font-size:18px!important;margin:0 auto 2px!important}body.tkN #tk2Side button .av *{max-width:34px;max-height:34px}' +
+    'body.tkN #tk2Side .meRail{margin-top:0!important;margin-left:auto!important;border-top:0!important;border-left:1px solid #E3E8E6;padding-top:4px!important}' +
+    'body.tkN #tkList{margin-left:0!important;margin-top:var(--tkNH,70px)!important}' +
+    '#tkList{zoom:var(--tkz,1)}.tkzRow{display:flex;gap:6px;margin-top:12px;align-items:center}.tkzRow b{flex:1;font-size:14px}.tkzRow button{border:1.5px solid #D5E3DE;background:#fff;border-radius:10px;padding:6px 12px;font:inherit;font-weight:800;cursor:pointer}.tkzRow button.on{border-color:#0F6B55;background:#E2F0EA;color:#0F6B55}';
+  document.head.appendChild(css);
+  var Z = { s: 0.9, m: 1, l: 1.15 }, zk = function () { try { return localStorage.getItem('tkz') || 'm'; } catch (e) { return 'm'; } };
+  var applyZ = function () { document.documentElement.style.setProperty('--tkz', Z[zk()] || 1); };
+  applyZ();
+  var fit = function () {
+    var sd = document.getElementById('tk2Side'), on = !!(sd && narrow());
+    document.body.classList.toggle('tkN', on);
+    if (!on) return;
+    sd.querySelectorAll('button br').forEach(function (x) { x.replaceWith(' '); });
+    var app = document.getElementById('app'), hd = document.getElementById('tk2H');
+    var ar = app ? app.getBoundingClientRect() : { left: 0, width: window.innerWidth };
+    sd.style.left = ar.left + 'px'; sd.style.width = ar.width + 'px';
+    var top = hd ? Math.max(0, hd.getBoundingClientRect().bottom) : 0; sd.style.top = top + 'px';
+    document.body.style.setProperty('--tkNH', (sd.offsetHeight + 6) + 'px');
+    var c = sd.querySelector('button.on'); if (c && !sd.__sc) { sd.__sc = 1; try { c.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) { } setTimeout(function () { sd.__sc = 0; }, 800); }
+  };
+  var later = function () { setTimeout(fit, 0); setTimeout(fit, 60); setTimeout(fit, 350); };
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); later(); return x; };
+  var rb0 = renderBehind; renderBehind = function () { var x = rb0.apply(this, arguments); later(); return x; };
+  window.addEventListener('scroll', fit, { passive: true }); window.addEventListener('resize', later);
+  /* 글자 크기: 「내 캐릭터」 창 안에 작게 · 보통 · 크게 */
+  document.addEventListener('click', function (e) {
+    var z = e.target.closest && e.target.closest('[data-tkz]');
+    if (z) { e.preventDefault(); e.stopImmediatePropagation(); try { localStorage.setItem('tkz', z.dataset.tkz); } catch (x) { } applyZ(); z.parentNode.querySelectorAll('[data-tkz]').forEach(function (b) { b.classList.toggle('on', b === z); }); later(); return; }
+    if (!(e.target.closest && e.target.closest('[data-mepick],#avaBtn'))) return;
+    var add = function () {
+      var sh = document.querySelector('#layer .sheet'); if (!sh || sh.querySelector('.tkzRow')) return;
+      var k = zk(), row = document.createElement('div'); row.className = 'tkzRow';
+      row.innerHTML = '<b>🔤 톡 글자 크기</b>' + [['s', '작게'], ['m', '보통'], ['l', '크게']].map(function (x) { return '<button data-tkz="' + x[0] + '"' + (k === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('');
+      sh.appendChild(row);
+    };
+    setTimeout(add, 80); setTimeout(add, 400);
+  }, true);
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
