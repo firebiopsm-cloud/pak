@@ -10000,7 +10000,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12160547bbd3d9';
+  var BUILD = '121606192c4eae';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -14808,39 +14808,81 @@ document.addEventListener('click', function (e) {
   };
   /* ③ 입력줄: 한 줄로 길게 · ＋ = 입력칸 바로 위 기능판 · 📎는 기능판 안 · 동그란 ➤ · 🎤 */
   var css = document.createElement('style');
-  css.textContent = 'body.tkA #ttRow{display:none!important}body.tkA #tkMF{display:none!important}' +
-    'body.tkA #tkPlus{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;border-radius:50%!important;padding:0!important;align-self:flex-end}body.tkA.tkPO #tkPlus{background:#0F6B55!important;color:#fff!important;border-color:#0F6B55!important}' +
+  css.textContent = 'body.tkA #ttRow{display:none!important}body.tkA #tkMF,body.tkA #tkBF{display:none!important}' +
+    'body.tkA #tkPlus{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;border-radius:50%!important;padding:0!important;align-self:center}body.tkA.tkPO #tkPlus{background:#0F6B55!important;color:#fff!important;border-color:#0F6B55!important}' +
     'body.tkA #tkIn{border-radius:22px!important;min-height:44px!important;padding:11px 46px 11px 16px!important;line-height:1.35!important;max-height:120px!important}' +
-    'body.tkA #tkSend{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;border-radius:50%!important;padding:0!important;font-size:0!important;align-self:flex-end;flex:0 0 auto}body.tkA #tkSend::before{content:"➤";font-size:19px}' +
-    '#tkMic{flex:0 0 auto;align-self:flex-end;width:36px;height:36px;margin:0 0 4px -46px;border:0;border-radius:50%;background:#EEF3F1;font-size:17px;cursor:pointer;position:relative;z-index:2;padding:0}#tkMic.on{background:#E0533B;color:#fff;box-shadow:0 0 0 5px #E0533B33;animation:micP 1s infinite alternate}@keyframes micP{to{box-shadow:0 0 0 9px #E0533B22}}' +
-    '#tkPanel{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 4px;padding:10px 4px 8px;margin:0 0 6px;background:#F6F9F8;border:1px solid #E3E8E6;border-radius:16px}#tkPanel button{border:0;background:none;font:inherit;font-size:11.5px;font-weight:800;color:#17211E;cursor:pointer;padding:2px 0;line-height:1.25}#tkPanel i{font-style:normal;display:flex;width:44px;height:44px;margin:0 auto 4px;border-radius:14px;background:#fff;border:1px solid #E3E8E6;align-items:center;justify-content:center;font-size:21px}' +
+    'body.tkA #tkSend{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;border-radius:50%!important;padding:0!important;font-size:0!important;align-self:center;flex:0 0 auto}body.tkA #tkSend::before{content:"➤";font-size:19px}' +
+    '#tkMic{flex:0 0 auto;align-self:center;width:36px;height:36px;margin:0 0 0 -46px;border:0;border-radius:50%;background:#EEF3F1;font-size:17px;cursor:pointer;position:relative;z-index:2;padding:0}#tkMic.on{background:#E0533B;color:#fff;box-shadow:0 0 0 5px #E0533B33;animation:micP 1s infinite alternate}@keyframes micP{to{box-shadow:0 0 0 9px #E0533B22}}' +
+    '#tkPanel{padding:8px 6px 2px;margin:0 0 6px;background:#F6F9F8;border:1px solid #E3E8E6;border-radius:16px}.tkG{font-size:12px;font-weight:900;color:#0F6B55;margin:2px 4px 4px}.tkG4{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:6px}#tkQuick{display:flex;gap:6px;overflow-x:auto;margin:0 0 6px;scrollbar-width:none}#tkQuick::-webkit-scrollbar{display:none}#tkQuick button{flex:0 0 auto;border:1.5px solid #D5E3DE;background:#fff;border-radius:99px;padding:6px 12px;font:inherit;font-size:13.5px;font-weight:800;color:#17211E;cursor:pointer;white-space:nowrap}#tkPanel button{border:0;background:none;font:inherit;font-size:11.5px;font-weight:800;color:#17211E;cursor:pointer;padding:2px 0;line-height:1.25}#tkPanel i{font-style:normal;display:flex;width:44px;height:44px;margin:0 auto 4px;border-radius:14px;background:#fff;border:1px solid #E3E8E6;align-items:center;justify-content:center;font-size:21px}' +
     '#tkLis{display:flex;align-items:center;gap:8px;background:#FFF4F1;border:1px solid #F5D5CC;border-radius:12px;padding:8px 12px;margin:0 0 6px;font-size:13px;color:#B23A22;font-weight:800}#tkLis small{margin-left:auto;font-weight:600;color:#7a5a52}';
   document.head.appendChild(css);
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   var split = function (t) { var m = String(t || '').trim().match(/^(\S+)\s+(.+)$/); return m && !/[가-힣A-Za-z0-9]/.test(m[1]) ? [m[1], m[2]] : ['•', String(t || '').trim()]; };
+  /* v321 · ＋ 판: 3묶음(묻기·요청·고객) · 입력칸 위 「자주 쓰는 3개」(많이 누른 순) */
+  var findBtn = function (re) { var L = [].slice.call(document.querySelectorAll('#ttRow button, #tkDrawer button, #tkDrawer a')); for (var i = 0; i < L.length; i++) if (re.test(L[i].textContent || '')) return L[i]; return null; };
+  var clipB = function () { return document.getElementById('tkMF') || document.getElementById('tkBF'); };
+  var DEF = [
+    ['🤖 톡톡이에게 묻기', [['💰', '수수료', /수수료/], ['📑', '시책', /시책/], ['📈', '내 성과', /성과/], ['📢', '밀린 공지', /공지/]]],
+    ['🧾 실장님·매니저님께 요청', [['💊', '보험금 청구', /보험금\s*청구/], ['👤', '신규 등록', /신규|고객\s*등록/], ['📊', '보장분석', /보장\s*분석/], ['📎', '서류·사진', 'clip']]],
+    ['📍 고객·바로가기', [['📍', '내 주변 고객', 'near'], ['🏢', '원수사', /원수사/], ['🗂', '요청 현황', /요청\s*현황/], ['⋯', '더 보기', 'more']]]
+  ];
+  var used = function () { try { return JSON.parse(localStorage.getItem('tkQ') || '{}') || {}; } catch (x) { return {}; } };
+  var bump = function (k) { var u = used(); u[k] = (u[k] || 0) + 1; try { localStorage.setItem('tkQ', JSON.stringify(u)); } catch (x) { } };
+  var more = function () {
+    var known = [].concat.apply([], DEF.map(function (g) { return g[1].map(function (t) { return t[2]; }).filter(function (r) { return r instanceof RegExp; }); }));
+    var rest = [].slice.call(document.querySelectorAll('#ttRow button')).filter(function (b) { var t = b.textContent || ''; return !/톡톡이$/.test(t.trim()) && !known.some(function (r) { return r.test(t); }); });
+    openSheet('<h4>⋯ 더 보기</h4>' + rest.map(function (b, i) { return '<button class="btn" data-tkmore="' + i + '" style="width:100%;margin-top:8px;text-align:left">' + esc(b.textContent.trim()) + '</button>'; }).join('') +
+      '<button class="btn" data-tkmore="raw" style="width:100%;margin-top:8px;text-align:left">🧰 예전 ＋ 메뉴 (받는 사람 · 자주 쓰는 요청 등)</button><button class="btn" id="tkMoreX" style="width:100%;margin-top:12px">닫기</button>');
+    var cx = document.getElementById('tkMoreX'); if (cx) cx.onclick = closeSheet;
+    document.querySelectorAll('[data-tkmore]').forEach(function (x) { x.onclick = function () { closeSheet(); if (x.dataset.tkmore === 'raw') { window.__tkRaw = 1; var p = document.getElementById('tkPlus'); if (p) p.click(); window.__tkRaw = 0; } else { var b = rest[Number(x.dataset.tkmore)]; if (b) b.click(); } }; });
+  };
   var tiles = function () {
-    var out = [], row = document.getElementById('ttRow');
-    if (row) [].slice.call(row.querySelectorAll('button')).forEach(function (b, i) { if (b.offsetParent === null && getComputedStyle(b).display === 'none') return; var t = split(b.textContent); if (/톡톡이$/.test(t[1])) return; out.push({ ic: t[0], tx: t[1], go: function () { b.click(); } }); });
-    if (!out.some(function (x) { return /주변/.test(x.tx); })) out.push({ ic: '📍', tx: '내 주변 고객', go: function () { try { nearSheet(); } catch (x) { } } });
-    if (document.getElementById('tkMF')) out.push({ ic: '📎', tx: '서류·사진', go: function () { var f = document.getElementById('tkMF'); if (f) f.click(); } });
-    out.push({ ic: '⋯', tx: '더 보기', go: function () { window.__tkRaw = 1; var p = document.getElementById('tkPlus'); if (p) p.click(); window.__tkRaw = 0; } });
+    var out = [];
+    DEF.forEach(function (g) {
+      g[1].forEach(function (t) {
+        var go = null, f = t[2];
+        if (f === 'clip') { if (clipB()) go = function () { var c = clipB(); if (c) c.click(); }; }
+        else if (f === 'near') go = function () { try { nearSheet(); } catch (x) { } };
+        else if (f === 'more') go = more;
+        else if (findBtn(f)) go = function () { var b = findBtn(f); if (b) b.click(); };
+        if (go) out.push({ g: g[0], ic: t[0], tx: t[1], go: go });
+      });
+    });
     return out;
   };
   var T = [];
   var padL = function (h) { var l = document.getElementById('tkList'); if (!l) return; if (l.__pb0 == null) l.__pb0 = parseFloat(getComputedStyle(l).paddingBottom) || 0; l.style.paddingBottom = h ? (l.__pb0 + h) + 'px' : ''; if (!h) l.__pb0 = null; };
-  var close = function () { var p = document.getElementById('tkPanel'); if (p) { p.remove(); padL(0); } document.body.classList.remove('tkPO'); };
+  var quick = function () {
+    var inp = document.getElementById('tkIn'), q = document.getElementById('tkQuick');
+    var want = inp && S.tab === 'talk' && !document.getElementById('tkPanel') && !String(inp.value || '').trim() && document.getElementById('ttRow');
+    if (!want) { if (q) q.remove(); return; }
+    var L = tiles().filter(function (t) { return t.tx !== '더 보기'; }), u = used(), dflt = ['수수료', '내 성과', '보험금 청구'];
+    var rk = function (t) { var i = dflt.indexOf(t.tx); return i < 0 ? 9 : i; };
+    L.sort(function (a, b) { return ((u[b.tx] || 0) - (u[a.tx] || 0)) || (rk(a) - rk(b)); });
+    var h = L.slice(0, 3).map(function (t) { return '<button data-tkq="' + esc(t.tx) + '">' + esc(t.ic) + ' ' + esc(t.tx) + '</button>'; }).join('');
+    if (!q) { q = document.createElement('div'); q.id = 'tkQuick'; inp.parentElement.parentNode.insertBefore(q, inp.parentElement); }
+    if (q.innerHTML !== h) q.innerHTML = h;
+  };
+  var close = function () { var p = document.getElementById('tkPanel'); if (p) { p.remove(); padL(0); } document.body.classList.remove('tkPO'); try { quick(); } catch (x) { } };
   var open = function () {
     var bar = document.getElementById('tkBar'), inp = document.getElementById('tkIn'); if (!bar || !inp) return;
     var rowIn = inp.parentElement; T = tiles();
-    var p = document.createElement('div'); p.id = 'tkPanel';
-    p.innerHTML = T.map(function (t, i) { return '<button data-tkt="' + i + '"><i>' + esc(t.ic) + '</i>' + esc(t.tx) + '</button>'; }).join('');
+    var p = document.createElement('div'); p.id = 'tkPanel'; var h = '', lastG = '';
+    T.forEach(function (t, i) { if (t.g !== lastG) { h += (lastG ? '</div>' : '') + '<div class="tkG">' + esc(t.g) + '</div><div class="tkG4">'; lastG = t.g; } h += '<button data-tkt="' + i + '"><i>' + esc(t.ic) + '</i>' + esc(t.tx) + '</button>'; });
+    p.innerHTML = h + (lastG ? '</div>' : '');
+    var q = document.getElementById('tkQuick'); if (q) q.remove();
     rowIn.parentNode.insertBefore(p, rowIn); document.body.classList.add('tkPO');
     padL(p.offsetHeight + 6); setTimeout(function () { try { window.scrollTo(0, document.documentElement.scrollHeight); } catch (x) { } }, 30);
   };
+  document.addEventListener('input', function (e) { if (e.target && e.target.id === 'tkIn') { try { quick(); } catch (x) { } } }, true);
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-tkq]'); if (!b) return;
+    e.preventDefault(); e.stopImmediatePropagation(); var k = b.dataset.tkq, t = tiles().filter(function (x) { return x.tx === k; })[0]; bump(k); if (t) t.go(); setTimeout(function () { try { quick(); } catch (x) { } }, 300);
+  }, true);
   document.addEventListener('click', function (e) {
     if (!document.body.classList.contains('tkA')) return;
     var t = e.target.closest && e.target.closest('[data-tkt]');
-    if (t) { e.preventDefault(); e.stopImmediatePropagation(); var f = T[Number(t.dataset.tkt)]; close(); if (f) f.go(); return; }
+    if (t) { e.preventDefault(); e.stopImmediatePropagation(); var f = T[Number(t.dataset.tkt)]; close(); if (f) { if (f.tx !== '더 보기') bump(f.tx); f.go(); } return; }
     var pl = e.target.closest && e.target.closest('#tkPlus');
     if (pl && !window.__tkRaw) { e.preventDefault(); e.stopImmediatePropagation(); if (document.getElementById('tkPanel')) close(); else open(); return; }
     if (e.target.closest && e.target.closest('#tkSend')) close();
@@ -14863,7 +14905,9 @@ document.addEventListener('click', function (e) {
   var paint = function () {
     var inp = document.getElementById('tkIn'), on = !!(inp && S.tab === 'talk');
     document.body.classList.toggle('tkA', on); if (!on) { close(); return; }
-    if (inp.placeholder && !/말하듯|메시지/.test(inp.placeholder)) { } 
+    if (inp.placeholder !== '말하듯 쓰세요') inp.placeholder = '말하듯 쓰세요';
+    if (!inp.value && inp.style.height) inp.style.height = '';
+    try { quick(); } catch (x) { }
     if (!document.getElementById('tkMic')) { var b = document.createElement('button'); b.id = 'tkMic'; b.type = 'button'; b.title = '말로 입력'; b.textContent = '🎤'; if (!SR) b.style.opacity = '.45'; inp.parentNode.insertBefore(b, inp.nextSibling); }
     if (rec) { var m = document.getElementById('tkMic'); if (m) m.classList.add('on'); lis(true); }
   };
