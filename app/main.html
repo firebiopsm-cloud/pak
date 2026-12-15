@@ -9963,7 +9963,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '1215150497ffa8';
+  var BUILD = '12151529962e8e';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -13896,7 +13896,7 @@ function supSlim() { var d = S.data; if (!d || !d.me) return false; var r = d.me
   };
   var go = function () {
     var special = F.filter(function (x) { return x.k === '신계약' || x.k === '지점일보'; })[0];
-    var rest = F.filter(function (x) { return x !== special && (x.k === '시책' || x.k === '기타' || (x.k !== '신계약' && x.k !== '지점일보')); });
+    var rest = F.filter(function (x) { return x !== special; }).map(function (x) { if (x.k === '신계약' || x.k === '지점일보') { x.extra = 1; x.k = '기타'; } return x; });  /* v301: 신계약·지점일보는 한 번에 하나만 반영 · 나머지는 저장+요약 */
     var out = [], i = 0;
     var box = function () {
       openSheet('<h4>📎 올린 파일 정리</h4><div id="bfOut">' + out.map(function (r) {
@@ -13922,7 +13922,7 @@ function supSlim() { var d = S.data; if (!d || !d.me) return false; var r = d.me
       var x = rest[i];
       var send = function (text) {
         fileB64(x.f, function (b64) {
-          call('apiBossFile', KEY, x.f.name, x.f.type || 'application/octet-stream', b64, text || '', x.k === '시책' ? '시책' : '').then(function (r) { r.file = x.f.name; r.kind = x.k === '시책' ? '💰 시책 자료' : '📁 기타 자료'; out.push(r); i++; next(); })
+          call('apiBossFile', KEY, x.f.name, x.f.type || 'application/octet-stream', b64, text || '', x.k === '시책' ? '시책' : '').then(function (r) { if (x.extra) r.why = (r.why ? r.why + ' · ' : '') + '신계약·지점일보 반영은 한 번에 하나씩이라 이 파일은 저장·요약만 했어요'; r.file = x.f.name; r.kind = x.k === '시책' ? '💰 시책 자료' : '📁 기타 자료'; out.push(r); i++; next(); })
             .catch(function (e) { out.push({ file: x.f.name, kind: x.k, err: String(e && e.message || e) }); i++; next(); });
         });
       };
