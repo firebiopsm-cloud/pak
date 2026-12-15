@@ -10000,7 +10000,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12152038b096d1';
+  var BUILD = '12152209c5c0e0';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -14667,6 +14667,13 @@ document.addEventListener('click', function (e) {
     return call('apiPushTestMe', KEY).then(function (r) { return l + ' · 서버 보냄 ' + r.ok + '/' + r.n + '대' + (r.bad ? ' · 끊긴 기기 ' + r.bad + '대 정리' : ''); }, function (m) { return l + ' · 서버 실패: ' + m; });
   }).then(function (msg) { b.disabled = false; b.textContent = '🔔 알림 시험 보내기 (이 기기·내 다른 기기)'; openSheet('<h4>🔔 알림 시험 결과</h4><div class="note" style="font-size:14px;line-height:1.7">' + esc(msg) + '<br><br>· 알림이 <b>2개</b>(이 기기 확인 + 서버 알림) 떠야 정상이에요<br>· 하나도 안 뜨면: 휴대폰 설정 › 알림 › 크롬(또는 서울중앙지점) 허용<br>· 「이 기기 확인」만 뜨면 서버 알림 문제라 지점장님께 알려 주세요</div><button class="btn" style="width:100%;margin-top:12px" onclick="closeSheet()">닫기</button>'); });
 }, true);
+
+/* v317 · 앱 화면 저장(빠른 열기): 모든 기기에서 sw.js 등록 → 다음부터 앱 화면은 기기에 저장된 걸로 바로 열려요 */
+(function () {
+  if (!('serviceWorker' in navigator) || location.protocol !== 'https:') return;
+  var go = function () { navigator.serviceWorker.register('sw.js').then(function (r) { try { r.update(); } catch (e) { } }).catch(function () { }); };
+  if (document.readyState === 'complete') setTimeout(go, 1500); else window.addEventListener('load', function () { setTimeout(go, 1500); });
+})();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
  * html2canvas 1.4.1 <https://html2canvas.hertzen.com>
