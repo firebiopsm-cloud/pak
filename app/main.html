@@ -1087,7 +1087,10 @@ function bossHtml() {
       return '<div class="row" style="font-size:13px;min-height:28px"><span>' + esc(r.name) + '</span><span class="' + (k ? '' : 'mute') + '" style="font-weight:700">' + (k ? esc(k.time) + (k.way === '수기' ? ' · 수기' : '') : '미등록') + '</span></div>';
     }).join('') + '</div>';
   html += '<div class="sec"><h2>서포트 매니저 지원 조건 · 이번 달 거절 콜</h2></div><div class="card">' +
-    b.rows.slice().sort(function (a, c) { return c.reject - a.reject; }).map(function (r) {
+    (function () { var L = b.rows.filter(function (r) { return r.reject >= 5; }), rest = b.rows.length - L.length, go = b.rows.filter(function (r) { return r.reject > 0 && r.reject < 5; });  /* v323: 지원 대상자만 */
+      return (L.length ? '' : '<div class="mute" style="font-size:13px;padding:6px 0">아직 지원 대상자가 없어요</div>') + L.sort(function (a, c) { return c.reject - a.reject; }).map(function (r) { return '<div style="margin:6px 0 10px"><div class="row" style="font-size:13px"><b>' + esc(r.name) + '</b><span style="font-weight:700;color:var(--g)">' + r.reject + ' / 5 · 지원 가능</span></div><div class="bar"><i style="width:100%"></i></div></div>'; }).join('') +
+        (rest ? '<div class="mute" style="font-size:12px;padding:4px 0 2px">아직 5건 안 된 ' + rest + '명' + (go.length ? ' · 진행 중 ' + go.map(function (r) { return esc(r.name) + ' ' + r.reject; }).join(' · ') : '') + '</div>' : ''); })() + '</div>';
+  if (0) html += b.rows.slice().sort(function (a, c) { return c.reject - a.reject; }).map(function (r) {
       var ok = r.reject >= 5;
       return '<div style="margin:6px 0 10px"><div class="row" style="font-size:13px"><b>' + esc(r.name) + '</b><span class="' + (ok ? '' : 'mute') + '" style="font-weight:700' + (ok ? ';color:var(--g)' : '') + '">' + r.reject + ' / 5' + (ok ? ' · 지원 가능' : '') + '</span></div><div class="bar"><i style="width:' + Math.min(100, r.reject * 20) + '%"></i></div></div>';
     }).join('') + '</div>';
@@ -10000,7 +10003,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12160636284076';
+  var BUILD = '121607448a8ca0';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
