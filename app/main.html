@@ -356,6 +356,16 @@ function render() {
   window.scrollTo(0, 0);
 }
 
+/* v294: 오늘 할 일에서 이미 지난 AP·재컨택은 빼기 (부재·재방문·PT완료·요청은 남김) · TA 대상 목록은 그대로 */
+function todayKeep(c) {
+  var t = (S.data && S.data.today) || '', last = String(c.last || ''), ld = String(c.lastDate || '');
+  var dAgo = function (d) { if (!d || !t) return 0; return Math.round((new Date(t) - new Date(d)) / 864e5); };
+  if (c.req || (typeof cmEff === 'function' && cmEff())) return true;
+  if (last === 'AP확보') return c.visit && c.visit.date ? c.visit.date >= t : ld >= t;
+  if (/재컨택/.test(c.status) && (last === 'AP확보' || last === 'PT완료' || last === '재방문')) return false;
+  if ((last === '재컨택' || last === '보류') && dAgo(ld) > 14) return false;
+  return true;
+}
 /* ---------- 오늘 할 일 ---------- */
 function favContacts() {
   var ins = S.data.ins, out = [];
@@ -408,7 +418,7 @@ function homeHtml() {
   if (isPartner()) { stat = ''; statUp = false; }
   var tail = goalCardHome(d) + (statUp ? '' : stat) + arriveOptIn() + fbBtn() + verTag();
   if (!isPartner()) tail = (statUp ? '' : stat) + verTag();
-  var calls = h.calls.slice();
+  var calls = h.calls.filter(todayKeep);
   var nxt = calls.filter(function (c) { return c.phone; })[0];
   html += greetCard(h);
   if (nxt) {
@@ -5185,6 +5195,14 @@ function salesAp() {
       '<div style="display:flex;gap:6px;margin-top:6px"><button class="btn" style="flex:1;min-height:34px;font-size:12.5px" data-sapo="' + i + '">열기</button><button class="btn" style="flex:1;min-height:34px;font-size:12.5px" data-sapc="' + i + '">📷 비대면 캡처 인증</button></div></div>';
   }).join('') + '</div>';
 }
+/* v294: 기계약자 검색칸 (이름 일부 · 초성 · 번호 뒤 4자리 · 보험사) */
+function ctMatch(c) { var q = String(S.ctQ || '').trim(); if (!q) return true; return String(c.name || '').indexOf(q) >= 0 || taMatch(c, q, digits(q), /^[ㄱ-ㅎ]+$/.test(q)); }
+function ctQHtml() { return '<div style="margin:8px 20px 0"><input class="fld" id="ctQ" autocomplete="off" placeholder="🔍 기계약자 검색 · 이름 · 초성 · 번호 뒤 4자리 · 보험사" value="' + esc(S.ctQ || '') + '"></div>'; }
+document.addEventListener('input', function (e) {
+  if (!e.target || e.target.id !== 'ctQ') return;
+  S.ctQ = e.target.value; clearTimeout(S.ctQt);
+  S.ctQt = setTimeout(function () { renderBehind(); var x = document.getElementById('ctQ'); if (x) { x.focus(); x.selectionStart = x.selectionEnd = x.value.length; } }, 300);
+});
 function salesCt() {
   var l = salesNeedCusts();
   if (!l) return '<div class="loading" style="padding:30px">고객 불러오는 중…</div>';
@@ -5192,11 +5210,11 @@ function salesCt() {
   var stOf = function (c, t) { var r = mine.filter(function (x) { return x.custId === c.id && x.type === t && !/^🚫/.test(x.result || ''); }); if (!r.length) return ''; return r.some(function (x) { return x.st === '완료'; }) ? 'done' : 'run'; };
   var base = l.filter(function (c) { return c.grp === '기계약자' || c.grp === '본인 고객'; });
   var cf = S.ctF || '';
-  var f = base.filter(function (c) { return !cf || (cf === 'ag' ? !stOf(c, '정보동의') : cf === 'ba' ? !stOf(c, '보장분석') : cf === 'id' ? !c.rrn : true); });
+  var f = base.filter(ctMatch).filter(function (c) { return !cf || (cf === 'ag' ? !stOf(c, '정보동의') : cf === 'ba' ? !stOf(c, '보장분석') : cf === 'id' ? !c.rrn : true); });
   S.sList = f.slice(0, 40);
   var mk = function (s, label) { return '<span style="color:' + (s === 'done' ? 'var(--g)' : s === 'run' ? '#1F4E96' : '#B4540A') + '">' + label + (s === 'done' ? ' ✓' : s === 'run' ? ' 진행' : ' ✗') + '</span>'; };
   var chip = function (on, label, v) { return '<button data-ctf="' + v + '" style="flex:none;border:1.5px solid ' + (on ? 'var(--g)' : '#C9D6D1') + ';background:' + (on ? 'var(--g)' : '#fff') + ';color:' + (on ? '#fff' : '#3A4A46') + ';border-radius:99px;padding:5px 11px;font-size:13px;font-weight:800">' + label + '</button>'; };
-  return '<div style="display:flex;gap:6px;overflow-x:auto;margin:8px 20px 0">' + chip(!cf, '전체 ' + base.length, '') + chip(cf === 'ag', '동의 안 함 ' + base.filter(function (c) { return !stOf(c, '정보동의'); }).length, 'ag') + chip(cf === 'ba', '분석 안 함 ' + base.filter(function (c) { return !stOf(c, '보장분석'); }).length, 'ba') + chip(cf === 'id', '🆔 없음 ' + base.filter(function (c) { return !c.rrn; }).length, 'id') + '</div>' +
+  return ctQHtml() + '<div style="display:flex;gap:6px;overflow-x:auto;margin:8px 20px 0">' + chip(!cf, '전체 ' + base.length, '') + chip(cf === 'ag', '동의 안 함 ' + base.filter(function (c) { return !stOf(c, '정보동의'); }).length, 'ag') + chip(cf === 'ba', '분석 안 함 ' + base.filter(function (c) { return !stOf(c, '보장분석'); }).length, 'ba') + chip(cf === 'id', '🆔 없음 ' + base.filter(function (c) { return !c.rrn; }).length, 'id') + '</div>' +
     '<div style="margin:10px 20px 0">' + (S.sList.length ? S.sList.map(function (c, i) {
       var ag = stOf(c, '정보동의'), ba = stOf(c, '보장분석');
       var next = !ag ? '<button class="btn" style="flex:1;min-height:38px;font-size:13px;border-color:#1F4E96;color:#1F4E96" data-sreq="' + i + '|정보동의">✍ 정보동의 요청 ▶</button>' : (ag === 'done' && !ba ? '<button class="btn" style="flex:1;min-height:38px;font-size:13px" data-sreq="' + i + '|보장분석">📊 보장분석 요청 ▶</button>' : '');
@@ -5686,7 +5704,7 @@ salesCt = function () {
   var mine = (S.srList && S.srList.mine) || [];
   var stOf = function (c, t) { var r = mine.filter(function (x) { return x.custId === c.id && x.type === t && !/^🚫/.test(x.result || ''); }); if (!r.length) return ''; return r.some(function (x) { return x.st === '완료'; }) ? 'done' : 'run'; };
   var cf = S.ctF || '';
-  var f = pctSort(S.myCusts.filter(function (c) { return (c.grp === '기계약자' || c.grp === '본인 고객') && (!cf || (cf === 'ag' ? !stOf(c, '정보동의') : cf === 'ba' ? !stOf(c, '보장분석') : cf === 'id' ? !c.rrn : true)); }));
+  var f = pctSort(S.myCusts.filter(function (c) { return (c.grp === '기계약자' || c.grp === '본인 고객') && ctMatch(c) && (!cf || (cf === 'ag' ? !stOf(c, '정보동의') : cf === 'ba' ? !stOf(c, '보장분석') : cf === 'id' ? !c.rrn : true)); }));
   S.sList = f;
   var mk = function (s) { return s === 'done' ? '<span style="color:var(--g);font-weight:800">✓ 완료</span>' : s === 'run' ? '<span style="color:#1F4E96;font-weight:800">진행</span>' : '<span style="color:#B4540A;font-weight:800">✗</span>'; };
   var mgrOk = cmSupOk();
@@ -5921,7 +5939,7 @@ salesCt = function () {
   var mine = (S.srList && S.srList.mine) || [];
   var stOf = function (c, t) { var r = mine.filter(function (x) { return x.custId === c.id && x.type === t && !/^🚫/.test(x.result || ''); }); if (!r.length) return ''; return r.some(function (x) { return x.st === '완료'; }) ? 'done' : 'run'; };
   var cf = S.ctF || '';
-  var f = pctSort(S.myCusts.filter(function (c) { return (c.grp === '기계약자' || c.grp === '본인 고객') && (!cf || (cf === 'ag' ? !stOf(c, '정보동의') : cf === 'ba' ? !stOf(c, '보장분석') : cf === 'id' ? !c.rrn : true)); }));
+  var f = pctSort(S.myCusts.filter(function (c) { return (c.grp === '기계약자' || c.grp === '본인 고객') && ctMatch(c) && (!cf || (cf === 'ag' ? !stOf(c, '정보동의') : cf === 'ba' ? !stOf(c, '보장분석') : cf === 'id' ? !c.rrn : true)); }));
   S.sList = f;
   var mk = function (s) { return s === 'done' ? '<b style="color:var(--g)">✓</b>' : s === 'run' ? '<b style="color:#1F4E96">진행</b>' : '<b style="color:#B4540A">✗</b>'; };
   var mgrOk = cmSupOk();
@@ -9341,7 +9359,7 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
   var num = function (v) { return Array.isArray(v) ? v.length : Number(v) || 0; };
   var stCls = function (s) { return /부재/.test(s) ? 'c-gray' : /거절/.test(s) ? 'c-or' : /AP|PT|방문/.test(s) ? 'c-blue' : 'c-teal'; };
   var rows = function () {
-    var h = S.data.home, L = (h.calls || []).slice();
+    var h = S.data.home, L = (h.calls || []).filter(todayKeep);
     var md = function (x) { return String(x || '').slice(5).replace('-', '/'); };
     var cats = {}; L.forEach(function (c) { var k = c.status.replace(/^\d\s*/, ''); cats[k] = (cats[k] || 0) + 1; });
     var fl = L.filter(function (c) { return !F || c.status.replace(/^\d\s*/, '') === F; });
@@ -9882,7 +9900,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12151203564722';
+  var BUILD = '12151207a162ed';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12669,6 +12687,22 @@ window.supFilesDl = function (id) {
     head.innerHTML = '<div class="card" style="margin:0 0 10px;padding:10px 12px;border:2px solid ' + (old ? '#E0A800;background:#FFF8E1' : '#0F6B55;background:#F3FAF7') + '"><b>' + (old ? '🔁 청구한 적 있는 고객 · 서류만 올려 주세요' : '🆕 처음 청구 · 청구할 보험사와 계좌만 넣어 주세요') + '</b><div class="mute" style="font-size:12px;margin-top:2px">주민번호는 안 적어도 돼요 · <a href="#" id="clmSw">' + (old ? '처음 청구예요' : '청구한 적 있어요') + '</a></div></div>';
     var first = sh && sh.querySelector('.grab'); if (first) first.after(head);
     document.getElementById('clmSw').onclick = function (ev) { ev.preventDefault(); var t = document.getElementById('srText'); if (t) R.text = t.value; R.clMode = old ? 'new' : 'old'; supReqSheet(); };
+    /* v294: 계약자 · 피보험자 따로 고르기 (치료받은 분이 계약자와 다를 때) */
+    if (R.cust && tx) {
+      var fk = 'clf|' + (R.cust.id || R.cust.name); S.clFam = S.clFam || {};
+      if (!S.clFam[fk]) { S.clFam[fk] = 'loading'; call('apiSupFamily', KEY, S.as, R.cust.id || '', R.cust.name).then(function (l) { S.clFam[fk] = l || []; if (S.srR === R && document.getElementById('clmIns')) supReqSheet(); }).catch(function () { S.clFam[fk] = []; }); }
+      var fam = Array.isArray(S.clFam[fk]) ? S.clFam[fk] : [], ins = R.ins || { who: 'self' };
+      var chip = function (on, label, v) { return '<button class="btn' + (on ? ' pri' : '') + '" data-clins2="' + esc(v) + '" style="display:inline-block;width:auto;padding:7px 12px;font-size:13px;margin:4px 4px 0 0">' + label + '</button>'; };
+      var ib = document.createElement('div'); ib.id = 'clmIns';
+      ib.innerHTML = '<div class="lbl" style="margin-top:8px">👤 치료받은 분(피보험자) <span class="mute" style="font-size:12px">계약자: ' + esc(R.cust.name) + '</span></div><div>' +
+        chip(ins.who === 'self', '계약자 본인', 'self') + fam.map(function (f) { return chip(ins.who === 'fam' && ins.name === f.name, esc(f.name) + (f.rel && f.rel !== '피보험자' ? ' · ' + esc(f.rel) : ''), 'f:' + f.name); }).join('') + chip(ins.who === 'other', '다른 분 직접', 'other') + '</div>' +
+        (ins.who === 'other' ? '<div class="g2" style="margin-top:6px"><input class="fld" id="clmInsN" placeholder="이름" value="' + esc(ins.name || '') + '"><input class="fld" id="clmInsB" inputmode="numeric" maxlength="6" placeholder="생년월일 6자리" value="' + esc(ins.birth || '') + '"></div>' : '');
+      tx.parentNode.insertBefore(ib, tx);
+      ib.querySelectorAll('[data-clins2]').forEach(function (b) { b.onclick = function (ev) { ev.preventDefault(); var v = b.dataset.clins2, t = document.getElementById('srText'); if (t) R.text = t.value; R.ins = v === 'self' ? { who: 'self' } : v === 'other' ? { who: 'other', name: '', birth: '' } : { who: 'fam', name: v.slice(2) }; supReqSheet(); }; });
+      var iN = document.getElementById('clmInsN'), iB = document.getElementById('clmInsB');
+      if (iN) iN.oninput = function () { R.ins.name = this.value; };
+      if (iB) iB.oninput = function () { this.value = this.value.replace(/\D/g, '').slice(0, 6); R.ins.birth = this.value; };
+    }
     if (!old && tx) {
       var ac = document.createElement('div');
       ac.innerHTML = '<div class="lbl" style="margin-top:8px">🏦 보험금 받을 계좌 <span class="mute" style="font-size:12px">은행 · 계좌번호 · 예금주</span></div><input class="fld" id="clmAc" autocomplete="off" placeholder="예: 국민 123456-01-234567 홍길동" value="' + esc(R.acct || '') + '">';
@@ -12677,6 +12711,14 @@ window.supFilesDl = function (id) {
     }
     return x;
   };
+  /* v294 보내기 전: 피보험자가 다르면 내용 맨 위에 한 줄 */
+  window.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('#srSend'); var R = S.srR;
+    if (!b || !R || R.type !== '보험금 청구' || !R.cust || !R.ins || R.ins.who === 'self') return;
+    var nm = String(R.ins.name || '').trim(), t = document.getElementById('srText');
+    if (!nm) { e.preventDefault(); e.stopImmediatePropagation(); toast('치료받은 분 이름을 넣어 주세요'); return; }
+    if (t && t.value.indexOf('👤 피보험자:') < 0) t.value = '👤 계약자: ' + R.cust.name + ' / 피보험자: ' + nm + (R.ins.birth ? ' (' + R.ins.birth + ')' : '') + (t.value.trim() ? '\n' + t.value : '');
+  }, true);
   /* 보내기 전: 신규는 계좌 붙이기 */
   window.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('#srSend'); var R = S.srR;
