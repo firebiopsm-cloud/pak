@@ -9963,7 +9963,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12151446c760fb';
+  var BUILD = '1215144930859e';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -13947,6 +13947,50 @@ function supSlim() { var d = S.data; if (!d || !d.me) return false; var r = d.me
   document.addEventListener('drop', function (e) { if (!on() || e.defaultPrevented) return; var l = e.dataTransfer && e.dataTransfer.files; if (l && l.length) { e.preventDefault(); bossFileSheet([].slice.call(l)); } });
   var r0 = render; render = function () { var x = r0.apply(this, arguments); try { addBtn(); } catch (e) { } return x; };
   var td = talkDraw; talkDraw = function () { var x = td.apply(this, arguments); try { addBtn(); } catch (e) { } return x; };
+})();
+
+/* v298 · 📅 내 구글 캘린더 일정 → 영업 › 오늘 할 일 (지점장 계정에 공유된 캘린더만 · 읽기만) */
+(function () {
+  var PILOT = ['이성관', '박세민'];
+  var who = function () { return (S.data && (S.data.who || S.data.me.name)) || ''; };
+  var on = function () { return S.data && S.tab === 'home' && (S.sTab || 'today') === 'today' && !(typeof cmEff === 'function' && cmEff()) && !(typeof isSec === 'function' && isSec()); };
+  var nav = function (q) { return 'https://map.naver.com/p/search/' + encodeURIComponent(q); };
+  var DW = ['일', '월', '화', '수', '목', '금', '토'];
+  var card = function (r) {
+    var t = S.data.today;
+    if (!r.shared) {
+      if (PILOT.indexOf(who()) < 0) return '';
+      return '<div class="card" id="calBox" style="margin:10px 20px 0;padding:12px 14px"><div class="row"><b style="font-size:15px">📅 내 구글 캘린더</b><span class="mute" style="font-size:12px">' + esc(r.why || '') + '</span></div>' +
+        '<div class="mute" style="font-size:13px;margin-top:4px;line-height:1.6">구글 캘린더를 지점장님 계정에 공유하면, 개인 일정이 여기와 내비에 같이 떠요.</div><button class="btn" id="calHow" style="width:100%;margin-top:8px;min-height:38px">공유하는 법 보기 ›</button></div>';
+    }
+    var L = r.list || [], today = L.filter(function (x) { return x.d === t; }), next = L.filter(function (x) { return x.d > t; }).slice(0, 4);
+    var row = function (x, showD) {
+      return '<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #EEF1F0"><div style="flex:none;width:54px;font-weight:900;font-size:13px;color:#1F4E96">' + (showD ? esc(x.d.slice(5).replace('-', '/')) + '<br><span class="mute" style="font-weight:600">' : '') + (x.allDay ? '종일' : esc(x.t)) + (showD ? '</span>' : '') + '</div>' +
+        '<div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:700">' + esc(x.title) + '</div>' + (x.loc ? '<div class="mute" style="font-size:12px">' + esc(x.loc) + '</div>' : '') + '</div>' +
+        (x.loc ? '<a href="' + nav(x.loc) + '" target="_blank" rel="noopener" class="chip" style="flex:none;font-size:12px;padding:5px 10px;border:1px solid var(--line);background:#fff;color:#0F6B55;font-weight:800">🚗 내비</a>' : '') + '</div>';
+    };
+    return '<div class="card" id="calBox" style="margin:10px 20px 0;padding:12px 14px"><div class="row"><b style="font-size:15px">📅 내 구글 캘린더 · 오늘 ' + today.length + '</b><span class="mute" style="font-size:11.5px">' + esc(String(r.at || '').slice(11)) + ' 기준</span></div>' +
+      (today.length ? today.map(function (x) { return row(x, false); }).join('') : '<div class="mute" style="font-size:13px;margin-top:6px">오늘 일정이 없어요</div>') +
+      (next.length ? '<div class="mute" style="font-size:12px;margin-top:8px;font-weight:800">다가오는 일정</div>' + next.map(function (x) { return row(x, true); }).join('') : '') + '</div>';
+  };
+  var howSheet = function () {
+    openSheet('<h4>📅 구글 캘린더 공유하는 법 (PC)</h4><div style="font-size:14.5px;line-height:1.9">① PC에서 <b>calendar.google.com</b> 열기<br>② 왼쪽 「내 캘린더」에서 내 이름 캘린더 옆 <b>⋮ › 설정 및 공유</b><br>③ 「특정 사용자 또는 그룹과 공유」 › <b>+ 사용자 및 그룹 추가</b><br>④ <b>firebiopsm@gmail.com</b> 넣고 권한 <b>「모든 일정 세부정보 보기」</b> › 보내기</div>' +
+      '<div class="note" style="font-size:13px">앱은 일정을 <b>읽기만</b> 해요. 쓰거나 지우지 않아요. 공유하면 10분 안에 여기 떠요.</div><button class="btn" style="width:100%;margin-top:10px" id="calX">닫기</button>');
+    document.getElementById('calX').onclick = closeSheet;
+  };
+  var put = function () {
+    if (!on() || document.getElementById('calBox')) return;
+    S.myCal = S.myCal || {}; var w = who(), r = S.myCal[w];
+    if (!r) { if (!S.myCalBusy) { S.myCalBusy = 1; call('apiMyCal', KEY, S.as || '').then(function (x) { S.myCal[w] = x; S.myCalBusy = 0; if (on()) put(); }).catch(function () { S.myCal[w] = { shared: false, why: '' }; S.myCalBusy = 0; }); } return; }
+    var h = card(r); if (!h) return;
+    var anchor = document.getElementById('taskBox'); anchor = anchor && anchor.parentNode && anchor.parentNode.id !== 'app' ? anchor.parentNode : anchor;
+    var seg = document.querySelector('[data-stab="today"]'); seg = seg && seg.parentNode;
+    var ref = anchor || seg; if (!ref) return;
+    var d = document.createElement('div'); d.innerHTML = h; ref.parentNode.insertBefore(d.firstChild, ref.nextSibling);
+    var hb = document.getElementById('calHow'); if (hb) hb.onclick = howSheet;
+  };
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { put(); } catch (e) { } return x; };
+  var rb = renderBehind; renderBehind = function () { var x = rb.apply(this, arguments); try { put(); } catch (e) { } return x; };
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
