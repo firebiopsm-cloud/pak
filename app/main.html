@@ -10000,7 +10000,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121606192c4eae';
+  var BUILD = '12160636284076';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -14915,6 +14915,13 @@ document.addEventListener('click', function (e) {
   var r0 = render; render = function () { var x = r0.apply(this, arguments); later(); return x; };
   var td = talkDraw; talkDraw = function () { var x = td.apply(this, arguments); later(); return x; };
   var rb = renderBehind; renderBehind = function () { var x = rb.apply(this, arguments); later(); return x; };
+})();
+
+/* v322 · 톡톡 화면에 예전 글의 주민번호 뒷자리가 그대로 보이던 것 가림 (방 목록 미리보기 · 대화) */
+(function () {
+  var RR = /(\d{6})\s*-?\s*([1-8])\d{6}(?!\d)/g, mask = function (h) { return typeof h === 'string' ? h.replace(RR, '$1-$2●●●●●●') : h; };
+  var th = talkHtml; talkHtml = function () { return mask(th.apply(this, arguments)); };
+  var tl = talkListHtml; talkListHtml = function () { return mask(tl.apply(this, arguments)); };
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
