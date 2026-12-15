@@ -10000,7 +10000,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121523282b29e8';
+  var BUILD = '12152333ac9b54';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -14699,7 +14699,7 @@ document.addEventListener('click', function (e) {
     'body.tkN #tk2Side button .av{width:34px!important;height:34px!important;font-size:18px!important;margin:0 auto 2px!important}body.tkN #tk2Side button .av *{max-width:34px;max-height:34px}' +
     'body.tkN #tk2Side .meRail{margin-top:0!important;margin-left:auto!important;border-top:0!important;border-left:1px solid #E3E8E6;padding-top:4px!important}' +
     'body.tkN #tkList{margin-left:0!important;margin-top:var(--tkNH,70px)!important}' +
-    '#tkList{zoom:var(--tkz,1)}.tkzRow{display:flex;gap:6px;margin-top:12px;align-items:center}.tkzRow b{flex:1;font-size:14px}.tkzRow button{border:1.5px solid #D5E3DE;background:#fff;border-radius:10px;padding:6px 12px;font:inherit;font-weight:800;cursor:pointer}.tkzRow button.on{border-color:#0F6B55;background:#E2F0EA;color:#0F6B55}';
+    '#tkList{zoom:var(--tkz,1);overflow-wrap:anywhere;word-break:break-word}#tkList *{max-width:100%;box-sizing:border-box}html,body{overflow-x:hidden}.tkzRow{display:flex;gap:6px;margin-top:12px;align-items:center}.tkzRow b{flex:1;font-size:14px}.tkzRow button{border:1.5px solid #D5E3DE;background:#fff;border-radius:10px;padding:6px 12px;font:inherit;font-weight:800;cursor:pointer}.tkzRow button.on{border-color:#0F6B55;background:#E2F0EA;color:#0F6B55}';
   document.head.appendChild(css);
   var Z = { s: 0.9, m: 1, l: 1.15 }, zk = function () { try { return localStorage.getItem('tkz') || 'm'; } catch (e) { return 'm'; } };
   var applyZ = function () { document.documentElement.style.setProperty('--tkz', Z[zk()] || 1); };
@@ -14707,7 +14707,7 @@ document.addEventListener('click', function (e) {
   var fit = function () {
     var sd = document.getElementById('tk2Side'), on = !!(sd && narrow());
     document.body.classList.toggle('tkN', on);
-    if (!on) return;
+    if (!on) { if (sd && sd.style.width) sd.style.width = ''; return; }
     sd.querySelectorAll('button br').forEach(function (x) { x.replaceWith(' '); });
     var app = document.getElementById('app'), hd = document.getElementById('tk2H');
     var ar = app ? app.getBoundingClientRect() : { left: 0, width: window.innerWidth };
