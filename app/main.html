@@ -2889,7 +2889,7 @@ function supTabHtml() {
   var stCard = '<div class="card" style="width:calc(100% - 40px);margin-top:10px"><div class="row"><b>📊 서포트 처리 현황</b>' + (L.doneFolder ? '<a class="pill" href="' + esc(L.doneFolder) + '" target="_blank" rel="noopener" style="text-decoration:none">📁 요청완료 폴더</a>' : '<span class="mute" style="font-size:11.5px">완료되면 📁 요청완료 폴더가 생겨요</span>') + '</div>' +
     '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px;text-align:center">' + [['접수', 'c-or'], ['진행 중', 'c-teal'], ['보완 요청', 'c-red'], ['완료', 'c-blue']].map(function (x) { return '<div style="background:var(--bg);border-radius:10px;padding:8px 0"><div style="font-size:18px;font-weight:800">' + cntSt(x[0]) + '</div><div class="mute" style="font-size:11.5px">' + x[0] + '</div></div>'; }).join('') + '</div>' +
     (run.length ? run.slice(0, 5).map(function (x) { return '<div style="margin-top:10px;font-size:13px"><b>' + esc(x.cust) + '</b> · ' + esc(srLabel(x.type)) + ' <span class="mute" style="font-size:11.5px">' + esc((x.to === '서포트' ? '누구든' : x.to) + ' · ' + x.at.slice(5, 10)) + '</span><button data-srcancel="' + esc(x.id) + '" style="float:right;border:1px solid #E8B4AC;background:#fff;color:#C0392B;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:700">🚫 취소</button>' + step(x) + '</div>'; }).join('') : '<div class="mute" style="font-size:12.5px;margin-top:8px">진행 중인 요청이 없어요</div>') + '</div>';
-  if (S.data.who && !S.asRole) {
+  if (S.data.who && !S.asRole && !(typeof supSlim === 'function' && supSlim())) {
     var cs = S.myCusts, q0 = (S.mcQ || '').trim(), qd0 = digits(q0);
     html += '<div class="sec"><h2>고객 불러오기' + (cs ? ' ' + cs.length + '명' : '') + '</h2><span class="mute" style="font-size:12px">유형 고르고 이름 밑 버튼으로 바로 요청</span></div>';
     html += '<div class="search" style="margin-top:0"><input id="mcQ" type="search" placeholder="이름 또는 전화 뒷자리로 좁히기" value="' + esc(S.mcQ || '') + '"></div>';
@@ -9880,7 +9880,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12150806e77aad';
+  var BUILD = '121509104bd7a4';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -13508,17 +13508,21 @@ function cmEff() { var r = S.data && S.data.me ? (S.data.me.role === '지점장'
         top.after(b);
       }
     }
-    /* ② 오늘 재통화 약속 */
+    /* ② 재통화 약속 (v289: 서버 recalls = 시간 정해 둔 약속, 날짜가 지나도 다음 기록 전까지 남음) */
     if (nx && !document.getElementById('cmRecall')) {
-      var hr = new Date().getHours();
-      var l = (cm.recent || []).filter(function (r) { return r.res === '재컨택'; }).map(function (r) { return { r: r, h: hourOf(r.memo) }; })
-        .sort(function (a, c) { return (a.h == null ? 99 : a.h) - (c.h == null ? 99 : c.h); });
+      var hr = new Date().getHours(), td = S.data.today, nowS = td + ' ' + ('0' + hr).slice(-2) + ':' + ('0' + new Date().getMinutes()).slice(-2);
+      var l;
+      if (Array.isArray(cm.recalls)) {
+        l = cm.recalls.filter(function (x) { return String(x.due).slice(0, 10) <= td; }).map(function (x) { return { r: x, due: x.due, now: x.due <= nowS, lbl: String(x.due).slice(0, 10) < td ? '⚠ ' + Number(x.due.slice(5, 7)) + '/' + Number(x.due.slice(8, 10)) + ' ' + x.due.slice(11) + ' 약속 · 지났어요' : x.due.slice(11) }; });
+      } else {
+        l = (cm.recent || []).filter(function (r) { return r.res === '재컨택'; }).map(function (r) { var h = hourOf(r.memo); return { r: r, due: h == null ? '99' : ('0' + h).slice(-2), now: h != null && h <= hr, lbl: '' }; })
+          .sort(function (a, c) { return a.due < c.due ? -1 : 1; });
+      }
       if (l.length) {
         var w = document.createElement('div'); w.id = 'cmRecall';
-        w.innerHTML = '<b>📞 오늘 재통화 약속 ' + l.length + '</b>' + l.slice(0, 4).map(function (x, i) {
-          var now = x.h != null && x.h <= hr;
-          return '<div class="r' + (now ? ' now' : '') + '"><span>' + (now ? '⏰ 지금 · ' : '') + esc(x.r.name) + '님 <small>(' + esc(x.r.who) + ')</small>' + (x.r.memo ? ' · ' + esc(String(x.r.memo).slice(0, 24)) : '') + '</span><button data-cmrc="' + i + '">이 고객 먼저</button></div>';
-        }).join('');
+        w.innerHTML = '<b>📞 재통화 약속 ' + l.length + '</b>' + l.slice(0, 5).map(function (x, i) {
+          return '<div class="r' + (x.now ? ' now' : '') + '"><span>' + (x.now ? '⏰ ' : '') + (x.lbl ? esc(x.lbl) + ' · ' : '') + esc(x.r.name) + '님 <small>(' + esc(x.r.who) + ')</small>' + (x.r.memo ? ' · ' + esc(String(x.r.memo).slice(0, 20)) : '') + '</span><button data-cmrc="' + i + '">이 고객 먼저</button></div>';
+        }).join('') + (l.length > 5 ? '<div style="margin-top:4px;font-size:12px">외 ' + (l.length - 5) + '명</div>' : '');
         nx.parentNode.insertBefore(w, nx);
         w.querySelectorAll('[data-cmrc]').forEach(function (bt) { bt.onclick = function () {
           var r = l[Number(bt.dataset.cmrc)].r; S.cmPin = S.cmPin || {}; S.cmPin[r.who] = r.id;
@@ -13622,6 +13626,117 @@ function cmEff() { var r = S.data && S.data.me ? (S.data.me.role === '지점장'
   };
   var r0 = render; render = function () { var x = r0.apply(this, arguments); try { ask(); btns(); } catch (e) { } return x; };
   if (typeof talkDraw === 'function') { var td = talkDraw; talkDraw = function () { var x = td.apply(this, arguments); try { btns(); } catch (e) { } return x; }; }
+})();
+
+/* v288 · 지점원 서포트 정리: 요청은 톡톡 하나로 · 현황은 홈 한 줄 · 아래 메뉴에서 「서포트」 빼기
+   서포트 화면 = 「내가 맡긴 요청」(고객 목록 없음) · 보완 요청은 톡톡이가 먼저 · 끝나면 톡톡으로 알림 */
+function supSlim() { var d = S.data; if (!d || !d.me) return false; var r = d.me.role; return !isSec() && !cmMode() && !isPartner() && !(r === '지점장' && !mirror()); }
+(function () {
+  var nt0 = navTabs;
+  navTabs = function () { var t = nt0.apply(this, arguments); return supSlim() ? t.filter(function (x) { return x[0] !== 'sup'; }) : t; };
+  var loading = false;
+  var load = function () {
+    if (S.srList || loading || !supSlim()) return;
+    loading = true; call('apiSupList', KEY, S.asSupName || S.as || '').then(function (l) { S.srList = l; loading = false; if (S.tab === 'main') renderBehind(); else if (S.tab === 'talk') render(); }).catch(function () { loading = false; });
+  };
+  var cnt = function () {
+    var m = (S.srList && S.srList.mine) || [], y = (function () { var d = new Date(S.data.today + 'T00:00:00'); d.setDate(d.getDate() - 1); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); })();
+    var c = { fix: m.filter(function (x) { return x.st === '보완 요청'; }), run: m.filter(function (x) { return x.st === '진행 중'; }), new_: m.filter(function (x) { return x.st === '접수'; }), done: m.filter(function (x) { return x.st === '완료' && String(x.doneAt || '').slice(0, 10) >= y; }) };
+    c.open = c.fix.length + c.run.length + c.new_.length; return c;
+  };
+  /* 홈 한 줄 */
+  var m0 = mainHtml;
+  mainHtml = function () {
+    var h = m0.apply(this, arguments);
+    if (!supSlim()) return h;
+    load();
+    var c = S.srList ? cnt() : null, chip = function (t, n, bg, fg) { return n ? '<span style="background:' + bg + ';color:' + fg + ';border-radius:99px;padding:2px 9px;font-size:12px;font-weight:800">' + t + ' ' + n + '</span>' : ''; };
+    var body = !c ? '<span class="mute" style="font-size:13px">불러오는 중…</span>' : (c.open || c.done.length) ?
+      '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px">' + chip('보완 필요', c.fix.length, '#FDEBDD', '#A2400B') + chip('진행 중', c.run.length, '#DDEFE8', '#0F6B55') + chip('접수', c.new_.length, '#EEF2F0', '#33403C') + chip('최근 완료', c.done.length, '#E3ECF8', '#1F4E96') + '</div>' +
+      (c.fix.length ? '<div style="font-size:13px;color:#A2400B;font-weight:700;margin-top:6px">' + esc(c.fix[0].cust || '') + ' ' + esc(srLabel(c.fix[0].type)) + (c.fix[0].result ? ' · ' + esc(String(c.fix[0].result).slice(0, 30)) : ' · 보완이 필요해요') + '</div>' : '')
+      : '<div class="mute" style="font-size:13px;margin-top:4px">진행 중인 요청이 없어요 · 새 요청은 톡톡이에게 말하면 돼요</div>';
+    var card = '<button class="card" id="srStrip" style="width:calc(100% - 40px);text-align:left;cursor:pointer;margin-top:10px;border:' + (c && c.fix.length ? '2px solid #E8590C' : '1.5px solid var(--line)') + '"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:15px">🧾 내가 맡긴 요청' + (c ? ' ' + c.open : '') + '</b><span class="mute" style="font-size:12.5px">전체 보기 ›</span></div>' + body + '</button>';
+    var i = h.indexOf('</h1></div></div>'); i = i < 0 ? 0 : i + 17;
+    return h.slice(0, i) + card + h.slice(i);
+  };
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('#srStrip'); if (b) { e.preventDefault(); S.tab = 'sup'; render(); window.scrollTo(0, 0); } });
+  /* 서포트 화면 = 내가 맡긴 요청 */
+  var st0 = supTabHtml;
+  supTabHtml = function () {
+    var h = st0.apply(this, arguments);
+    if (!supSlim()) return h;
+    h = h.replace(/<button class="btn pri" id="srNewBtn"[^>]*>[^<]*<\/button>/, '<button class="btn" id="srToTalk" style="width:calc(100% - 40px);margin:6px 20px 0;border:1.5px dashed #0F6B55;color:#0F6B55;font-weight:800">💬 새 요청은 톡톡이에게 말하기 ›</button>')
+      .replace('<small>보장분석 · 정보동의 · 고객등록 · 배서</small><h1>서포트</h1>', '<small>보장분석 · 정보동의 · 고객등록 · 배서 · 방은미 매니저 지원</small><h1>내가 맡긴 요청</h1>');
+    return h;
+  };
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('#srToTalk'); if (b) { e.preventDefault(); S.tab = 'talk'; S.tkRoom = ''; S.ttChat = 1; render(); } });
+  /* 톡톡이: 보완 요청은 먼저 묻고, 끝나면 알려 줌 */
+  var MK = '📎 ', DK = '✅ ';
+  var key = function (x, t) { return 'srTt|' + t + '|' + x.id + '|' + (t === 'fix' ? String(x.result || '').slice(0, 20) : ''); };
+  var seen = function (x, t) { try { return localStorage.getItem(key(x, t)); } catch (e) { return '1'; } };
+  var mark = function (x, t) { try { localStorage.setItem(key(x, t), '1'); } catch (e) { } };
+  var ask = function () {
+    if (!supSlim() || S.tab !== 'talk' || typeof talkOwner !== 'function' || !talkOwner() || S.tkRoom === '@지점' || S.tkStat || mirror()) return;
+    load(); if (!S.srList) return;
+    var c = cnt(), push = false; S.ttHist = S.ttHist || [];
+    c.fix.forEach(function (x) { if (seen(x, 'fix')) return; mark(x, 'fix'); push = true;
+      S.ttHist.push({ role: 'ai', srFix: x.id, text: MK + '보완이 필요해요\n' + (x.cust || '') + ' 고객님 · ' + srLabel(x.type) + '\n' + (x.doneBy || x.to || '담당') + ': 「' + (x.result || '자료를 더 보내 주세요') + '」\n아래에서 답하거나 사진을 올려 주시면 바로 다시 접수돼요' }); });
+    c.done.forEach(function (x) { if (seen(x, 'done')) return; mark(x, 'done'); push = true;
+      S.ttHist.push({ role: 'ai', srDone: x.id, text: DK + '끝났어요!\n' + (x.cust || '') + ' 고객님 · ' + srLabel(x.type) + (x.doneBy ? '\n' + x.doneBy + ' · ' + String(x.doneAt || '').slice(5, 16) : '') + (x.result ? '\n' + String(x.result).slice(0, 60) : '') }); });
+    if (push) { S.ttChat = 1; setTimeout(function () { try { render(); } catch (e) { } }, 0); }
+  };
+  var btns = function () {
+    var box = document.getElementById('ttAns'); if (!box || !S.ttHist || !S.srList) return;
+    var fixes = S.ttHist.filter(function (m) { return m.srFix; }), dones = S.ttHist.filter(function (m) { return m.srDone; });
+    var els = [].slice.call(box.querySelectorAll('.a'));
+    els.filter(function (a) { return a.textContent.indexOf(MK + '보완이 필요해요') === 0; }).forEach(function (a, i) {
+      var m = fixes[i]; if (!m || a.querySelector('[data-srtt]')) return;
+      var w = document.createElement('div'); w.style.cssText = 'display:flex;gap:6px;margin-top:8px';
+      w.innerHTML = '<button data-srtt="' + esc(m.srFix) + '" style="flex:1;border:0;background:#0F6B55;color:#fff;border-radius:10px;padding:9px;font:inherit;font-size:13.5px;font-weight:900;cursor:pointer">📎 답하기 · 사진 올리기</button>';
+      a.appendChild(w); w.firstChild.onclick = function (e) { e.preventDefault(); e.stopPropagation(); supReplySheet(m.srFix); };
+    });
+    els.filter(function (a) { return a.textContent.indexOf(DK + '끝났어요') === 0; }).forEach(function (a, i) {
+      var m = dones[i]; if (!m || a.querySelector('[data-srdn]')) return;
+      var x = (S.srList.mine || []).filter(function (y) { return y.id === m.srDone; })[0]; if (!x || !x.rfile) return;
+      var w = document.createElement('div'); w.style.cssText = 'margin-top:8px';
+      w.innerHTML = '<a data-srdn="1" href="' + esc(String(x.rfile).split('\n')[0]) + '" target="_blank" rel="noopener" style="display:block;text-align:center;background:#1F4E96;color:#fff;border-radius:10px;padding:9px;font-weight:900;text-decoration:none">📄 결과 파일 열기</a>';
+      a.appendChild(w);
+    });
+  };
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { ask(); btns(); } catch (e) { } return x; };
+  if (typeof talkDraw === 'function') { var td = talkDraw; talkDraw = function () { var x = td.apply(this, arguments); try { btns(); } catch (e) { } return x; }; }
+})();
+
+/* v289 · 방은미 매니저: 「재통화」 누르면 언제 다시 걸지 고르기 → 메모 앞에 ⏰MM/DD HH:mm (서버가 약속 목록으로 계속 보여 줌) */
+(function () {
+  var ymd = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+  var tag = function (date, time) { return '⏰' + Number(date.slice(5, 7)) + '/' + Number(date.slice(8, 10)) + ' ' + time + ' '; };
+  var pass = false;
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-cmres]'); if (!b || pass || !S.data || !cmEff()) return;
+    var parts = b.dataset.cmres.split('|'), id = parts[0], res = parts[1];
+    if (S.data.cm && Array.isArray(S.data.cm.recalls)) S.data.cm.recalls = S.data.cm.recalls.filter(function (x) { return x.id !== id; });
+    if (res !== '재컨택') return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    var t = new Date(S.data.today + 'T00:00:00'), tm = new Date(t); tm.setDate(t.getDate() + 1); var td = ymd(t), tmr = ymd(tm), h = new Date().getHours();
+    var opts = [[td, '14:00', '오늘 오후 2시'], [td, '16:00', '오늘 오후 4시'], [td, '18:00', '오늘 오후 6시'], [tmr, '10:00', '내일 오전 10시'], [tmr, '14:00', '내일 오후 2시'], [tmr, '16:00', '내일 오후 4시']]
+      .filter(function (o) { return o[0] !== td || Number(o[1].slice(0, 2)) > h; });
+    openSheet('<h4>📞 언제 다시 걸까요?</h4><div class="sub">정해 두면 그 시간에 「재통화 약속」 맨 위에 떠요 · 날짜가 지나도 다음 통화 전까지 남아요</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">' + opts.map(function (o, i) { return '<button class="btn" data-rco="' + i + '" style="min-height:44px">' + o[2] + '</button>'; }).join('') + '</div>' +
+      '<div class="lbl" style="margin-top:12px">직접 고르기</div><div style="display:flex;gap:8px"><input class="fld" id="rcD" type="date" value="' + tmr + '" style="flex:1"><input class="fld" id="rcT" type="time" value="14:00" style="flex:1"></div>' +
+      '<div class="g2" style="margin-top:12px"><button class="btn" id="rcNo">시간 없이 저장</button><button class="btn pri" id="rcOk">이 날짜로 저장</button></div>');
+    var go = function (date, time) {
+      closeSheet();
+      var mi = document.getElementById('cmMemo'), c = (S.data.home && S.data.home.calls || []).filter(function (x) { return x.id === id; })[0];
+      if (date && mi && mi.dataset.mid === id) mi.value = tag(date, time) + mi.value.replace(/^⏰\S+\s+\S+\s*/, '');
+      if (date && S.data.cm) { S.data.cm.recalls = (S.data.cm.recalls || []).concat([{ id: id, name: c ? c.name : '', who: S.data.who, due: date + ' ' + time, memo: mi ? mi.value.replace(/^⏰\S+\s+\S+\s*/, '') : '' }]).sort(function (a, z) { return a.due < z.due ? -1 : 1; }); }
+      var bb = document.querySelector('[data-cmres="' + id + '|재컨택"]') || b;
+      pass = true; try { bb.click(); } finally { pass = false; }
+    };
+    document.querySelectorAll('[data-rco]').forEach(function (x) { x.onclick = function () { var o = opts[Number(x.dataset.rco)]; go(o[0], o[1]); }; });
+    document.getElementById('rcOk').onclick = function () { var d = document.getElementById('rcD').value, tt = document.getElementById('rcT').value; if (!d || !tt) { toast('날짜와 시간을 골라 주세요'); return; } go(d, tt); };
+    document.getElementById('rcNo').onclick = function () { go(null); };
+  }, true);
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
