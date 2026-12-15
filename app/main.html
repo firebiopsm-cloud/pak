@@ -9882,7 +9882,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12151139c81661';
+  var BUILD = '12151203564722';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -9931,6 +9931,8 @@ document.addEventListener('click', function (e) {
   document.head.appendChild(css);
   var put = function (inp, files) { try { var dt = new DataTransfer(); files.forEach(function (f) { dt.items.add(f); }); inp.files = dt.files; } catch (e) { } };
   var ok = function (f) { return /^image\//.test(f.type) || f.type === 'application/pdf' || /\.(pdf|jpe?g|png|heic|heif|webp)$/i.test(f.name); };
+  /* v293: 휴대폰은 사진 전용 창을 열어야 여러 장이 한 번에 골라져요 (사진+PDF 같이 열면 한 장씩만 되는 폰이 많음) */
+  window.pickImgs = function (cb) { var i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.multiple = true; i.style.display = 'none'; document.body.appendChild(i); i.onchange = function () { var l = Array.prototype.slice.call(i.files || []); i.remove(); cb(l); }; i.click(); };
   var sr0 = supReqSheet;
   supReqSheet = function () {
     var x = sr0.apply(this, arguments), R = S.srR, inp = document.getElementById('srFile');
@@ -9940,7 +9942,7 @@ document.addEventListener('click', function (e) {
     inp.style.display = 'none';
     var z = document.createElement('div'); z.id = 'srDrop';
     var paint = function () {
-      z.innerHTML = '📎 서류를 <b>여기로 끌어다 놓거나</b> 눌러서 고르세요 <span class="mute">(최대 ' + max + '개)</span>' +
+      z.innerHTML = '📷 <b>눌러서 사진 여러 장 한 번에</b> 고르기 · PC는 끌어다 놓기 <span class="mute">(최대 ' + max + '개)</span><div style="margin-top:4px"><a href="#" data-pdf="1" style="font-size:12px;color:#1F4E96">📄 PDF·파일은 여기</a></div>' +
         (R.files.length ? '<div class="fl">' + R.files.map(function (f, i) { return '✓ ' + esc(f.name) + ' <a href="#" data-fx="' + i + '" style="color:#B4361E">빼기</a>'; }).join('<br>') + '</div><div style="margin-top:4px;font-weight:800;color:#0F6B55">' + R.files.length + '개 붙음</div>' : '');
       put(inp, R.files);
       z.querySelectorAll('[data-fx]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); e.stopPropagation(); R.files.splice(+a.dataset.fx, 1); paint(); }; });
@@ -9952,7 +9954,7 @@ document.addEventListener('click', function (e) {
       if (R.files.length >= max) toast('서류는 ' + max + '개까지예요');
     };
     inp.parentNode.insertBefore(z, inp.nextSibling);
-    z.onclick = function (e) { if (e.target.dataset.fx === undefined) inp.click(); };
+    z.onclick = function (e) { if (e.target.dataset.fx !== undefined) return; e.preventDefault(); if (e.target.dataset.pdf) inp.click(); else pickImgs(addF); };
     inp.onchange = function () { var l = Array.prototype.slice.call(inp.files || []); put(inp, []); addF(l); };
     z.ondragover = function (e) { e.preventDefault(); z.classList.add('on'); };
     z.ondragleave = function () { z.classList.remove('on'); };
@@ -10206,7 +10208,7 @@ document.addEventListener('click', function (e) {
     }
     else h += '<input class="fld" id="clQ" placeholder="고객 이름 (내 고객)" value="' + esc(C.q) + '">' + (C.hits ? (C.hits.length ? '<div class="list" style="margin:6px 0 0">' + C.hits.slice(0, 8).map(function (c, i) { return '<button class="item" data-clpick="' + i + '"><span class="t"><span class="l1"><span class="nm">' + esc(c.name) + '</span></span><span class="l2">' + esc([c.birth, c.phone4 ? '…' + c.phone4 : '', c.grp].filter(Boolean).join(' · ')) + '</span></span></button>'; }).join('') + '</div>' : '<div class="note">내 고객에서 찾지 못했어요</div>') : '');
     // ② 서류
-    h += '<div class="lbl" style="margin-top:10px">② 서류 <span class="mute" style="font-size:12px">영수증·진단서·세부내역·카톡 캡처 · 최대 40개</span></div><div id="clDrop" style="border:2px dashed #9BB8AE;border-radius:12px;padding:12px;text-align:center;font-size:13px;background:#F6FAF8;cursor:pointer">📎 <b style="color:#0F6B55">끌어다 놓거나</b> 눌러서 고르세요' +
+    h += '<div class="lbl" style="margin-top:10px">② 서류 <span class="mute" style="font-size:12px">영수증·진단서·세부내역·카톡 캡처 · 최대 40개</span></div><div id="clDrop" style="border:2px dashed #9BB8AE;border-radius:12px;padding:12px;text-align:center;font-size:13px;background:#F6FAF8;cursor:pointer">📷 <b style="color:#0F6B55">눌러서 사진 여러 장 한 번에</b> · PC는 끌어다 놓기<div style="margin-top:4px"><a href="#" data-clpdf="1" style="font-size:12px;color:#1F4E96">📄 PDF·파일은 여기</a></div>' +
       (C.files.length ? '<div style="margin-top:6px;font-size:12px;text-align:left;line-height:1.6;max-height:90px;overflow:auto">' + C.files.map(function (f, i) { return '✓ ' + esc(f.name) + ' <a href="#" data-clx="' + i + '" style="color:#B4361E">빼기</a>'; }).join('<br>') + '</div><b style="color:#0F6B55;font-size:12.5px">' + C.files.length + '개</b>' : '') + '</div><input type="file" id="clFile" multiple accept="image/*,application/pdf" style="display:none">';
     if (C.aiLoad) h += '<div class="card" style="margin:8px 0 0;padding:12px;background:#EEF3FB;color:#1F4E96;font-weight:800;font-size:13.5px">🔎 청구서류와 보상 가능한 곳을 대조 중입니다…</div>';
     else if (C.ai && (C.ai.docs || []).length) h += '<div class="card" style="margin:8px 0 0;padding:10px 12px;background:#F6FAF8;font-size:12.5px;line-height:1.65"><b>📋 AI가 읽은 내용</b>' + (C.ai.summary ? '<div>' + esc(C.ai.summary) + '</div>' : '') + (C.ai.docs || []).filter(function (d) { return d.doc !== '신분증'; }).slice(0, 8).map(function (d) { return '<div class="mute">· ' + esc([d.doc, d.hospital, d.date, d.kind, d.diag, d.code, d.total ? '합계 ' + Number(d.total).toLocaleString() + '원' : d.pay ? '본인부담 ' + Number(d.pay).toLocaleString() + '원' : ''].filter(Boolean).join(' · ')) + '</div>'; }).join('') + '<div class="mute" style="font-size:11px;margin-top:2px">AI가 잘못 읽을 수 있어요 · 실장님이 원본으로 확인해요</div></div>';
@@ -10271,7 +10273,7 @@ document.addEventListener('click', function (e) {
     var cx = $('clCx'); if (cx) cx.onclick = function () { keep(); C.cust = null; C.guide = null; C.q = ''; draw(); };
     var add = function (l) { keep(); var nf = Array.prototype.filter.call(l || [], ok); C.files = C.files.concat(nf).slice(0, 40); draw(); if (nf.length) readAI(); };
     var z = $('clDrop');
-    z.onclick = function (e) { if (e.target.dataset.clx === undefined) $('clFile').click(); };
+    z.onclick = function (e) { if (e.target.dataset.clx !== undefined) return; e.preventDefault(); if (e.target.dataset.clpdf) $('clFile').click(); else pickImgs(add); };
     $('clFile').onchange = function () { add($('clFile').files); };
     z.ondragover = function (e) { e.preventDefault(); z.style.background = '#E2F0EA'; };
     z.ondragleave = function () { z.style.background = '#F6FAF8'; };
