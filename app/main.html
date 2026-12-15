@@ -10000,7 +10000,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121520023ffdcd';
+  var BUILD = '1215201390fe58';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -14431,7 +14431,7 @@ function avaHtml(name, sz) {
     }).then(function (tok) {
       if (!tok) throw '알림 등록에 실패했어요';
       var last = ''; try { last = localStorage.getItem('pushTok') || ''; } catch (e) { }
-      if (last === tok && !ask) return tok;
+      /* v313: 하루 한 번은 서버에 다시 알림 (서버가 지운 기기 되살리기) */
       return call('apiPushReg', KEY, tok, (navigator.userAgent.match(/(iPhone|iPad|Android[^;)]*|Windows|Mac OS X)/) || [''])[0]).then(function () { try { localStorage.setItem('pushTok', tok); localStorage.setItem('pushOn', '1'); } catch (e) { } return tok; });
     });
   };
