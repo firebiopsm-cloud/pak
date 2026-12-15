@@ -9672,7 +9672,9 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
         .catch(function (e) { busy = false; if (ob) { ob.disabled = false; ob.textContent = '💾 메모만 저장'; } toast(e); });
     };
     document.getElementById('memoOnly').onclick = function () { save(); };
-    document.getElementById('memoHist').onclick = showHist; hist.__re = showHist;
+    document.getElementById('memoHist').textContent = '📒 지난 메모 접기';
+    document.getElementById('memoHist').onclick = function () { if (hist.innerHTML) { hist.innerHTML = ''; this.textContent = '📒 지난 메모 보기'; } else { this.textContent = '📒 지난 메모 접기'; showHist(); } }; hist.__re = showHist;
+    showHist();  /* v292: 고객 열면 지난 메모 바로 보이게 (방은미 매니저 요청) */
     function showHist() {
       hist.innerHTML = '<div class="note" style="margin-top:6px">불러오는 중…</div>';
       call('apiCustDetail', KEY, S.as, id).then(function (c) {
@@ -9880,7 +9882,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12150931997fc5';
+  var BUILD = '12151139c81661';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
