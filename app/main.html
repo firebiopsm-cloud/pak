@@ -9963,7 +9963,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12151529962e8e';
+  var BUILD = '12151531514be2';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -11143,7 +11143,7 @@ document.addEventListener('click', function (e) {
   window.addEventListener('click', function (e) {
     var sd = e.target && e.target.closest && e.target.closest('#tkSend'); if (!sd || !mine()) return;
     var inp = document.getElementById('tkIn'), v = inp ? inp.value.trim() : '';
-    if (!v || v.length > 25 || /요청|부탁|드려|드립|청구|보장|동의|배서|님/.test(v)) return;
+    if (!v || v.length > 25 || /요청|부탁|드려|드립|청구|보장|동의|배서|님|수수료|시책|환산|요율|수당|얼마|몇\s*%|퍼센트|납입|년납|상품|프로모션|조건|\?/.test(v)) return;  /* v302: 수수료·시책 질문은 원수사 카드 말고 톡톡이 AI가 자료로 답하기 */
     var l = find(v); if (!l.length) return;
     if (!(v.replace(/\s/g, '').length <= core(l[0]).length + 8)) return;   // 「메리츠」「메리츠 담당자」「삼성생명 로그인」 정도만
     e.preventDefault(); e.stopImmediatePropagation();
