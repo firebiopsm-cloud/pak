@@ -9880,7 +9880,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121509104bd7a4';
+  var BUILD = '1215091642d522';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -11514,7 +11514,7 @@ document.addEventListener('click', function (e) {
     '#cmListT{display:block;width:calc(100% - 40px);margin:8px 20px 0;border:1.5px dashed #B9CBC4;background:#F6FAF8;border-radius:12px;padding:10px;font:inherit;font-size:14px;font-weight:800;color:#0F6B55;cursor:pointer}' +
     '#ttCm{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}#ttCm button{flex:1 1 140px;border:1.5px solid #DCE5E2;background:#F8FBFA;border-radius:12px;padding:9px 10px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;text-align:left}';
   document.head.appendChild(css);
-  var cm = function () { return S.data && S.data.me && ['콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0; };
+  var cm = function () { return S.data && S.data.me && (typeof cmEff === 'function' ? cmEff() : ['콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0); };  /* v290: 지점장이 미리 볼 때도 같게 */
   var fix = function () {
     document.body.classList.toggle('cmU', !!cm());
     if (!cm()) return;
@@ -13505,7 +13505,7 @@ function cmEff() { var r = S.data && S.data.me ? (S.data.me.role === '지점장'
           document.getElementById('closeBtn').onclick = closeSheet;
           document.getElementById('cmGoalOk').onclick = function () { var v = Math.max(0, Math.min(200, Number(document.getElementById('cmGoalIn').value) || 0)); try { localStorage.setItem(gk(), String(v)); } catch (e) { } closeSheet(); render(); };
         };
-        top.after(b);
+        var mb0 = document.getElementById('mirBack'), mc0 = mb0 && mb0.closest('.card'); (mc0 || top).after(b);
       }
     }
     /* ② 재통화 약속 (v289: 서버 recalls = 시간 정해 둔 약속, 날짜가 지나도 다음 기록 전까지 남음) */
@@ -13659,6 +13659,9 @@ function supSlim() { var d = S.data; if (!d || !d.me) return false; var r = d.me
     var i = h.indexOf('</h1></div></div>'); i = i < 0 ? 0 : i + 17;
     return h.slice(0, i) + card + h.slice(i);
   };
+  var mv = function () { var st = document.getElementById('srStrip'), mb = document.getElementById('mirBack'), mc = mb && mb.closest('.card'); if (st && mc && st.compareDocumentPosition(mc) & Node.DOCUMENT_POSITION_FOLLOWING) mc.after(st); };
+  var rbm = renderBehind; renderBehind = function () { var x = rbm.apply(this, arguments); try { mv(); } catch (e) { } return x; };
+  var rm = render; render = function () { var x = rm.apply(this, arguments); try { mv(); } catch (e) { } return x; };
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('#srStrip'); if (b) { e.preventDefault(); S.tab = 'sup'; render(); window.scrollTo(0, 0); } });
   /* 서포트 화면 = 내가 맡긴 요청 */
   var st0 = supTabHtml;
