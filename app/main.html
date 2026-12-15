@@ -261,6 +261,12 @@ var IS_PC = !/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent) && !(nav
 var EXT = IN_GAS || IS_PC ? '_blank' : '_self'; // 구글 틀 안·PC 브라우저에서는 새 창, 휴대폰 앱 화면에서는 바로
 function call(fn) {
   var args = Array.prototype.slice.call(arguments, 1);
+  /* v309: 톡톡에 주민번호 13자리를 쓰면 뒷자리 가림 · 파이어베이스로 바로 전달 */
+  if (fn === 'apiTalkSend' && typeof args[2] === 'string') {
+    var mk = args[2].replace(/(\d{6})\s*-?\s*([1-8])\d{6}(?!\d)/g, '$1-$2●●●●●●');
+    if (mk !== args[2]) { args[2] = mk; try { toast('🔒 주민번호 뒷자리는 가려서 보냈어요 · 주민번호는 업무요청의 🔒 칸으로 보내 주세요'); } catch (e) { } }
+    try { if (window.tkLiveSend) window.tkLiveSend(args[1], args[2]); } catch (e) { }
+  }
   if (!IN_GAS) {
     return fetch(APP_URL, { method: 'POST', body: JSON.stringify({ fn: fn, args: args, mode: S.cmView ? 'cm' : '', cmf: S.cmF || '' }) })
       .then(function (r) { return r.json(); })
@@ -3863,8 +3869,8 @@ function loadTalk() {
     var nowT = Date.now(); S.tkLL = S.tkLL || {};
     if (S.tkLL[room] && nowT - S.tkLL[room] < 3000) { /* 방금 불렀음 */ }
     else { S.tkLL[room] = nowT; call('apiTalkList', KEY, room).then(function (r) {
-      var cur = S.tk && S.tk.room === r.room ? S.tk.list : [], tmp = cur.filter(function (m) { return /^tmp/.test(m.id) && !r.list.some(function (x) { return x.who === m.who && x.text === m.text; }); });
-      var a = cur.filter(function (m) { return !/^tmp/.test(m.id); }), lastA = a[a.length - 1], lastR = r.list[r.list.length - 1];
+      var cur = S.tk && S.tk.room === r.room ? S.tk.list : [], tmp = cur.filter(function (m) { return /^(tmp|live)/.test(m.id) && !r.list.some(function (x) { return x.who === m.who && x.text === m.text; }); });
+      var a = cur.filter(function (m) { return !/^(tmp|live)/.test(m.id); }), lastA = a[a.length - 1], lastR = r.list[r.list.length - 1];
       var fresh = !S.tk || S.tk.room !== r.room || a.length !== r.list.length || (lastA && lastR && lastA.id !== lastR.id);
       if (tmp.length) r.list = r.list.concat(tmp);
       S.tk = r; if (S.tab === 'talk' && talkRoom() === r.room && fresh) talkDraw(true);
@@ -9974,7 +9980,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12151832f175f0';
+  var BUILD = '12151840817680';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -14293,10 +14299,9 @@ window.tkFileRoute = function (e) {
   var apply = function (d) {
     if (!d || !d.list || !S.data || talkRoom() !== d.room) return;
     if (S.tk && S.tk.room === d.room && S.tk.list) {
-      var old = S.tk.list, lastOld = old.filter(function (m) { return !/^tmp/.test(m.id); }).slice(-1)[0], lastNew = d.list[d.list.length - 1];
-      if (lastOld && lastNew && lastOld.id === lastNew.id && old.length >= d.list.length) return;   // 바뀐 것 없음
-      var ids = {}; d.list.forEach(function (m) { ids[m.id] = 1; });
-      var tmp = old.filter(function (m) { return /^tmp/.test(m.id) && !d.list.some(function (x) { return x.who === m.who && x.text === m.text; }); });
+      var old = S.tk.list, srv = old.filter(function (m) { return !/^(tmp|live)/.test(m.id); }), lastOld = srv.slice(-1)[0], lastNew = d.list[d.list.length - 1];
+      if (lastOld && lastNew && lastOld.id === lastNew.id && srv.length === d.list.length) return;   // 바뀐 것 없음
+      var tmp = old.filter(function (m) { return /^(tmp|live)/.test(m.id) && !d.list.some(function (x) { return x.who === m.who && x.text === m.text; }); });
       S.tk.list = d.list.concat(tmp);
     } else S.tk = { room: d.room, me: S.data.me.name, list: d.list, sups: [], fs: fsOf(d.room) };
     if (S.tab === 'talk') { try { talkDraw(true); } catch (e) { } }
@@ -14310,10 +14315,37 @@ window.tkFileRoute = function (e) {
     cur = id;
     getDb().then(function (d) {
       if (cur !== id) return;
-      unsub = d.collection('snap').doc(id).onSnapshot(function (s) {
+      var u1 = d.collection('snap').doc(id).onSnapshot(function (s) {
         try { var f = s.data(); if (f && f.d) apply(JSON.parse(f.d)); } catch (e) { }
       }, function () { cur = ''; unsub = null; });
+      /* v309: 보낸 순간 파이어베이스에 쓴 글을 바로 받음 (서버 저장 전 미리 보기 · 30초 안에 서버 기록과 맞춰지지 않으면 사라짐) */
+      var u2 = d.collection('live').doc(id).collection('m').orderBy('at', 'desc').limit(20).onSnapshot(function (qs) {
+        try { liveIn(room, qs.docs.map(function (x) { return x.data(); })); } catch (e) { }
+      }, function () { });
+      unsub = function () { try { u1(); } catch (e) { } try { u2(); } catch (e) { } };
     }).catch(function () { cur = ''; });
+  };
+  var pad2 = function (n) { return ('0' + n).slice(-2); };
+  var stamp = function (dt) { return dt.getFullYear() + '-' + pad2(dt.getMonth() + 1) + '-' + pad2(dt.getDate()) + ' ' + pad2(dt.getHours()) + ':' + pad2(dt.getMinutes()) + ':' + pad2(dt.getSeconds()); };
+  var liveIn = function (room, arr) {
+    if (!S.tk || S.tk.room !== room || !S.tk.list || talkRoom() !== room) return;
+    var now = Date.now(), L = S.tk.list, changed = false;
+    arr.slice().reverse().forEach(function (x) {
+      if (!x || !x.cid || !x.text || now - (x.at || 0) > 30000) return;
+      if (L.some(function (m) { return m.id === 'live' + x.cid || (m.who === x.who && m.text === x.text && (!/^(tmp|live)/.test(m.id) || /^tmp/.test(m.id))); })) return;
+      L.push({ id: 'live' + x.cid, room: room, who: x.who, role: x.role || '', text: x.text, t: x.t || stamp(new Date(x.at)), live: x.at }); changed = true;
+    });
+    if (changed && S.tab === 'talk') { try { talkDraw(true); } catch (e) { } }
+  };
+  setInterval(function () {   // 서버 기록과 맞춰지지 않은 미리 보기 글은 30초 뒤 정리
+    if (!S || !S.tk || !S.tk.list) return; var now = Date.now(), n0 = S.tk.list.length;
+    S.tk.list = S.tk.list.filter(function (m) { return !(/^live/.test(m.id) && now - (m.live || 0) > 30000); });
+    if (S.tk.list.length !== n0 && S.tab === 'talk') { try { talkDraw(false); } catch (e) { } }
+  }, 5000);
+  window.tkLiveSend = function (room, text) {
+    var id = fsOf(room); if (!id || !S.data) return;
+    var cid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8), dt = new Date();
+    getDb().then(function (d) { return d.collection('live').doc(id).collection('m').doc(cid).set({ who: S.data.me.name, role: S.data.me.role || '', text: String(text).slice(0, 2000), t: stamp(dt), cid: cid, at: dt.getTime() }); }).catch(function () { });
   };
   // 방 번호 기억: 방 목록·메시지 응답에 붙어 옴
   var c0 = call; call = function (fn) {
