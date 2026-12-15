@@ -9963,7 +9963,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12151456380c95';
+  var BUILD = '1215150497ffa8';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -10055,6 +10055,7 @@ document.addEventListener('click', function (e) {
   document.addEventListener('dragover', function (e) { if (inTalk() && e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) e.preventDefault(); });
   document.addEventListener('drop', function (e) {
     cnt = 0; document.body.classList.remove('tkDragOn');
+    if (window.tkFileRoute && window.tkFileRoute(e)) return;
     if (!inTalk() || !e.dataTransfer || !e.dataTransfer.files.length) return;
     e.preventDefault();
     var files = Array.prototype.filter.call(e.dataTransfer.files, ok);
@@ -10419,6 +10420,7 @@ document.addEventListener('click', function (e) {
   }, true);
   var ds0 = window.docSendSheet;
   document.addEventListener('drop', function (e) {
+    if (window.tkFileRoute && window.tkFileRoute(e)) return;
     if (!S.data || S.tab !== 'talk' || !e.dataTransfer || !e.dataTransfer.files.length || document.querySelector('#layer .sheet #clDrop, #layer .sheet #srDrop, #layer .sheet #dsDrop')) return;
     if (['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0) return;
     var mgr = typeof tkMgrName === 'function' ? tkMgrName() : '방은미';
@@ -10733,7 +10735,9 @@ document.addEventListener('click', function (e) {
     openSheet('<h4>📎 ' + files.length + '개 · 무엇을 할까요?</h4>' +
       '<button class="btn pri" id="dpReg" style="width:100%;margin-top:12px;min-height:54px;font-size:16px">👤 고객 등록 <small style="opacity:.8">카톡 캡처·명함을 읽어서</small></button>' +
       '<button class="btn" id="dpClaim" style="width:100%;margin-top:8px;min-height:50px;font-size:15.5px">💰 보험금 청구 <small class="mute">병원 서류</small></button>' +
+      '<button class="btn" id="dpDoc" style="width:100%;margin-top:8px;min-height:50px;font-size:15.5px">📁 고객 자료로 저장 <small class="mute">보장분석·제안서</small></button>' +
       '<button class="btn" id="dpReq" style="width:100%;margin-top:8px;min-height:46px">🧾 다른 요청에 붙이기</button>');
+    document.getElementById('dpDoc').onclick = function () { if (window.memFileSheet) memFileSheet(files); };
     document.getElementById('dpReg').onclick = function () { readSheet(files.slice(0, 6), ''); };
     document.getElementById('dpClaim').onclick = function () { S.srR = null; supReqSheet(null, '보험금 청구'); S.srR.files = files.slice(0, 40); supReqSheet(); };
     document.getElementById('dpReq').onclick = function () { S.srR = null; supReqSheet(null); S.srR.files = files.slice(0, 5); supReqSheet(); };
@@ -10863,6 +10867,7 @@ document.addEventListener('click', function (e) {
   }, true);
   /* ② 캡처 끌어다 놓기: AI가 보고 신규 고객이면 등록+요청, 병원 서류면 보험금 청구 화면 */
   window.addEventListener('drop', function (e) {
+    if (window.tkFileRoute && window.tkFileRoute(e)) return;
     if (!mine() || !e.dataTransfer || !e.dataTransfer.files.length || document.querySelector('#layer .sheet')) return;
     var files = Array.prototype.filter.call(e.dataTransfer.files, okF); if (!files.length) return;
     e.preventDefault(); e.stopImmediatePropagation(); document.body.classList.remove('tkDragOn');
@@ -14075,6 +14080,28 @@ function supSlim() { var d = S.data; if (!d || !d.me) return false; var r = d.me
   var r0 = render; render = function () { var x = r0.apply(this, arguments); try { addBtn(); } catch (e) { } return x; };
   var td = talkDraw; talkDraw = function () { var x = td.apply(this, arguments); try { addBtn(); } catch (e) { } return x; };
 })();
+
+/* v300 · 톡톡 끌어다 놓기 길 정리: 지점장 → 파일 올리기(저장+요약) · 지점원은 「보장분석·제안서·자료」라고 썼거나 한글·엑셀·PPT면 → 고객 자료 저장 · 나머지(캡처·병원 서류)는 기존 AI 자동 */
+window.tkFileRoute = function (e) {
+  try {
+    if (e.__tkR) return e.__tkR === 1;
+    e.__tkR = 2;
+    if (!S.data || S.tab !== 'talk' || !e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return false;
+    if (document.querySelector('#layer .sheet #clDrop, #layer .sheet #srDrop, #layer .sheet #dsDrop, #layer .sheet #ncF, #layer .sheet #puF, #layer .sheet #dcF')) return false;
+    var r = S.data.me.role, fs = [].slice.call(e.dataTransfer.files);
+    if (['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(r) >= 0) return false;
+    var go = null;
+    if (r === '지점장' && !mirror() && window.bossFileSheet) go = function () { bossFileSheet(fs); };
+    else if (window.memFileSheet) {
+      var t = String((document.getElementById('tkIn') || {}).value || '');
+      var office = fs.some(function (f) { return /\.(hwp|hwpx|xls|xlsx|csv|ppt|pptx|doc|docx)$/i.test(f.name); });
+      if (office || /보장\s*분석|제안서|설계서|자료/.test(t) || fs.some(function (f) { return /보장\s*분석|제안서/.test(f.name); })) go = function () { memFileSheet(fs); };
+    }
+    if (!go) return false;
+    e.__tkR = 1; e.preventDefault(); e.stopImmediatePropagation(); document.body.classList.remove('tkDragOn');
+    go(); return true;
+  } catch (x) { return false; }
+};
 </script>
 <script type="text/plain" id="h2cSrc">/*!
  * html2canvas 1.4.1 <https://html2canvas.hertzen.com>
