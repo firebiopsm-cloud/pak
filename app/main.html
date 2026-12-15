@@ -2971,7 +2971,7 @@ function supReplySheet(id) {
   var x = (S.srList.mine.concat(S.srList.work)).filter(function (y) { return y.id === id; })[0]; if (!x) return;
   openSheet('<h4>💬 ' + esc(x.cust) + ' 고객님 · ' + esc(srLabel(x.type)) + '</h4>' +
     ((x.talk || []).length ? x.talk.map(function (t) { return '<div style="font-size:13px;padding:6px 0;border-top:1px solid #EEF1F0"><b>' + esc(t.by) + '</b> <span class="mute" style="font-size:11px">' + esc(t.at.slice(5)) + '</span><div>' + esc(t.text) + '</div>' + (t.files || []).map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" style="font-size:12px">📎 사진 ' + (i + 1) + '</a> '; }).join('') + '</div>'; }).join('') : '<div class="note">아직 주고받은 메시지가 없어요</div>') +
-    '<textarea id="rpText" style="margin-top:10px;min-height:70px" placeholder="예: 다시 찍은 증권 사진 올려요"></textarea><input class="fld" id="rpFile" type="file" multiple accept="image/*,application/pdf" style="margin-top:6px">' +
+    '<textarea id="rpText" style="margin-top:10px;min-height:70px" placeholder="예: 다시 찍은 증권 사진 올려요"></textarea><input class="fld" id="rpFile" type="file" multiple accept="image/*,application/pdf,.xls,.xlsx,.csv,.hwp,.hwpx,.ppt,.pptx,.doc,.docx" style="margin-top:6px">' +
     '<button class="btn pri" style="width:100%;margin-top:10px" id="rpSend">보내기</button><button class="btn" style="width:100%;margin-top:8px" id="rpClose">닫기</button>');
   document.getElementById('rpClose').onclick = closeSheet;
   document.getElementById('rpSend').onclick = function () {
@@ -3021,7 +3021,7 @@ function supReqSheet(pre, ty) {
   if (['고객등록', '배서', '원수사 정보 확인', '고객정보 업데이트'].indexOf(R.type) >= 0) h += '<div class="lbl">주민번호 전체</div><input class="fld" id="srRrn" inputmode="numeric" autocomplete="off" placeholder="850101-1234567" value="' + esc(R.rrn || '') + '"><div class="note" style="font-size:12px;margin-top:4px">처리하는 실장님·매니저님 화면에 그대로 보여요 · 🔒 메모 등에 보관된 주민번호가 있으면 비워 둬도 자동으로 들어가요</div>';
   h += '<textarea id="srText" style="margin-top:8px;min-height:70px" placeholder="' + ({ '배서': '예: 수익자 변경 · 자동이체 계좌 변경', '보장분석': '예: 기존 보험 전체 조회 부탁드려요', '고객등록': '예: DB 분배 고객 등록 부탁드려요', '원수사 정보 확인': '추가 메모 (선택)', '고객정보 업데이트': '예: 이관 고객 연락처·주소 확인 자료 올려요', '보험금 청구': '예: 12/3 ○○병원 통원 · 실손 청구 / 피보험자 본인 · 계좌는 기존 자동이체 계좌' }[R.type] || '') + '">' + esc(R.text || '') + '</textarea>' +
     (R.type === '고객정보 업데이트' ? '<div class="note">📎 고객 개인정보 자료(사진·PDF)를 올려 주세요 · 주민번호 뒷자리는 가리고 찍어 주세요</div>' : '') +
-    '<input class="fld" id="srFile" type="file" multiple accept="image/*,application/pdf" style="margin-top:6px">' + '<div class="mute" style="font-size:11.5px;margin-top:3px">📎 ' + (R.type === '보험금 청구' ? '최대 40개' : '최대 5개') + ' · 사진은 자동으로 줄여서 올라가요 · PDF는 8MB까지</div>' +
+    '<input class="fld" id="srFile" type="file" multiple accept="image/*,application/pdf,.xls,.xlsx,.csv,.hwp,.hwpx,.ppt,.pptx,.doc,.docx" style="margin-top:6px">' + '<div class="mute" style="font-size:11.5px;margin-top:3px">📎 ' + (R.type === '보험금 청구' ? '최대 40개' : '최대 5개') + ' · 사진은 자동으로 줄여서 올라가요 · PDF는 8MB까지</div>' +
     '<div class="lbl" style="margin-top:8px">희망 완료일</div><input class="fld" id="srDue" type="date" value="' + esc(R.due || S.data.today) + '">' +
     (R.type === '보장분석' ? '<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px"><input type="checkbox" id="srAgree"' + (R.agree ? ' checked' : '') + '> 고객 동의를 받았어요 (필수)</label>' : '') +
     '<div class="note">보낸 요청은 서포트 탭에서 진행 상황을 볼 수 있어요</div>' +
@@ -7610,7 +7610,7 @@ function docSheet(c) {
   openSheet('<h4>📎 ' + esc(c.name) + ' 고객님 자료 올리기</h4><div class="sub">보험사 설계 매니저에게 받은 파일을 올려요. 고객별 폴더에 모여요.</div>' +
     '<div class="lbl">종류</div><div class="g2"><button class="btn pri" data-k="가입제안서">📄 가입제안서</button><button class="btn" data-k="보장분석">📊 보장분석</button></div>' +
     '<div class="lbl">보험사 (선택)</div><input class="fld" id="dcCo" placeholder="예: 메리츠">' +
-    '<div class="lbl">파일 (PDF·사진, 여러 개 가능)</div><input type="file" id="dcF" class="fld" multiple accept="application/pdf,image/*">' +
+    '<div class="lbl">파일 (PDF·사진·엑셀·한글·PPT·워드, 여러 개 가능)</div><input type="file" id="dcF" class="fld" multiple accept="application/pdf,image/*,.xls,.xlsx,.csv,.hwp,.hwpx,.ppt,.pptx,.doc,.docx">' +
     '<button class="btn pri" style="width:100%;margin-top:14px" id="dcGo">올리기</button><button class="btn" style="width:100%;margin-top:8px" onclick="closeSheet()">닫기</button>');
   var kind = '가입제안서';
   [].forEach.call(document.querySelectorAll('[data-k]'), function (x) { x.onclick = function () { kind = x.getAttribute('data-k'); [].forEach.call(document.querySelectorAll('[data-k]'), function (y) { y.className = 'btn' + (y === x ? ' pri' : ''); }); }; });
@@ -8083,8 +8083,8 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
   window.taskCard = function () {
     if (!tkOn()) return '';
     var d = S.tasks;
-    if (!d) { if (!S.tkBusy) setTimeout(loadTasks, 0); return '<div class="card" id="taskBox" style="margin-top:10px"><b style="font-size:15px">✅ 내 할 일</b><div class="mute" style="font-size:13px;margin-top:6px">할일목록 불러오는 중…</div></div>'; }
-    if (d.err) return '<div class="card" id="taskBox" style="margin-top:10px"><b style="font-size:15px">✅ 내 할 일</b><div class="note" style="margin-top:6px">' + esc(d.err) + '</div></div>';
+    if (!d) { if (!S.tkBusy) setTimeout(loadTasks, 0); return '<div class="card" id="taskBox" style="margin-top:10px"><b style="font-size:15px">📝 내 투두</b><div class="mute" style="font-size:13px;margin-top:6px">할일목록 불러오는 중…</div></div>'; }
+    if (d.err) return '<div class="card" id="taskBox" style="margin-top:10px"><b style="font-size:15px">📝 내 투두</b><div class="note" style="margin-top:6px">' + esc(d.err) + '</div></div>';
     var today = d.today, w0 = S.tkWeek || mon(today), w1 = add(w0, 6), L = d.list;
     var over = L.filter(function (t) { return !t.done && t.due && t.due < today; }).sort(function (a, b) { return a.due.localeCompare(b.due); });
     var week = L.filter(function (t) { return t.due && t.due >= w0 && t.due <= w1 && !(t.due < today && !t.done); });
@@ -8100,7 +8100,7 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
         (ts.length ? ts.map(function (t) { return row(t, today); }).join('') : '<div class="mute" style="font-size:12.5px;padding:6px 0">할 일 없음</div>');
     }
     return '<div class="card" id="taskBox" style="margin-top:10px;' + (over.length ? 'border:1.5px solid #F0B6A8' : '') + '">' +
-      '<div class="fhd"><b style="font-size:15px">✅ 내 할 일</b><span style="margin-left:4px;display:inline-flex;align-items:center;gap:2px;font-size:12.5px;color:var(--mute)"><button class="chip" data-tkw="-7" style="padding:2px 8px;background:#fff;border:1px solid var(--line)">‹</button>' + md(w0) + '~' + md(w1) + '<button class="chip" data-tkw="7" style="padding:2px 8px;background:#fff;border:1px solid var(--line)">›</button></span>' + fBtn('m_task') + '</div>' +
+      '<div class="fhd"><b style="font-size:15px">📝 내 투두</b><span style="margin-left:4px;display:inline-flex;align-items:center;gap:2px;font-size:12.5px;color:var(--mute)"><button class="chip" data-tkw="-7" style="padding:2px 8px;background:#fff;border:1px solid var(--line)">‹</button>' + md(w0) + '~' + md(w1) + '<button class="chip" data-tkw="7" style="padding:2px 8px;background:#fff;border:1px solid var(--line)">›</button></span>' + fBtn('m_task') + '</div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center">' + (over.length ? chip('🔴 밀린 것 ' + over.length, '#FDECEA', '#B4361E') : chip('밀린 것 없음', '#E7F4EE', '#0F6B55')) + chip('오늘 ' + todayN, '#E7F4EE', '#0F6B55') +
       chip('이번 주 남은 것 ' + left + (doneW ? ' · 끝낸 것 ' + doneW : ''), '#F1F3F2', '#44524D') + (nod.length ? chip('날짜 없음 ' + nod.length, '#F1F3F2', '#7A8682') : '') +
       '<button class="chip" id="tkAdd" style="margin-left:auto;font-size:12.5px;font-weight:900;padding:5px 12px;border:1.5px solid #0F6B55;color:#0F6B55;background:#fff">+ 추가</button></div>' +
@@ -8162,9 +8162,28 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
   };
   /* 지점장 홈: 확인 필요·서포트 대기 바로 아래 */
   var bossMainCard153 = bossMainCard;
-  bossMainCard = function () { return bossMainCard153.apply(this, arguments) + taskCard(); };
+  /* v297: 투두는 영업 › 오늘 할 일 맨 위로 · 홈에는 한 줄만 */
+  var tkToday = function () { return tkOn() && S.tab === 'home' && (S.sTab || 'today') === 'today'; };
+  window.taskMini = function () {
+    if (!tkOn()) return '';
+    var d = S.tasks; if (!d) { if (!S.tkBusy) setTimeout(loadTasks, 0); }
+    var L = d && d.list ? d.list.filter(function (t) { return !t.done; }) : null, td = d && d.today;
+    var od = L ? L.filter(function (t) { return t.due && t.due < td; }).length : 0, tn = L ? L.filter(function (t) { return t.due === td; }).length : 0;
+    return '<button class="card" id="tkMini" style="width:100%;display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer;margin-top:10px;padding:12px 14px;border:0;font:inherit"><b style="font-size:15px">📝 내 투두</b>' +
+      '<span class="mute" style="font-size:13px;flex:1">' + (L ? '남은 ' + L.length + '건 · 오늘 ' + tn + (od ? ' · <b style="color:#B4361E">밀림 ' + od + '</b>' : '') : '불러오는 중…') + '</span><span style="color:var(--g);font-weight:800;font-size:13px">오늘 할 일에서 보기 ›</span></button>';
+  };
+  bossMainCard = function () { return bossMainCard153.apply(this, arguments) + taskMini(); };
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#tkMini')) { S.tab = 'home'; S.sTab = 'today'; render(); window.scrollTo(0, 0); } });
+  var putToday = function () {
+    if (!tkToday() || document.getElementById('taskBox')) return;
+    var seg = document.querySelector('[data-stab="today"]'); seg = seg && seg.parentNode; if (!seg) return;
+    var w = document.createElement('div'); w.style.cssText = 'margin:0 20px'; w.innerHTML = taskCard();
+    seg.parentNode.insertBefore(w, (seg.nextSibling && seg.nextSibling.nodeType === 1 && seg.nextSibling.querySelector && seg.nextSibling.querySelector('[data-stab]')) ? seg.nextSibling.nextSibling : seg.nextSibling);
+    try { bindTasks(); } catch (x) { }
+  };
+  var ppt = window.paintTasks; window.paintTasks = function () { if (!document.getElementById('taskBox')) { var m = document.getElementById('tkMini'); if (m) { m.outerHTML = taskMini(); return; } } ppt(); };
   var bind153 = bind;
-  bind = function () { bind153.apply(this, arguments); try { bindTasks(); } catch (e) { } };
+  bind = function () { bind153.apply(this, arguments); try { putToday(); bindTasks(); } catch (e) { } };
 })();
 /* ---------- v154 지점장: 사람별 보장 자료 확보 현황 · 이름 누르면 확보/미확보 명단 ---------- */
 (function () {
@@ -9944,7 +9963,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12151406d38f41';
+  var BUILD = '12151446c760fb';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -10004,7 +10023,7 @@ document.addEventListener('click', function (e) {
     inp.style.display = 'none';
     var z = document.createElement('div'); z.id = 'srDrop';
     var paint = function () {
-      z.innerHTML = '📷 <b>눌러서 사진 여러 장 한 번에</b> 고르기 · PC는 끌어다 놓기 <span class="mute">(최대 ' + max + '개)</span><div style="margin-top:4px"><a href="#" data-pdf="1" style="font-size:12px;color:#1F4E96">📄 PDF·파일은 여기</a></div>' +
+      z.innerHTML = '📷 <b>눌러서 사진 여러 장 한 번에</b> 고르기 · PC는 끌어다 놓기 <span class="mute">(최대 ' + max + '개)</span><div style="margin-top:4px"><a href="#" data-pdf="1" style="font-size:12px;color:#1F4E96">📄 PDF·엑셀·한글·PPT 파일은 여기</a></div>' +
         (R.files.length ? '<div class="fl">' + R.files.map(function (f, i) { return '✓ ' + esc(f.name) + ' <a href="#" data-fx="' + i + '" style="color:#B4361E">빼기</a>'; }).join('<br>') + '</div><div style="margin-top:4px;font-weight:800;color:#0F6B55">' + R.files.length + '개 붙음</div>' : '');
       put(inp, R.files);
       z.querySelectorAll('[data-fx]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); e.stopPropagation(); R.files.splice(+a.dataset.fx, 1); paint(); }; });
@@ -10270,7 +10289,7 @@ document.addEventListener('click', function (e) {
     }
     else h += '<input class="fld" id="clQ" placeholder="고객 이름 (내 고객)" value="' + esc(C.q) + '">' + (C.hits ? (C.hits.length ? '<div class="list" style="margin:6px 0 0">' + C.hits.slice(0, 8).map(function (c, i) { return '<button class="item" data-clpick="' + i + '"><span class="t"><span class="l1"><span class="nm">' + esc(c.name) + '</span></span><span class="l2">' + esc([c.birth, c.phone4 ? '…' + c.phone4 : '', c.grp].filter(Boolean).join(' · ')) + '</span></span></button>'; }).join('') + '</div>' : '<div class="note">내 고객에서 찾지 못했어요</div>') : '');
     // ② 서류
-    h += '<div class="lbl" style="margin-top:10px">② 서류 <span class="mute" style="font-size:12px">영수증·진단서·세부내역·카톡 캡처 · 최대 40개</span></div><div id="clDrop" style="border:2px dashed #9BB8AE;border-radius:12px;padding:12px;text-align:center;font-size:13px;background:#F6FAF8;cursor:pointer">📷 <b style="color:#0F6B55">눌러서 사진 여러 장 한 번에</b> · PC는 끌어다 놓기<div style="margin-top:4px"><a href="#" data-clpdf="1" style="font-size:12px;color:#1F4E96">📄 PDF·파일은 여기</a></div>' +
+    h += '<div class="lbl" style="margin-top:10px">② 서류 <span class="mute" style="font-size:12px">영수증·진단서·세부내역·카톡 캡처 · 최대 40개</span></div><div id="clDrop" style="border:2px dashed #9BB8AE;border-radius:12px;padding:12px;text-align:center;font-size:13px;background:#F6FAF8;cursor:pointer">📷 <b style="color:#0F6B55">눌러서 사진 여러 장 한 번에</b> · PC는 끌어다 놓기<div style="margin-top:4px"><a href="#" data-clpdf="1" style="font-size:12px;color:#1F4E96">📄 PDF·엑셀·한글·PPT 파일은 여기</a></div>' +
       (C.files.length ? '<div style="margin-top:6px;font-size:12px;text-align:left;line-height:1.6;max-height:90px;overflow:auto">' + C.files.map(function (f, i) { return '✓ ' + esc(f.name) + ' <a href="#" data-clx="' + i + '" style="color:#B4361E">빼기</a>'; }).join('<br>') + '</div><b style="color:#0F6B55;font-size:12.5px">' + C.files.length + '개</b>' : '') + '</div><input type="file" id="clFile" multiple accept="image/*,application/pdf" style="display:none">';
     if (C.aiLoad) h += '<div class="card" style="margin:8px 0 0;padding:12px;background:#EEF3FB;color:#1F4E96;font-weight:800;font-size:13.5px">🔎 청구서류와 보상 가능한 곳을 대조 중입니다…</div>';
     else if (C.ai && (C.ai.docs || []).length) h += '<div class="card" style="margin:8px 0 0;padding:10px 12px;background:#F6FAF8;font-size:12.5px;line-height:1.65"><b>📋 AI가 읽은 내용</b>' + (C.ai.summary ? '<div>' + esc(C.ai.summary) + '</div>' : '') + (C.ai.docs || []).filter(function (d) { return d.doc !== '신분증'; }).slice(0, 8).map(function (d) { return '<div class="mute">· ' + esc([d.doc, d.hospital, d.date, d.kind, d.diag, d.code, d.total ? '합계 ' + Number(d.total).toLocaleString() + '원' : d.pay ? '본인부담 ' + Number(d.pay).toLocaleString() + '원' : ''].filter(Boolean).join(' · ')) + '</div>'; }).join('') + '<div class="mute" style="font-size:11px;margin-top:2px">AI가 잘못 읽을 수 있어요 · 실장님이 원본으로 확인해요</div></div>';
@@ -13835,6 +13854,99 @@ function supSlim() { var d = S.data; if (!d || !d.me) return false; var r = d.me
     document.getElementById('rcOk').onclick = function () { var d = document.getElementById('rcD').value, tt = document.getElementById('rcT').value; if (!d || !tt) { toast('날짜와 시간을 골라 주세요'); return; } go(d, tt); };
     document.getElementById('rcNo').onclick = function () { go(null); };
   }, true);
+})();
+
+/* v297 · 지점장 톡톡: 📎 모든 파일 올리기 (엑셀·PDF·사진·한글·PPT…) → 종류 알아서 구분 → 저장 + AI 요약 */
+(function () {
+  var on = function () { return S.data && S.data.me.role === '지점장' && !mirror() && S.tab === 'talk'; };
+  var loadX = function (cb) { if (window.XLSX) return cb(); var sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; sc.onload = function () { cb(); }; sc.onerror = function () { cb(); }; document.head.appendChild(sc); };
+  var isX = function (f) { return /\.(xlsx|xls|csv)$/i.test(f.name); };
+  var guess = function (f) {
+    var n = f.name;
+    if (isX(f) && /신계약/.test(n)) return '신계약';
+    if (/^image\//.test(f.type) && /일보|성과표/.test(n)) return '지점일보';
+    if (/시책|프로모션|이벤트|promo/i.test(n)) return '시책';
+    return '기타';
+  };
+  var KINDS = [['신계약', '📊 신계약 엑셀'], ['지점일보', '📷 지점일보'], ['시책', '💰 시책 자료'], ['기타', '📁 기타 자료']];
+  var F = null;
+  var inject = function (inputId, file) { var i = document.getElementById(inputId); if (!i) return false; try { var dt = new DataTransfer(); dt.items.add(file); i.files = dt.files; } catch (e) { return false; } return true; };
+  window.bossFileSheet = function (files) {
+    F = (files || []).map(function (f) { return { f: f, k: guess(f) }; });
+    draw();
+  };
+  var draw = function () {
+    openSheet('<h4>📎 파일 올리기 · ' + F.length + '개</h4><div class="sub">종류를 알아서 골라 뒀어요. 틀리면 눌러서 바꿔 주세요.<br>저장: 지점관리 › 03_지점장 업로드 · 엑셀·PDF·사진은 AI가 요약해요</div>' +
+      F.map(function (x, i) {
+        return '<div class="card" style="margin:8px 0 0;padding:10px 12px"><div style="font-weight:800;font-size:14px;word-break:break-all">' + esc(x.f.name) + ' <span class="mute" style="font-size:12px;font-weight:600">' + Math.max(1, Math.round(x.f.size / 1024)) + 'KB</span></div><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px">' +
+          KINDS.filter(function (k) { return k[0] !== '신계약' || isX(x.f); }).filter(function (k) { return k[0] !== '지점일보' || /^image\//.test(x.f.type); }).map(function (k) {
+            var o = x.k === k[0]; return '<button data-bfk="' + i + '|' + k[0] + '" style="border:1.5px solid ' + (o ? 'var(--g)' : '#C9D6D1') + ';background:' + (o ? 'var(--g)' : '#fff') + ';color:' + (o ? '#fff' : '#3A4A46') + ';border-radius:99px;padding:5px 11px;font-size:12.5px;font-weight:800">' + k[1] + '</button>';
+          }).join('') + '<a href="#" data-bfx="' + i + '" style="margin-left:auto;font-size:12px;color:var(--mute);align-self:center">빼기</a></div></div>';
+      }).join('') +
+      '<button class="btn pri" id="bfGo" style="width:100%;min-height:48px;margin-top:12px"' + (F.length ? '' : ' disabled') + '>올리고 정리하기</button><button class="btn" id="bfX" style="width:100%;margin-top:8px">닫기</button>');
+    document.getElementById('bfX').onclick = closeSheet;
+    document.querySelectorAll('[data-bfk]').forEach(function (b) { b.onclick = function () { var p = b.dataset.bfk.split('|'); F[Number(p[0])].k = p[1]; draw(); }; });
+    document.querySelectorAll('[data-bfx]').forEach(function (b) { b.onclick = function (e) { e.preventDefault(); F.splice(Number(b.dataset.bfx), 1); draw(); }; });
+    document.getElementById('bfGo').onclick = go;
+  };
+  var go = function () {
+    var special = F.filter(function (x) { return x.k === '신계약' || x.k === '지점일보'; })[0];
+    var rest = F.filter(function (x) { return x !== special && (x.k === '시책' || x.k === '기타' || (x.k !== '신계약' && x.k !== '지점일보')); });
+    var out = [], i = 0;
+    var box = function () {
+      openSheet('<h4>📎 올린 파일 정리</h4><div id="bfOut">' + out.map(function (r) {
+        var s = r.summary;
+        return '<div class="card" style="margin:8px 0 0;padding:10px 12px"><div class="row"><b style="font-size:14px;word-break:break-all">' + esc(s && s.title ? s.title : r.file) + '</b>' + (r.url ? '<a href="' + esc(r.url) + '" target="_blank" rel="noopener" style="font-size:12px;font-weight:800;color:var(--g);flex:none;margin-left:8px">파일 열기 ›</a>' : '') + '</div>' +
+          '<div class="mute" style="font-size:12px;margin-top:2px">' + esc(r.kind + ' · ' + r.file) + '</div>' +
+          (s && s.points ? '<ul style="margin:6px 0 0 18px;padding:0;font-size:13.5px;line-height:1.6">' + s.points.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' : '') +
+          (s && s.todo && s.todo.length ? '<div style="font-size:13px;margin-top:6px;color:#8A5A00;font-weight:700">✔ ' + s.todo.map(esc).join('<br>✔ ') + '</div>' : '') +
+          (r.err ? '<div class="note" style="color:#B4361E">' + esc(r.err) + '</div>' : r.why ? '<div class="mute" style="font-size:12.5px;margin-top:6px">' + esc(r.why) + '</div>' : '') + '</div>';
+      }).join('') + (i < rest.length ? '<div class="loading" style="padding:18px">' + (i + 1) + ' / ' + rest.length + ' · ' + esc(rest[i].f.name) + ' 올리고 읽는 중…</div>' : '') + '</div>' +
+        (special && i >= rest.length ? '<button class="btn pri" id="bfSp" style="width:100%;margin-top:12px">다음: ' + (special.k === '신계약' ? '📊 신계약 엑셀 미리 보기' : '📷 지점일보 읽기') + ' ›</button>' : '') +
+        '<button class="btn" id="bfX2" style="width:100%;margin-top:8px">닫기</button>');
+      document.getElementById('bfX2').onclick = closeSheet;
+      var sp = document.getElementById('bfSp'); if (sp) sp.onclick = runSpecial;
+    };
+    var runSpecial = function () {
+      if (special.k === '신계약') { newCtSheet(); if (inject('ncF', special.f)) document.getElementById('ncChk').click(); }
+      else { perfUpSheet(); if (inject('puF', special.f)) document.getElementById('puF').dispatchEvent(new Event('change')); }
+    };
+    var next = function () {
+      box();
+      if (i >= rest.length) { if (special && !rest.length) runSpecial(); return; }
+      var x = rest[i];
+      var send = function (text) {
+        fileB64(x.f, function (b64) {
+          call('apiBossFile', KEY, x.f.name, x.f.type || 'application/octet-stream', b64, text || '', x.k === '시책' ? '시책' : '').then(function (r) { r.file = x.f.name; r.kind = x.k === '시책' ? '💰 시책 자료' : '📁 기타 자료'; out.push(r); i++; next(); })
+            .catch(function (e) { out.push({ file: x.f.name, kind: x.k, err: String(e && e.message || e) }); i++; next(); });
+        });
+      };
+      if (x.f.size > 20 * 1024 * 1024) { out.push({ file: x.f.name, kind: x.k, err: '20MB가 넘어서 못 올렸어요' }); i++; next(); return; }
+      if (!isX(x.f)) { send(''); return; }
+      loadX(function () {
+        if (!window.XLSX) { send(''); return; }
+        var rd = new FileReader();
+        rd.onload = function () { var t = ''; try { var wb = XLSX.read(new Uint8Array(rd.result), { type: 'array' }); wb.SheetNames.slice(0, 5).forEach(function (n) { t += '### ' + n + '\n' + XLSX.utils.sheet_to_csv(wb.Sheets[n]).split('\n').slice(0, 400).join('\n') + '\n'; }); } catch (e) { t = ''; } send(t.slice(0, 60000)); };
+        rd.readAsArrayBuffer(x.f);
+      });
+    };
+    next();
+  };
+  /* 📎 버튼 · 끌어다 놓기 */
+  var addBtn = function () {
+    if (!on()) return;
+    var snd = document.getElementById('tkSend'); if (!snd || document.getElementById('tkBF')) return;
+    var b = document.createElement('button'); b.id = 'tkBF'; b.type = 'button'; b.title = '파일 올리기'; b.textContent = '📎';
+    b.style.cssText = 'flex:none;width:42px;min-height:42px;border:1.5px solid var(--g);border-radius:12px;background:#fff;font-size:18px;cursor:pointer';
+    var inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; inp.id = 'tkBFi'; inp.style.display = 'none';
+    inp.onchange = function () { var l = [].slice.call(inp.files || []); inp.value = ''; if (l.length) bossFileSheet(l); };
+    b.onclick = function (e) { e.preventDefault(); inp.click(); };
+    snd.parentNode.insertBefore(b, snd); snd.parentNode.appendChild(inp);
+  };
+  document.addEventListener('dragover', function (e) { if (on() && e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) e.preventDefault(); });
+  document.addEventListener('drop', function (e) { if (!on() || e.defaultPrevented) return; var l = e.dataTransfer && e.dataTransfer.files; if (l && l.length) { e.preventDefault(); bossFileSheet([].slice.call(l)); } });
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { addBtn(); } catch (e) { } return x; };
+  var td = talkDraw; talkDraw = function () { var x = td.apply(this, arguments); try { addBtn(); } catch (e) { } return x; };
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
