@@ -2630,9 +2630,10 @@ function nearBtn() {
   return '<button class="card" id="nearBtn" style="width:calc(100% - 40px);display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;margin-top:10px"><span style="font-size:22px">📍</span><span style="flex:1;min-width:0"><b style="font-size:15px">내 주변 고객</b><span class="mute" style="display:block;font-size:12px;margin-top:2px">지금 있는 곳에서 가까운 내 고객을 보여 드려요</span></span><span style="font-size:13px;font-weight:800;color:var(--g)">5km ›</span></button>';
 }
 function nearDist(m) { return m < 1000 ? m + 'm' : (m / 1000).toFixed(m < 10000 ? 1 : 0) + 'km'; }
-function nearSheet() {
-  S.nearKm = 5;
-  openSheet('<h4>📍 내 주변 고객</h4><div class="sub" id="nrSub">지금 위치를 확인하고 있어요…</div>' +
+function nearSheet(place) {
+  S.nearKm = place ? (/(구|시|군)$/.test(place) ? 5 : 3) : 5; S.nearPlace = place || '';
+  openSheet('<h4>📍 ' + (place ? esc(place) + ' 근처 고객' : '내 주변 고객') + '</h4><div class="sub" id="nrSub">' + (place ? esc(place) + ' 위치를 찾고 있어요…' : '지금 위치를 확인하고 있어요…') + '</div>' +
+    '<div style="display:flex;gap:6px;margin-top:8px"><input class="fld" id="nrPl" placeholder="다른 동네 · 예: 석관동, 성북구" value="' + esc(place || '') + '" style="flex:1"><button class="btn" id="nrPlGo" style="width:auto;padding:0 14px">찾기</button></div>' +
     '<div class="chips" id="nrKm" style="margin:10px 0 0">' + NEAR_KMS.map(function (k) { return '<button data-nkm="' + k + '"' + (k === S.nearKm ? ' class="on"' : '') + '>' + k + 'km</button>'; }).join('') + '</div>' +
     '<div id="nrBody"><div class="loading" style="padding:30px 10px">위치 확인 중…</div></div>' +
     '<button class="btn" style="width:100%;margin-top:12px" id="nrClose">닫기</button>');
@@ -2645,6 +2646,17 @@ function nearSheet() {
     };
   });
   var body = document.getElementById('nrBody');
+  var go = function () { var v = String(document.getElementById('nrPl').value || '').trim(); nearSheet(v); };
+  document.getElementById('nrPlGo').onclick = go;
+  document.getElementById('nrPl').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+  if (place) {   /* v296: 동네 이름으로 근처 고객 */
+    call('apiGeocode', KEY, place).then(function (g) {
+      if (!document.getElementById('nrBody') || S.nearPlace !== place) return;
+      if (!g) { document.getElementById('nrSub').textContent = '「' + place + '」 위치를 찾지 못했어요'; document.getElementById('nrBody').innerHTML = '<div class="note">동 이름을 「서울 성북구 석관동」처럼 넣어 보세요.</div>'; return; }
+      S.nearPos = { lat: g.lat, lng: g.lng }; nearLoad();
+    }).catch(function (m) { toast(m); });
+    return;
+  }
   if (!navigator.geolocation) { body.innerHTML = '<div class="note">이 화면에서는 위치를 쓸 수 없어요. 홈 화면 앱이나 크롬·사파리에서 열어 주세요.</div>'; return; }
   navigator.geolocation.getCurrentPosition(function (pos) {
     S.nearPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
@@ -2665,7 +2677,7 @@ function nearLoad() {
 }
 function drawNear(r) {
   var body = document.getElementById('nrBody'); if (!body) return;
-  document.getElementById('nrSub').textContent = '지금 위치에서 ' + r.km + 'km 안 · ' + r.count + '명 · 가까운 순';
+  document.getElementById('nrSub').textContent = (S.nearPlace ? S.nearPlace + ' 중심 ' : '지금 위치에서 ') + r.km + 'km 안 · ' + r.count + '명 · 가까운 순';
   var html = r.list.length ? '<div class="list">' + r.list.map(function (x) {
     return '<button class="item" data-cust="' + esc(x.id) + '"><span class="t"><span class="l1">' + grpChip(x) + '<span class="nm">' + esc(x.name) + '</span></span><span class="l2">' + esc([x.area, x.last, x.touch ? '최근 ' + x.touch.slice(5).replace('-', '/') : ''].filter(Boolean).join(' · ')) + '</span></span>' +
       '<span style="font-size:13px;font-weight:800;color:var(--g);white-space:nowrap;margin-left:8px">' + nearDist(x.dist) + '</span></button>';
@@ -9932,7 +9944,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121513536a04d4';
+  var BUILD = '12151406d38f41';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12207,7 +12219,7 @@ window.supFilesDl = function (id) {
     var h = hit(inp.value); if (!h) return;
     e.preventDefault(); e.stopImmediatePropagation();
     (h[2] === '애스크나우' && window.openAsk ? window.openAsk() : window.open(h[1], '_blank', 'noopener'));
-    inp.value = ''; S.tkDraft = ''; toast('🔎 ' + h[2] + '을(를) 열었어요');
+    inp.value = ''; S.tkDraft = ''; if (h[2] !== '애스크나우') toast('🔎 ' + h[2] + '을(를) 열었어요');
   }, true);
   var addChip = function () {
     var r = document.getElementById('ttRow'); if (!r || r.querySelector('[data-ask]')) return;
@@ -12792,10 +12804,13 @@ window.supFilesDl = function (id) {
 })();
 
 /* v258f · 애스크나우 열기: 설치한 앱에서도 바깥 브라우저로 확실히 열리게 (링크 클릭 방식) */
-window.openAsk = function () {
-  var a = document.createElement('a'); a.href = 'https://asknow.kr/'; a.target = '_blank'; a.rel = 'noopener';
-  document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 500);
+window.openAsk = function () {   /* v296: 애스크나우는 바로 열면 「접근 권한이 없습니다」 → 버튼은 빼고 안내만 */
+  openSheet('<h4>🔎 애스크나우</h4><div class="sub">앱에서 바로 열면 <b>「접근 권한이 없습니다」</b>가 떠요.<br>애스크나우는 <b>회사 시스템에 로그인한 뒤 그 안의 메뉴</b>로 들어가야 열려요.</div>' +
+    '<button class="btn pri" id="askMm" style="width:100%;min-height:46px;margin-top:10px">🏢 마이매니저 열기</button><button class="btn" id="askX" style="width:100%;margin-top:8px">닫기</button>');
+  document.getElementById('askX').onclick = closeSheet;
+  document.getElementById('askMm').onclick = function () { var a = document.createElement('a'); a.href = 'https://aplus.ohmymanager.com/index_real.html'; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 500); closeSheet(); };
 };
+(function () { var st = document.createElement('style'); st.textContent = 'a[href="https://asknow.kr/"],[data-ask]{display:none!important}'; document.head.appendChild(st); })();
 
 /* v258g · 톡톡이 인사할 때 오늘 방문 일정이 있으면: 「오늘 OOO님 만나러 가는 날이에요 · 내비 연결해 드릴까요?」 + 네이버지도 · T맵 */
 (function () {
@@ -12842,6 +12857,8 @@ window.openAsk = function () {
     var b = e.target.closest && e.target.closest('#tkSend'); if (!b) return;
     var inp = document.getElementById('tkIn'); if (!inp) return;
     var v = String(inp.value || '').trim().replace(/[!?.~ ]+$/, '');
+    var pm = v.match(/^(?:📍\s*)?([가-힣0-9\s]{2,20}?(?:동|구|시|군|읍|면|리|역|가|로|길))\s*(?:근처|주변|쪽|에\s*사는|사는|인근)\s*(?:에\s*)?(?:있는\s*)?(?:고객|분)?(?:님)?(?:들)?\s*(?:좀\s*)?(?:알려\s*줘|보여\s*줘|찾아\s*줘|있어|누구야|뭐야)?$/);
+    if (pm && !/^내\s*/.test(pm[1])) { e.preventDefault(); e.stopImmediatePropagation(); inp.value = ''; S.tkDraft = ''; try { nearSheet(pm[1].trim()); } catch (x) { } return; }
     if (!/^(📍\s*)?(내\s*주변|주변\s*고객|근처\s*고객|내\s*근처)(\s*(고객|보여\s*줘|찾아\s*줘|알려\s*줘))*$/.test(v)) return;
     e.preventDefault(); e.stopImmediatePropagation();
     inp.value = ''; S.tkDraft = ''; try { nearSheet(); } catch (x) { }
@@ -12854,7 +12871,7 @@ window.openAsk = function () {
     ['ba', '👤 고객 요청 (등록·분석·동의)', '버튼 눌러 보험사 고르고 보내기', 'ba'],
     ['pf', '📈 내 성과 물어보기', '「이번 달 내 성과 어때?」', 'pf'],
     ['pr', '💰 시책 분석 보기', '「이번 달 시책 얼마야?」', 'si'],
-    ['near', '📍 내 주변 고객 보기', '「내 주변」이라고 보내 보세요', null],
+    ['near', '📍 내 주변 고객 보기', '「내 주변」 또는 「석관동 근처 고객」', null],
     ['ask', '🔎 애스크나우 열기', '「애스크나우」라고 보내 보세요', 'ask'],
     ['cl', '💰 보험금 청구 요청', '서류 사진 올리고 실장님께', 'cl'],
     ['nt', '📢 공지 확인하기', '「밀린 공지」 누르기', null]
