@@ -9963,7 +9963,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12151750ccbe47';
+  var BUILD = '12151812333277';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -14262,6 +14262,77 @@ window.tkFileRoute = function (e) {
       });
     });
   };
+})();
+
+/* v307 · 톡톡 실시간: 파이어베이스에서 방 메시지를 바로 받음 (서버 15초 기다림 없음) · 공지도 먼저 바로 보여 주기 */
+(function () {
+  var FCFG = { apiKey: 'AIzaSyDyQ82rG9OBapAN0TROpKlVV4_SI4fQFJE', authDomain: 'seoul-jungang-branch-app.firebaseapp.com', projectId: 'seoul-jungang-branch-app' };
+  var V = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  var db = null, loading = null, cur = '', unsub = null;
+  var fsOf = function (room) { try { return localStorage.getItem('tkfs_' + room) || ''; } catch (e) { return ''; } };
+  var keep = function (room, id) { if (room && id) try { localStorage.setItem('tkfs_' + room, id); } catch (e) { } };
+  var js = function (src) { return new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }); };
+  var getDb = function () {
+    if (db) return Promise.resolve(db);
+    if (!loading) loading = (window.firebase && firebase.firestore ? Promise.resolve() : js(V + 'firebase-app-compat.js').then(function () { return js(V + 'firebase-firestore-compat.js'); }))
+      .then(function () { var app = firebase.apps.length ? firebase.app() : firebase.initializeApp(FCFG); db = app.firestore(); return db; })
+      .catch(function (e) { loading = null; throw e; });
+    return loading;
+  };
+  var apply = function (d) {
+    if (!d || !d.list || !S.data || talkRoom() !== d.room) return;
+    if (S.tk && S.tk.room === d.room && S.tk.list) {
+      var old = S.tk.list, lastOld = old.filter(function (m) { return !/^tmp/.test(m.id); }).slice(-1)[0], lastNew = d.list[d.list.length - 1];
+      if (lastOld && lastNew && lastOld.id === lastNew.id && old.length >= d.list.length) return;   // 바뀐 것 없음
+      var ids = {}; d.list.forEach(function (m) { ids[m.id] = 1; });
+      var tmp = old.filter(function (m) { return /^tmp/.test(m.id) && !d.list.some(function (x) { return x.who === m.who && x.text === m.text; }); });
+      S.tk.list = d.list.concat(tmp);
+    } else S.tk = { room: d.room, me: S.data.me.name, list: d.list, sups: [], fs: fsOf(d.room) };
+    if (S.tab === 'talk') { try { talkDraw(true); } catch (e) { } }
+  };
+  var watch = function () {
+    if (!S || !S.data || S.tab !== 'talk') { if (unsub) { unsub(); unsub = null; cur = ''; } return; }
+    var room = talkRoom(); if (!room) return;
+    if (S.tk && S.tk.room === room && S.tk.fs) keep(room, S.tk.fs);
+    var id = fsOf(room); if (!id || id === cur) return;
+    if (unsub) { unsub(); unsub = null; }
+    cur = id;
+    getDb().then(function (d) {
+      if (cur !== id) return;
+      unsub = d.collection('snap').doc(id).onSnapshot(function (s) {
+        try { var f = s.data(); if (f && f.d) apply(JSON.parse(f.d)); } catch (e) { }
+      }, function () { cur = ''; unsub = null; });
+    }).catch(function () { cur = ''; });
+  };
+  // 방 번호 기억: 방 목록·메시지 응답에 붙어 옴
+  var c0 = call; call = function (fn) {
+    var p = c0.apply(this, arguments);
+    if (fn === 'apiTalkRooms' || fn === 'apiTalkList' || fn === 'apiTalkSend') p.then(function (r) {
+      try { if (Array.isArray(r)) r.forEach(function (x) { keep(x.room, x.fs); }); else if (r && r.room) keep(r.room, r.fs); } catch (e) { } setTimeout(watch, 0);
+    }, function () { });
+    return p;
+  };
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); setTimeout(watch, 0); return x; };
+  setInterval(watch, 1500);
+  // 공지: 파이어베이스 복사본 먼저
+  (function () {
+    var URL0 = 'https://firestore.googleapis.com/v1/projects/seoul-jungang-branch-app/databases/(default)/documents/snap/';
+    var hex = function (s) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }); };
+    var c1 = call; call = function (fn, k) {
+      var p = c1.apply(this, arguments);
+      if (fn !== 'apiNotices' || k !== KEY || !window.crypto || !crypto.subtle) return p;
+      var early = false, done = false;
+      return new Promise(function (ok, bad) {
+        p.then(function (d) {
+          if (!early) { done = true; ok(d); return; }
+          S.ntList = d; var lay = document.querySelector('#layer .sheet');
+          if (lay && /📢 공지사항/.test(lay.innerText) && !document.querySelector('#layer textarea')) { try { drawNt(d); } catch (e) { } }
+        }, function (e) { if (!early) { done = true; bad(e); } });
+        hex(KEY + '|nt').then(function (id) { return fetch(URL0 + id); }).then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (j) { if (done || !j || !j.fields || !j.fields.d) return; var d = JSON.parse(j.fields.d.stringValue); if (!d || !d.list) return; early = true; ok(d); }).catch(function () { });
+      });
+    };
+  })();
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
