@@ -9963,7 +9963,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '1215144930859e';
+  var BUILD = '12151456380c95';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -13991,6 +13991,89 @@ function supSlim() { var d = S.data; if (!d || !d.me) return false; var r = d.me
   };
   var r0 = render; render = function () { var x = r0.apply(this, arguments); try { put(); } catch (e) { } return x; };
   var rb = renderBehind; renderBehind = function () { var x = rb.apply(this, arguments); try { put(); } catch (e) { } return x; };
+})();
+
+/* v299 · 지점원 톡톡: 📎 보장분석·제안서 파일 올리기 → 「홍길동 기계약자 보장분석이야」처럼 쓰면 고객 폴더에 자동 저장 */
+(function () {
+  var on = function () {
+    if (!S.data || S.tab !== 'talk') return false;
+    var r = S.data.me.role;
+    if (r === '지점장' && !mirror()) return false;
+    if (['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(r) >= 0) return false;
+    return true;
+  };
+  var D = null;
+  var custs = function () { try { return salesNeedCusts() || []; } catch (e) { return S.myCusts || []; } };
+  var findCust = function (t) {
+    var me = S.data.who || S.data.me.name, best = null;
+    custs().forEach(function (c) { if (c.name && c.name !== me && t.indexOf(c.name) >= 0 && (!best || c.name.length > best.name.length)) best = c; });
+    return best;
+  };
+  var kindOf = function (t, fs) { var n = t + ' ' + fs.map(function (f) { return f.name; }).join(' '); return /제안서|설계서|가입설계/.test(n) ? '가입제안서' : '보장분석'; };
+  window.memFileSheet = function (files) {
+    var inp = document.getElementById('tkIn'), t = inp ? String(inp.value || '') : '';
+    D = { files: files.slice(0, 20), text: t, cust: findCust(t), kind: kindOf(t, files), q: '' };
+    if (!S.myCusts) { custs(); var w = setInterval(function () { if (S.myCusts) { clearInterval(w); if (D && !D.cust) { D.cust = findCust(D.text); } if (D && document.getElementById('mfF')) draw(); } }, 700); setTimeout(function () { clearInterval(w); }, 20000); }
+    draw();
+  };
+  var draw = function () {
+    var q = D.q.trim(), L = q ? custs().filter(function (c) { return c.name && c.name.indexOf(q) >= 0; }).slice(0, 8) : [];
+    openSheet('<div id="mfF"><h4>📎 고객 자료 올리기 · ' + D.files.length + '개</h4><div class="sub">고객 폴더에 바로 저장돼요 · 예: 「홍길동 기계약자 보장분석이야」</div>' +
+      '<div class="mute" style="font-size:12.5px;line-height:1.6;margin-top:4px">' + D.files.map(function (f) { return '📄 ' + esc(f.name); }).join('<br>') + '</div>' +
+      '<div class="lbl" style="margin-top:10px">누구 자료예요?</div>' +
+      (D.cust ? '<div style="display:flex;align-items:center;gap:8px;margin-top:4px"><b style="font-size:16px">👤 ' + esc(D.cust.name) + '</b><span class="mute" style="font-size:12px">' + esc(grpTagText(D.cust.grp) || '') + '</span><a href="#" id="mfChg" style="margin-left:auto;font-size:12.5px">다른 고객</a></div>'
+        : '<input class="fld" id="mfQ" placeholder="고객 이름" value="' + esc(D.q) + '" autocomplete="off">' + (L.length ? '<div class="list" style="margin-top:4px">' + L.map(function (c, i) { return '<button class="item" data-mfc="' + esc(c.id) + '"><span class="t"><span class="l1"><span class="nm">' + esc(c.name) + '</span></span><span class="l2">' + esc([grpTagText(c.grp), c.co].filter(Boolean).join(' · ')) + '</span></span></button>'; }).join('') + '</div>' : (q ? '<div class="mute" style="font-size:12.5px;margin-top:4px">맞는 고객이 없어요 · 먼저 「고객 등록」을 해 주세요</div>' : '')) ) +
+      '<div class="lbl" style="margin-top:10px">종류</div><div class="g2"><button class="btn' + (D.kind === '보장분석' ? ' pri' : '') + '" data-mfk="보장분석">📊 보장분석</button><button class="btn' + (D.kind === '가입제안서' ? ' pri' : '') + '" data-mfk="가입제안서">📄 가입제안서</button></div>' +
+      '<button class="btn pri" id="mfGo" style="width:100%;min-height:48px;margin-top:12px"' + (D.cust ? '' : ' disabled') + '>' + (D.cust ? esc(D.cust.name) + ' 고객 폴더에 저장' : '고객을 골라 주세요') + '</button><button class="btn" id="mfX" style="width:100%;margin-top:8px">닫기</button></div>');
+    document.getElementById('mfX').onclick = closeSheet;
+    var qi = document.getElementById('mfQ'); if (qi) { qi.oninput = function () { D.q = qi.value; clearTimeout(D.qt); D.qt = setTimeout(function () { draw(); var x = document.getElementById('mfQ'); if (x) { x.focus(); x.selectionStart = x.selectionEnd = x.value.length; } }, 250); }; }
+    document.querySelectorAll('[data-mfc]').forEach(function (b) { b.onclick = function () { D.cust = custs().filter(function (c) { return String(c.id) === b.dataset.mfc; })[0]; draw(); }; });
+    var ch = document.getElementById('mfChg'); if (ch) ch.onclick = function (e) { e.preventDefault(); D.cust = null; D.q = ''; draw(); };
+    document.querySelectorAll('[data-mfk]').forEach(function (b) { b.onclick = function () { D.kind = b.dataset.mfk; draw(); }; });
+    document.getElementById('mfGo').onclick = go;
+  };
+  var go = function () {
+    var btn = document.getElementById('mfGo'), c = D.cust, fs = D.files, kind = D.kind, done = 0;
+    btn.disabled = true;
+    var chunks = []; for (var i = 0; i < fs.length; i += 5) chunks.push(fs.slice(i, i + 5));
+    var next = function () {
+      if (!chunks.length) {
+        var inp = document.getElementById('tkIn'); if (inp) { inp.value = ''; S.tkDraft = ''; }
+        openSheet('<h4>✅ 저장했어요</h4><div style="font-size:15px;line-height:1.7"><b>' + esc(c.name) + '</b> 고객 폴더 · ' + esc(kind) + ' ' + done + '개</div><div class="mute" style="font-size:13px;margin-top:4px">고객 카드 › 자료에서 다시 볼 수 있어요</div>' +
+          '<button class="btn pri" id="mfOpen" style="width:100%;margin-top:12px">고객 카드 열기</button><button class="btn" id="mfX2" style="width:100%;margin-top:8px">닫기</button>');
+        document.getElementById('mfX2').onclick = closeSheet; document.getElementById('mfOpen').onclick = function () { custSheet(c.id); };
+        return;
+      }
+      var part = chunks.shift(), out = [], k = 0;
+      btn.textContent = '올리는 중… ' + done + ' / ' + fs.length;
+      var rd = function () {
+        if (k >= part.length) {
+          call('apiDocAdd', KEY, S.as, c.id, kind, '', out).then(function (r) { done += part.length; (S.myCusts || []).forEach(function (x) { if (x.id === c.id && r && r.dc) x.dc = r.dc; }); next(); })
+            .catch(function (m) { btn.disabled = false; btn.textContent = '다시 저장'; toast(m); });
+          return;
+        }
+        var f = part[k++]; if (f.size > 8 * 1024 * 1024) { toast(f.name + ' · 8MB가 넘어서 뺐어요'); rd(); return; }
+        fileB64(f, function (b) { out.push({ name: f.name, mime: f.type || 'application/octet-stream', b64: b }); rd(); });
+      };
+      rd();
+    };
+    next();
+  };
+  var addBtn = function () {
+    if (!on()) return;
+    var snd = document.getElementById('tkSend'); if (!snd || document.getElementById('tkMF')) return;
+    var b = document.createElement('button'); b.id = 'tkMF'; b.type = 'button'; b.title = '고객 자료 올리기'; b.textContent = '📎';
+    b.style.cssText = 'flex:none;width:42px;min-height:42px;border:1.5px solid var(--g);border-radius:12px;background:#fff;font-size:18px;cursor:pointer';
+    var i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.id = 'tkMFi'; i.style.display = 'none';
+    i.accept = 'application/pdf,image/*,.xls,.xlsx,.csv,.hwp,.hwpx,.ppt,.pptx,.doc,.docx';
+    i.onchange = function () { var l = [].slice.call(i.files || []); i.value = ''; if (l.length) memFileSheet(l); };
+    b.onclick = function (e) { e.preventDefault(); i.click(); };
+    snd.parentNode.insertBefore(b, snd); snd.parentNode.appendChild(i);
+  };
+  document.addEventListener('dragover', function (e) { if (on() && e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) e.preventDefault(); });
+  document.addEventListener('drop', function (e) { if (!on() || e.defaultPrevented) return; var l = e.dataTransfer && e.dataTransfer.files; if (l && l.length) { e.preventDefault(); memFileSheet([].slice.call(l)); } });
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { addBtn(); } catch (e) { } return x; };
+  var td = talkDraw; talkDraw = function () { var x = td.apply(this, arguments); try { addBtn(); } catch (e) { } return x; };
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
