@@ -5818,7 +5818,7 @@ drawAcc = function (r) {
 /* 요청 처리 화면 보기·복사: 비밀번호는 PC에서만 */
 var accDev = function () { return IS_PC ? 'pc' : ''; };
 /* PC 오른쪽 원수사 아이콘 줄 */
-function railOn() { return isWide() && S.data && ['TFA', '지점장', '파트너', '서포트 실장'].indexOf(S.data.me.role) >= 0 && !cmEff(); }
+function railOn() { return isWide() && S.data && ['TFA', '지점장', '파트너', '서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0; }  /* v291: 방은미 매니저 원수사 줄 다시 (쓰는 기능) */
 function railOrder() { try { return JSON.parse(localStorage.getItem('rail_' + S.data.me.name) || '[]'); } catch (e) { return []; } }
 function railInit(force) {
   var on = railOn(), el = document.getElementById('rail');
@@ -9880,7 +9880,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '1215091642d522';
+  var BUILD = '12150931997fc5';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
