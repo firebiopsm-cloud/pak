@@ -9963,7 +9963,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12151739c050b0';
+  var BUILD = '12151750ccbe47';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -14224,6 +14224,43 @@ window.tkFileRoute = function (e) {
       var ym = String((rows[0] || [])[head.indexOf('계약년월')] || (String(fileName).match(/20\d{4}/) || [''])[0]);
       return call('apiFeeSave', KEY, ym, head, rows, fileName).then(function (r) { T = null; return r; });
     } catch (e) { return null; }
+  };
+})();
+
+/* v306 · 파이어베이스(서울) 미리보기: 고객 목록·고객 카드·요청 목록·톡톡 방을 먼저 바로 보여 주고, 서버 답이 오면 바꿔 끼움 */
+(function () {
+  var P = { apiMyCusts: 'cust', apiSupList: 'sup', apiCustDetail: 'c', apiTalkRooms: 'talk' };
+  var ST = { apiMyCusts: 'myCusts', apiSupList: 'srList', apiTalkRooms: 'tkRooms' };
+  var URL0 = 'https://firestore.googleapis.com/v1/projects/seoul-jungang-branch-app/databases/(default)/documents/snap/';
+  var hex = function (s) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }); };
+  var snap = function (part) {
+    if (!window.crypto || !crypto.subtle || !window.fetch) return Promise.resolve(null);
+    return hex(KEY + '|' + part).then(function (id) {
+      var ctl = window.AbortController ? new AbortController() : null; if (ctl) setTimeout(function () { ctl.abort(); }, 5000);
+      return fetch(URL0 + id, ctl ? { signal: ctl.signal } : {}).then(function (r) { return r.ok ? r.json() : null; });
+    }).then(function (j) { try { return j && j.fields && j.fields.d ? JSON.parse(j.fields.d.stringValue) : null; } catch (e) { return null; } }).catch(function () { return null; });
+  };
+  var redraw = function () { try { if (typeof renderBehind === 'function' && document.querySelector('#layer .sheet')) renderBehind(); else render(); } catch (e) { } };
+  var typing = function () { var a = document.activeElement; return a && /INPUT|TEXTAREA|SELECT/.test(a.tagName); };
+  var c0 = call; call = function (fn, k, a1, a2) {
+    var p = c0.apply(this, arguments);
+    var part = P[fn]; if (!part || k !== KEY || (fn !== 'apiTalkRooms' && a1)) return p;
+    if (ST[fn] && S[ST[fn]]) return p;                 // 이미 화면에 있으면 그대로
+    if (fn === 'apiCustDetail') { if (!a2) return p; part = 'c|' + a2; }
+    var early = false, done = false, sj = '';
+    return new Promise(function (ok, bad) {
+      p.then(function (d) {
+        if (!early) { done = true; ok(d); return; }
+        try { if (JSON.stringify(d) === sj) return; } catch (e) { }
+        if (ST[fn]) { S[ST[fn]] = d; if (fn === 'apiTalkRooms') { try { S.data.talk = d.reduce(function (a, x) { return a + x.unread; }, 0); } catch (e) { } } redraw(); }
+        else if (S.cur && String(S.cur.id) === String(a2) && document.querySelector('#layer .sheet') && !typing()) { try { custDraw(d); } catch (e) { } }
+      }, function (e) { if (!early) { done = true; bad(e); } });
+      snap(part).then(function (d) {
+        if (done || d == null) return;
+        early = true; try { sj = JSON.stringify(d); } catch (e) { }
+        ok(d);
+      });
+    });
   };
 })();
 </script>
