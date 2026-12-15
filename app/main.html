@@ -10000,7 +10000,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12152032779af0';
+  var BUILD = '12152038b096d1';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -14662,6 +14662,8 @@ document.addEventListener('click', function (e) {
   e.preventDefault(); e.stopImmediatePropagation(); b.disabled = true; b.textContent = '보내는 중…';
   var local = function () { try { return navigator.serviceWorker.ready.then(function (r) { return r.showNotification('🔔 이 기기 알림 확인', { body: '이게 보이면 이 기기 알림 설정은 정상이에요', icon: 'icon-192.png', tag: 'local-test' }); }).then(function () { return '이 기기 알림 띄움'; }); } catch (er) { return Promise.resolve('이 기기 알림 못 띄움'); } };
   local().catch(function (er) { return '이 기기 알림 못 띄움 (' + (er && er.message || er) + ')'; }).then(function (l) {
+    return (window.pushSetup ? window.pushSetup(false).then(function () { return l + ' · 이 기기 다시 등록'; }, function (m) { return l + ' · 등록 실패: ' + m; }) : Promise.resolve(l));
+  }).then(function (l) {
     return call('apiPushTestMe', KEY).then(function (r) { return l + ' · 서버 보냄 ' + r.ok + '/' + r.n + '대' + (r.bad ? ' · 끊긴 기기 ' + r.bad + '대 정리' : ''); }, function (m) { return l + ' · 서버 실패: ' + m; });
   }).then(function (msg) { b.disabled = false; b.textContent = '🔔 알림 시험 보내기 (이 기기·내 다른 기기)'; openSheet('<h4>🔔 알림 시험 결과</h4><div class="note" style="font-size:14px;line-height:1.7">' + esc(msg) + '<br><br>· 알림이 <b>2개</b>(이 기기 확인 + 서버 알림) 떠야 정상이에요<br>· 하나도 안 뜨면: 휴대폰 설정 › 알림 › 크롬(또는 서울중앙지점) 허용<br>· 「이 기기 확인」만 뜨면 서버 알림 문제라 지점장님께 알려 주세요</div><button class="btn" style="width:100%;margin-top:12px" onclick="closeSheet()">닫기</button>'); });
 }, true);
