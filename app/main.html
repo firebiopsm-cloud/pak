@@ -3858,7 +3858,18 @@ function talkCards(m, room) {
 function loadTalk() {
   var room = talkRoom();
   if (!room) { call('apiTalkRooms', KEY).then(function (l) { S.tkRooms = l; S.data.talk = l.reduce(function (a, x) { return a + x.unread; }, 0); if (S.tab === 'talk' && !talkRoom()) { renderBehind(); drawNav(); } }).catch(toast); }
-  else call('apiTalkList', KEY, room).then(function (r) { var fresh = !S.tk || S.tk.room !== r.room || S.tk.list.length !== r.list.length; S.tk = r; if (S.tab === 'talk' && talkRoom() === r.room && fresh) talkDraw(true); }).catch(toast);
+  else {
+    /* v308: 같은 방을 3초 안에 또 부르지 않음 (화면 다시 그릴 때마다 서버를 부르던 문제) · 보내는 중인 내 메시지는 지우지 않음 */
+    var nowT = Date.now(); S.tkLL = S.tkLL || {};
+    if (S.tkLL[room] && nowT - S.tkLL[room] < 3000) { /* 방금 불렀음 */ }
+    else { S.tkLL[room] = nowT; call('apiTalkList', KEY, room).then(function (r) {
+      var cur = S.tk && S.tk.room === r.room ? S.tk.list : [], tmp = cur.filter(function (m) { return /^tmp/.test(m.id) && !r.list.some(function (x) { return x.who === m.who && x.text === m.text; }); });
+      var a = cur.filter(function (m) { return !/^tmp/.test(m.id); }), lastA = a[a.length - 1], lastR = r.list[r.list.length - 1];
+      var fresh = !S.tk || S.tk.room !== r.room || a.length !== r.list.length || (lastA && lastR && lastA.id !== lastR.id);
+      if (tmp.length) r.list = r.list.concat(tmp);
+      S.tk = r; if (S.tab === 'talk' && talkRoom() === r.room && fresh) talkDraw(true);
+    }).catch(function (m) { S.tkLL[room] = 0; toast(m); }); }
+  }
   clearInterval(S.tkTimer);
   S.tkTimer = setInterval(function () { if (S.tab !== 'talk' || document.hidden || document.querySelector('#layer .sheet')) { if (S.tab !== 'talk') clearInterval(S.tkTimer); return; } loadTalk(); }, 15000);
 }
@@ -9963,7 +9974,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12151812333277';
+  var BUILD = '12151832f175f0';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
