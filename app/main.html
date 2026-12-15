@@ -9913,7 +9913,7 @@ document.addEventListener('click', function (e) {
     var g = window.tk2IsG(), rr = window.tk2Rooms(), sec = tkSecName(), mgr = tkMgrName(), boss = S.data.me.role === '지점장', cur = g ? 'G' : boss && S.tkStat ? 'ST' : (S.tkSup && S.tkSup !== '*' && [sec, mgr].indexOf(S.tkSup) >= 0 ? S.tkSup : '*');
     var AV = function (n, d) { try { var c = avaMap_()[n]; return c != null && AVA_SET[c] ? AVA_SET[c] : d; } catch (e) { return d; } }, as = AV(sec, ['🧾', '#E7F4EE']), am = AV(mgr, ['🙋', '#FFF0E6']), un = window.tkTabUn || function () { return 0; };
     var L = [['G', '📢', '#FFF4DE', '지점 톡', rr[1][5]], ['*', '🤖', '#EEF3FB', '톡톡이<br><small style="font-size:10.5px;color:#0F6B55">AI 비서</small>', rr[0][5]], [sec, as[0], as[1], sec + '<br>실장', un(sec)], [mgr, am[0], am[1], mgr + '<br>매니저', un(mgr)]];
-    if (boss) L = L.slice(0, 2);  // v312: 지점원은 실장·매니저 방 따로 (지점장님은 지금처럼)
+    /* v314: 지점장님 내 톡방도 실장·매니저 방 따로 */
     if (boss) L.push(['ST', '📋', '#EEF3FB', '톡톡<br>현황', S.rqb ? S.rqb.people.filter(function (p) { return p.wait; }).length : 0]);
     sd.innerHTML = L.map(function (r) {
       return '<button class="' + (cur === r[0] ? 'on' : '') + '" data-tk3="' + esc(r[0]) + '"><span class="av" style="background:' + r[2] + '">' + r[1] + '</span>' + r[3] + (r[4] ? '<i>' + r[4] + '</i>' : '') + '</button>';
@@ -10000,7 +10000,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '1215201390fe58';
+  var BUILD = '121520160edebb';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -14625,6 +14625,35 @@ document.addEventListener('click', function (e) {
   var r0 = render; render = function () { var x = r0.apply(this, arguments); setTimeout(tick, 0); return x; };
   var d0 = drawNav; drawNav = function () { var x = d0.apply(this, arguments); setTimeout(tick, 0); return x; };
   setInterval(tick, 2000);
+})();
+
+/* v314 · 지점장님이 지점원 톡방을 볼 때: 전체 · 윤혜정 실장 · 방은미 매니저 나눠 보기 (PC·휴대폰) */
+(function () {
+  var isBoss = function () { return S.data && S.data.me.role === '지점장'; };
+  var inMember = function () { return isBoss() && S.tab === 'talk' && S.tkRoom && S.tkRoom !== '@지점' && S.tkRoom !== S.data.me.name && S.tkRoom !== '@ai' && !S.tkStat; };
+  var tl0 = talkListHtml; talkListHtml = function (tk) {
+    try {
+      var f = S.bossTkF;
+      if (inMember() && f && tk && tk.list) {
+        var l = tk.list.filter(function (m) { return m.who === f || (m.to && m.to.split(',').map(function (x) { return x.trim(); }).indexOf(f) >= 0); });
+        var c = {}; for (var k in tk) c[k] = tk[k]; c.list = l; return tl0.call(this, c);
+      }
+    } catch (e) { }
+    return tl0.apply(this, arguments);
+  };
+  var paint = function () {
+    var bar = document.getElementById('bossTkF'), lst = document.getElementById('tkList');
+    if (!inMember() || !lst) { if (bar) bar.remove(); return; }
+    var sec = tkSecName(), mgr = tkMgrName(), f = S.bossTkF || '';
+    var av = function (n) { try { return avaHtml(n, 20).replace('<div style="', '<span style="display:inline-flex;vertical-align:middle;margin-right:4px;').replace('</div>', '</span>'); } catch (e) { return ''; } };
+    var h = [['', '💬 전체'], [sec, av(sec) + esc(sec) + ' 실장'], [mgr, av(mgr) + esc(mgr) + ' 매니저']].map(function (x) { return '<button data-btf="' + esc(x[0]) + '" style="border:1.5px solid ' + (f === x[0] ? '#0F6B55;background:#0F6B55;color:#fff' : '#D5E3DE;background:#fff;color:#1B2B3A') + ';border-radius:99px;padding:6px 12px;font-weight:800;font-size:13px;cursor:pointer">' + x[1] + '</button>'; }).join('');
+    if (!bar) { bar = document.createElement('div'); bar.id = 'bossTkF'; bar.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0'; lst.parentNode.insertBefore(bar, lst); }
+    if (bar.innerHTML !== h) bar.innerHTML = h;
+  };
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-btf]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); S.bossTkF = b.dataset.btf; try { talkDraw(false); } catch (x) { render(); } setTimeout(paint, 0); }, true);
+  var lastRoom = '';
+  var r0 = render; render = function () { if (S.tkRoom !== lastRoom) { lastRoom = S.tkRoom; S.bossTkF = ''; } var x = r0.apply(this, arguments); setTimeout(paint, 0); return x; };
+  setInterval(paint, 1500);
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
