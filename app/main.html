@@ -1850,7 +1850,7 @@ function drawRejCert(r, focus) {
   var html = '<h4>거절 콜 인증 <span style="color:var(--g)">' + ok + ' / 5</span></h4>' +
     '<div class="sub">거절 고객을 눌러 <b>통화기록 캡처</b>(바로 인증) 또는 <b>통화 녹음</b>(AI 피드백 읽고 \'확인했어요\' → 인증)을 올려요 · 인증 5회면 서포트 매니저 지원 대상</div>' +
     (r.hasKey ? '' : '<div class="note" style="background:var(--warnbg);color:var(--warn)">AI 분석 연결 준비 중이에요 · 녹음은 지금 올려 두면 연결되는 대로 자동 분석돼요</div>');
-  if (!r.list.length) html += '<div class="empty">이번 달 기록한 거절 콜이 아직 없어요</div><div class="note" style="font-size:13px;line-height:1.6"><b>올리는 순서</b><br>① 고객에게 전화 → <b>결과 입력</b>에서 <b>\'거절\'</b> 누르기<br>② 이 화면에 그 고객이 생기면 눌러서 <b>통화기록 캡처</b> 또는 <b>녹음</b> 올리기<br><span class="mute">휴대폰·PC 어디서든 올릴 수 있어요</span></div>';
+  if (!r.list.length) html += '<div class="empty">이번 달 기록한 거절 콜이 아직 없어요</div><div class="note" style="font-size:13.5px;background:#EAF1FB;color:#1F4E96">💡 결과를 <b>통화</b>로 남겼어도 괜찮아요. <b>고객 카드</b>를 열고 <b>「📵 거절 콜 인증 · 통화기록 캡처 올리기」</b>를 누르면 바로 올릴 수 있어요.</div><div class="note" style="font-size:13px;line-height:1.6"><b>올리는 순서</b><br>① 고객에게 전화 → <b>결과 입력</b>에서 <b>\'거절\'</b> 누르기<br>② 이 화면에 그 고객이 생기면 눌러서 <b>통화기록 캡처</b> 또는 <b>녹음</b> 올리기<br><span class="mute">휴대폰·PC 어디서든 올릴 수 있어요</span></div>';
   html += '<div class="list" style="margin-top:8px">' + r.list.map(function (x, i) {
     var st = RJ_ST[x.status] || ['c-gray', x.status];
     var act = x.status === '피드백 도착' || x.status === '인증 완료' ? 'data-rjfb="' + i + '"' : (x.status === '녹음 없음' || x.status === '녹음 확인 필요' || x.status === '캡처 확인 필요') ? 'data-rjup="' + i + '"' : '';
@@ -6273,6 +6273,8 @@ railOpen = function (x) {
   var m = document.getElementById('railMemo'), a = x.acc; if (!m) return;
   var who = railWho();
   var h = m.querySelector('b'); if (h && a && a.name !== '기본' && h.textContent.indexOf(a.name) < 0) h.textContent += ' · ' + a.name;
+  /* v295: 누가 언제 바꿨는지 */
+  if (a && a.at) { var ci = document.createElement('div'); ci.id = 'rmChg'; ci.style.cssText = 'font-size:11.5px;color:#7A5A00;background:#FFF8E6;border-radius:8px;padding:4px 8px;margin:0 0 6px'; ci.textContent = '✏️ ' + String(a.at).slice(5).replace('-', '/') + ' ' + (a.by || '') + ' 수정' + (a.what ? ' · ' + a.what : ''); var hr = m.querySelector('.row'); if (hr && hr.nextSibling) m.insertBefore(ci, hr.nextSibling); else m.appendChild(ci); }
   /* 핀도 미리 불러와서 복사가 바로 되게 (복사는 누르는 순간에만 돼요) */
   var cache = {}, ready = function (f, v) { cache[f] = v; };
   if (a && IS_PC) {
@@ -7088,6 +7090,36 @@ custDraw = function (c) {
   b.onclick = function () { var w = null; try { w = window.open('', '_blank'); } catch (e) { } boOpen(c, w); };
   s.parentNode.parentNode.insertBefore(b, s.parentNode.nextSibling);
 };
+/* v295: 고객 카드에서 바로 거절 콜 인증 (결과를 '통화'로 남긴 경우도 여기서 거절로 바꿔 캡처 올리기) */
+var custDraw295 = custDraw;
+custDraw = function (c) {
+  custDraw295(c);
+  var bo = document.getElementById('cuBo'); if (!bo || document.getElementById('cuRj') || isBossView() || (typeof cmEff === 'function' && cmEff()) || (typeof isPartner === 'function' && isPartner())) return;
+  var b = document.createElement('button'); b.className = 'btn'; b.id = 'cuRj';
+  b.style.cssText = 'width:100%;margin-top:8px;border:1.5px solid #1F4E96;color:#1F4E96;font-weight:800';
+  b.textContent = '📵 거절 콜 인증 · 통화기록 캡처 올리기';
+  b.onclick = function () { rjFromCust(c); };
+  bo.parentNode.insertBefore(b, bo.nextSibling);
+};
+function rjFromCust(c) {
+  var openFor = function (r) {
+    drawRejCert(r, c.id);
+    var i = -1; r.list.forEach(function (x, k) { if (x.custId === c.id && i < 0) i = k; });
+    var bt = i >= 0 && document.querySelector('[data-rjup="' + i + '"]'); if (bt) bt.click();
+  };
+  openSheet('<h4>📵 거절 콜 인증</h4><div class="loading" style="padding:30px">불러오는 중…</div>');
+  call('apiRejCalls', KEY, S.as).then(function (r) {
+    if (r.boss) { drawRejCert(r); return; }
+    if (r.list.some(function (x) { return x.custId === c.id; })) { openFor(r); return; }
+    openSheet('<h4>📵 ' + esc(c.name) + ' 고객님 거절 콜 인증</h4><div class="sub">이번 달 이 고객은 <b>거절</b>로 기록된 게 없어요.<br>거절하셨으면 아래를 누르세요. <b>오늘 거절</b>로 기록하고 바로 캡처를 올려요.</div>' +
+      '<button class="btn pri" id="rjMark" style="width:100%;min-height:48px;margin-top:10px">🚫 거절로 기록하고 캡처 올리기</button><button class="btn" id="rjNo" style="width:100%;margin-top:8px">닫기</button>');
+    document.getElementById('rjNo').onclick = closeSheet;
+    document.getElementById('rjMark').onclick = function () {
+      this.disabled = true; this.textContent = '기록하는 중…';
+      call('apiLogTA', KEY, S.as, c.id, '거절', '거절 콜 인증').then(function (home) { if (home) S.data.home = home; return call('apiRejCalls', KEY, S.as); }).then(openFor).catch(function (m) { toast(m); closeSheet(); });
+    };
+  }).catch(function (m) { toast(m); closeSheet(); });
+}
 /* ---------- v138 내 문자 문구: 인사·AP 안내·근처 방문 문자와 자주 쓰는 문구를 사람마다 직접 만들어 쓰기 ---------- */
 var SMS_VARS = ['고객명', '담당자', '보험사', '일시', '장소', '지역'];
 function smsT() { return S.smsT || {}; }
@@ -9900,7 +9932,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12151207a162ed';
+  var BUILD = '121513536a04d4';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
