@@ -9910,9 +9910,10 @@ document.addEventListener('click', function (e) {
     var sd = document.getElementById('tk2Side');
     if (!on) { if (sd) sd.remove(); return; }
     if (!sd) { sd = document.createElement('div'); sd.id = 'tk2Side'; document.body.appendChild(sd); }
-    var g = window.tk2IsG(), rr = window.tk2Rooms(), sec = tkSecName(), mgr = tkMgrName(), boss = S.data.me.role === '지점장', cur = g ? 'G' : boss && S.tkStat ? 'ST' : '*';
-    var L = [['G', '📢', '#FFF4DE', '지점 톡', rr[1][5]], ['*', '🤖', '#EEF3FB', '나의 톡톡<br><small style="font-size:10.5px;color:#0F6B55">AI 비서</small>', rr[0][5]], [sec, '🧾', '#E7F4EE', sec + '<br>실장', 0], [mgr, '🙋', '#FFF0E6', mgr + '<br>매니저', 0]];
-    L = L.slice(0, 2);  // v196: 톡톡이 한 방에서 실장님·매니저님과 대화 (이름 부르면 그분께)
+    var g = window.tk2IsG(), rr = window.tk2Rooms(), sec = tkSecName(), mgr = tkMgrName(), boss = S.data.me.role === '지점장', cur = g ? 'G' : boss && S.tkStat ? 'ST' : (S.tkSup && S.tkSup !== '*' && [sec, mgr].indexOf(S.tkSup) >= 0 ? S.tkSup : '*');
+    var AV = function (n, d) { try { var c = avaMap_()[n]; return c != null && AVA_SET[c] ? AVA_SET[c] : d; } catch (e) { return d; } }, as = AV(sec, ['🧾', '#E7F4EE']), am = AV(mgr, ['🙋', '#FFF0E6']), un = window.tkTabUn || function () { return 0; };
+    var L = [['G', '📢', '#FFF4DE', '지점 톡', rr[1][5]], ['*', '🤖', '#EEF3FB', '톡톡이<br><small style="font-size:10.5px;color:#0F6B55">AI 비서</small>', rr[0][5]], [sec, as[0], as[1], sec + '<br>실장', un(sec)], [mgr, am[0], am[1], mgr + '<br>매니저', un(mgr)]];
+    if (boss) L = L.slice(0, 2);  // v312: 지점원은 실장·매니저 방 따로 (지점장님은 지금처럼)
     if (boss) L.push(['ST', '📋', '#EEF3FB', '톡톡<br>현황', S.rqb ? S.rqb.people.filter(function (p) { return p.wait; }).length : 0]);
     sd.innerHTML = L.map(function (r) {
       return '<button class="' + (cur === r[0] ? 'on' : '') + '" data-tk3="' + esc(r[0]) + '"><span class="av" style="background:' + r[2] + '">' + r[1] + '</span>' + r[3] + (r[4] ? '<i>' + r[4] + '</i>' : '') + '</button>';
@@ -9999,7 +10000,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12151941f75b0d';
+  var BUILD = '121520023ffdcd';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -10713,7 +10714,7 @@ document.addEventListener('click', function (e) {
 
 /* v193 · 나의 톡톡에서 고객 등록: 카톡 캡처 끌어다 놓기·불러오기 / 고객 정보 글 한 번에 → AI가 읽고 가망고객 등록 → 「윤혜정 실장님께 요청할까요?」 */
 (function () {
-  var mine = function () { return S.data && S.tab === 'talk' && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) < 0 && S.tkRoom !== '@지점' && !S.tkStat && !!S.data.who; };
+  var mine = function () { return S.data && S.tab === 'talk' && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) < 0 && S.tkRoom !== '@지점' && !S.tkStat && !(S.tkSup && S.tkSup !== '*') && !!S.data.who; };
   var okF = function (f) { return /^image\//.test(f.type) || f.type === 'application/pdf'; };
   var b64 = function (f) { return new Promise(function (res) { shrinkImg(f, res); }); };
   var P = null;
@@ -10862,7 +10863,7 @@ document.addEventListener('click', function (e) {
 /* v194 · 톡톡 자동 처리: 보내면 그대로 톡이 가고, 앱이 읽어서 알아서 요청
  *  「윤혜정 실장님께 홍길동님 보장분석 요청드려요」 → 내 고객이면 바로 요청 / 인적사항·주민번호·카톡 캡처 → 신규 등록 + 요청 · 잘못되면 ↩ 취소 */
 (function () {
-  var mine = function () { return S.data && S.tab === 'talk' && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) < 0 && S.tkRoom !== '@지점' && !S.tkStat && !!S.data.who; };
+  var mine = function () { return S.data && S.tab === 'talk' && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) < 0 && S.tkRoom !== '@지점' && !S.tkStat && !(S.tkSup && S.tkSup !== '*') && !!S.data.who; };
   var okF = function (f) { return /^image\//.test(f.type) || f.type === 'application/pdf'; };
   var css = document.createElement('style');
   css.textContent = '#taBox{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9400;width:min(460px,calc(100vw - 24px));background:#fff;border:2px solid #0F6B55;border-radius:16px;box-shadow:0 8px 26px rgba(0,0,0,.22);padding:12px 14px;font-size:14px;line-height:1.5}#taBox .x{float:right;border:0;background:none;font-size:18px;color:#888;cursor:pointer}#taBox .rw{display:flex;gap:8px;align-items:center;padding:5px 0;border-top:1px solid #EEF1F0}#taBox .rw:first-of-type{border-top:0}#taBox .un{margin-left:auto;border:1.5px solid #C0392B;color:#C0392B;background:#fff;border-radius:9px;font-weight:800;font-size:12.5px;padding:3px 9px;cursor:pointer}';
@@ -10935,7 +10936,7 @@ document.addEventListener('click', function (e) {
   css.textContent = '#ttRow{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}#ttRow::-webkit-scrollbar{display:none}#ttRow button{flex:none;border:1.5px solid #DCE5E2;background:#fff;border-radius:99px;padding:6px 11px;font-size:13px;font-weight:800;color:#17211E;cursor:pointer;white-space:nowrap}#ttRow button.me{background:#0F6B55;border-color:#0F6B55;color:#fff}#ttRow b{color:#E0533B}' +
     '#ttCard{background:#fff;border-radius:16px;padding:14px 16px;margin:12px 0;box-shadow:0 1px 3px rgba(0,0,0,.08)}#ttCard .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;margin-top:10px}#ttCard .g button{border:1.5px solid #DCE5E2;background:#F8FBFA;border-radius:12px;padding:9px 10px;text-align:left;font:inherit;font-size:13px;cursor:pointer;line-height:1.35}#ttCard .g button b{display:block;font-size:13.5px}#ttCard .g button small{color:var(--mute);font-size:11.5px}#ttCard .ex{margin-top:10px;font-size:12.5px;line-height:1.7;background:#FFFBEA;border-radius:10px;padding:8px 10px}';
   document.head.appendChild(css);
-  var mine = function () { return S.data && S.tab === 'talk' && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) < 0 && S.tkRoom !== '@지점' && !S.tkStat && !!S.data.who; };
+  var mine = function () { return S.data && S.tab === 'talk' && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) < 0 && S.tkRoom !== '@지점' && !S.tkStat && !(S.tkSup && S.tkSup !== '*') && !!S.data.who; };
   var nm = function () { return S.data.who || S.data.me.name; };
   var ntN = function () { var nt = S.data.nt; return nt && nt.unread ? nt.unread.length : 0; };
   var promo = function () { var b = document.getElementById('tkPromo'); if (b) b.click(); else { var t = document.createElement('button'); t.id = 'tkPromo'; t.style.display = 'none'; document.body.appendChild(t); t.click(); t.remove(); } };
@@ -10994,8 +10995,8 @@ document.addEventListener('click', function (e) {
  *  톡톡이에 서포트 요청 현황 · 시책 자료 올리기(지점장) · 시스템 개선 제안(→ 지점장님 나의 톡톡에서 승인) */
 (function () {
   var staffR = function () { return S.data && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0; };
-  var mine = function () { return S.data && S.tab === 'talk' && !staffR() && S.tkRoom !== '@지점' && !S.tkStat && !!S.data.who; };
-  var r0 = render; render = function () { try { if (S.data && !staffR() && S.tkSup !== '*') { S.tkSup = '*'; S.tkTo = null; } } catch (e) { } return r0.apply(this, arguments); };
+  var mine = function () { return S.data && S.tab === 'talk' && !staffR() && S.tkRoom !== '@지점' && !S.tkStat && !(S.tkSup && S.tkSup !== '*') && !!S.data.who; };
+  var r0 = render; render = function () { try { if (S.data && !staffR() && S.tkSup !== '*' && [tkSecName(), tkMgrName()].indexOf(S.tkSup) < 0) { S.tkSup = '*'; S.tkTo = null; } } catch (e) { } return r0.apply(this, arguments); };  /* v312: 실장·매니저 방은 그대로 */
   /* 이름 부르면 그분께: 「방은미 매니저님 …」 → 매니저님, 「윤혜정 실장님 …」 → 실장님, 없으면 두 분 모두 */
   window.addEventListener('click', function (e) {
     var sd = e.target && e.target.closest && e.target.closest('#tkSend'); if (!sd || !mine()) return;
@@ -11143,7 +11144,7 @@ document.addEventListener('click', function (e) {
 /* v201 · 톡톡이에서 원수사 찾기: 「메리츠」「삼성생명 담당자」처럼 치면 톡 화면에 사이트·내 로그인·담당자 연락처 카드 (실장님께는 안 감)
  *  + ⚙ 원수사 고르기 화면 손해·생명 나누고 가나다순 (김재현 제안) */
 (function () {
-  var mine = function () { return S.data && S.tab === 'talk' && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) < 0 && S.tkRoom !== '@지점' && !S.tkStat; };
+  var mine = function () { return S.data && S.tab === 'talk' && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) < 0 && S.tkRoom !== '@지점' && !S.tkStat && !(S.tkSup && S.tkSup !== '*'); };
   var core = function (co) { return String(co || '').replace(/\(.*\)/, '').replace(/손해보험|손보|화재|해상|생명보험|생명|라이프|연금보험/g, '').trim(); };
   var isLife = function (co) { return /생명|라이프|AIA|ABL|메트|푸본|푸르덴|교보|동양|KDB|IBK|DGB|카디프|BNP|처브|오렌지|미래에셋/.test(co) && !/흥국화재/.test(co); };
   var allCos = function () {
@@ -11507,7 +11508,7 @@ document.addEventListener('click', function (e) {
 
 /* v210 · 톡톡이 입력창에 「@」 치면 받는 분 고르기 (@윤혜정 실장님 · @방은미 매니저님) */
 (function () {
-  var mine = function () { return S.data && S.tab === 'talk' && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) < 0 && S.tkRoom !== '@지점' && !S.tkStat; };
+  var mine = function () { return S.data && S.tab === 'talk' && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) < 0 && S.tkRoom !== '@지점' && !S.tkStat && !(S.tkSup && S.tkSup !== '*'); };
   var css = document.createElement('style');
   css.textContent = '#atPick{position:fixed;z-index:9600;background:#fff;border:1.5px solid #0F6B55;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.18);padding:6px;min-width:200px}#atPick button{display:flex;gap:8px;align-items:center;width:100%;border:0;background:none;border-radius:9px;padding:8px 10px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;text-align:left}#atPick button:hover,#atPick button.on{background:#E2F0EA}#atPick small{color:var(--mute);font-weight:600;font-size:12px}';
   document.head.appendChild(css);
@@ -14491,6 +14492,140 @@ document.addEventListener('click', function (e) {
     };
   });
 }, true);
+
+/* v312 · 톡톡 방 나누기(실장·매니저 1:1) · 실장·매니저 「톡톡」 밑 대상자 · 캐릭터는 왼쪽 칸 맨 아래 · 앱 켜면 알림 팝업 · 처음 톡톡에서 캐릭터 고르기 */
+(function () {
+  var LS = function (k, v) { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) { return ''; } };
+  var staffR = function () { return S.data && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0; };
+  var cmR = function () { return S.data && ['콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0; };
+  var pushOk = function () { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && location.protocol === 'https:'; };
+  var iosHome = function () { var ios = /iPhone|iPad|iPod/.test(navigator.userAgent); var sa = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches); return ios && !sa; };
+  var pushOn = function () { return pushOk() && Notification.permission === 'granted' && LS('pushOn') === '1'; };
+  /* 1) 지점원 실장·매니저 방: 안 읽은 수 (그분이 보낸 글 중 마지막으로 본 뒤 것) */
+  window.tkTabUn = function (n) {
+    try { var tk = S.tk; if (!tk || !tk.list || staffR() || (S.tab === 'talk' && S.tkSup === n)) return 0; var seen = LS('tkSeen|' + n); return tk.list.filter(function (m) { return m.who === n && m.t > seen; }).length; } catch (e) { return 0; }
+  };
+  var markSeen = function () {
+    try { if (!S.data || staffR() || S.tab !== 'talk' || !S.tk || !S.tk.list) return; var k = S.tkSup; if (!k || k === '*') return; var l = S.tk.list.filter(function (m) { return m.who === k; }); if (l.length) LS('tkSeen|' + k, l[l.length - 1].t); } catch (e) { }
+  };
+  /* 2) 실장·매니저 화면: 지점원 방에서 다른 분께 간 글은 숨김 (내 글·나에게 온 글·받는 사람 없는 글만) */
+  var tl0 = talkListHtml; talkListHtml = function (tk) {
+    try {
+      if (staffR() && tk && tk.list && tk.room !== '@지점') {
+        var me = S.data.me.name, others = (S.data.me.sups || []).map(function (x) { return x.name; }).concat(['윤혜정', '방은미']).filter(function (n) { return n !== me; });
+        var l = tk.list.filter(function (m) {
+          if (m.who === me) return true;
+          if (m.to) return m.to.split(',').map(function (x) { return x.trim(); }).indexOf(me) >= 0;
+          return others.indexOf(m.who) < 0;
+        });
+        if (l.length !== tk.list.length) { var c = {}; for (var k in tk) c[k] = tk[k]; c.list = l; return tl0.call(this, c); }
+      }
+    } catch (e) { }
+    return tl0.apply(this, arguments);
+  };
+  /* 3) 실장·매니저 「톡톡」 밑 대상자 */
+  var tgt = null, tgtAt = 0;
+  var loadT = function () { if (!S.data || !(staffR() || S.data.me.role === '지점장') || Date.now() - tgtAt < 60000) return; tgtAt = Date.now(); call('apiStaffTargets', KEY).then(function (r) { tgt = r; paintT(); }).catch(function () { tgtAt = 0; }); };
+  var avS = function (n, sz) { try { return avaHtml(n, sz || 22); } catch (e) { return ''; } };
+  var itemsT = function () {
+    if (!tgt) return '';
+    var h = '';
+    if (cmR() && tgt.rj) {
+      var ok = tgt.rj.filter(function (x) { return x.ok >= 5; }), no = tgt.rj.filter(function (x) { return x.ok < 5 && x.ok > 0; });
+      h += '<div class="tgCap">🎯 TA 지원 대상 (인증 5/5)</div>' + (ok.length ? ok.map(function (x) { return '<button class="tgIt" data-tgt="' + esc(x.name) + '" data-tgk="rj">' + avS(x.name) + '<span>' + esc(x.name) + '</span><em class="ok">' + x.ok + '/5</em></button>'; }).join('') : '<div class="tgNo">아직 없어요</div>') +
+        (no.length ? '<div class="tgNo">아직: ' + no.slice(0, 4).map(function (x) { return esc(x.name) + ' ' + x.ok + '/5'; }).join(' · ') + '</div>' : '');
+    }
+    if (S.data.me.role === '서포트 실장' && tgt.req) {
+      h += '<div class="tgCap">🧾 처리할 요청</div>' + (tgt.req.length ? tgt.req.slice(0, 8).map(function (x) { return '<button class="tgIt" data-tgt="' + esc(x.name) + '" data-tgk="req">' + avS(x.name) + '<span>' + esc(x.name) + '</span><em class="' + (x.fix ? 'fx' : 'wt') + '">' + (x.wait ? '접수 ' + x.wait : x.fix ? '보완 ' + x.fix : '진행 ' + x.prog) + '</em></button>'; }).join('') : '<div class="tgNo">처리할 요청이 없어요 👍</div>');
+    }
+    return h;
+  };
+  var css = document.createElement('style');
+  css.textContent = '#tgtBox{margin:2px 0 6px 10px;border-left:2px solid #CFE3DD;padding:2px 0 2px 8px;text-align:left}.tgCap{font-size:11px;font-weight:800;color:#3E5266;margin:6px 0 3px}.tgIt{display:flex!important;align-items:center;gap:6px;width:100%;border:0;background:none;padding:5px 4px!important;border-radius:9px;font-size:12.5px;cursor:pointer;text-align:left;flex-direction:row!important;min-height:0!important}.tgIt:hover,.tgIt.on{background:#EEF7F4}.tgIt span{flex:1;font-weight:700}.tgIt em{font-style:normal;font-size:10.5px;font-weight:800;border-radius:99px;padding:1px 7px}.tgIt em.ok{background:#E7F4EE;color:#0F6B55}.tgIt em.wt{background:#FFE9D6;color:#B4561E}.tgIt em.fx{background:#FFF1B8;color:#8A5A00}.tgNo{font-size:11px;color:#8A949A;margin:3px 0}' +
+    '#tgtStrip{display:flex;gap:6px;overflow-x:auto;padding:6px 20px 2px}#tgtStrip .tgIt{width:auto;flex:0 0 auto;background:#fff;border:1px solid #E3E8E6}#tgtStrip .tgCap{display:none}#tgtStrip .tgNo{display:none}' +
+    '#tgtBar{margin:8px 0 0;background:#fff;border-radius:12px;padding:9px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;box-shadow:0 1px 2px rgba(0,0,0,.06)}#tgtBar button{border:1.5px solid #0F6B55;color:#0F6B55;background:#fff;border-radius:9px;padding:5px 10px;font-weight:800;cursor:pointer;white-space:nowrap}' +
+    '.meAva{display:flex;align-items:center;gap:8px;width:100%;border:0;background:#F6F9F8;border-radius:12px;padding:8px;cursor:pointer;text-align:left;margin-top:8px}.meAva b{font-size:12.5px}.meAva small{display:block;font-size:10.5px;color:#667}' +
+    '#tk2Side .meRail{margin-top:auto!important;border-top:1px solid #E3E8E6;padding-top:6px!important}';
+  document.head.appendChild(css);
+  var paintT = function () {
+    if (!S.data || !staffR()) return;
+    var h = itemsT(), nav = document.querySelector('nav .in'), tb = nav && nav.querySelector('[data-tab="talk"]');
+    var box = document.getElementById('tgtBox');
+    if (isWide() && tb && h) { if (!box) { box = document.createElement('div'); box.id = 'tgtBox'; tb.parentNode.insertBefore(box, tb.nextSibling); } if (box.innerHTML !== h) box.innerHTML = h; }
+    else if (box) box.remove();
+    var st = document.getElementById('tgtStrip');
+    if (!isWide() && S.tab === 'talk' && !S.tkRoom && h) { var app = document.getElementById('app'); if (app && !st) { st = document.createElement('div'); st.id = 'tgtStrip'; var top = app.querySelector('.top'); if (top && top.nextSibling) app.insertBefore(st, top.nextSibling); else app.insertBefore(st, app.firstChild); } if (st && st.innerHTML !== h) st.innerHTML = h; }
+    else if (st) st.remove();
+    /* 대상자 방 위 바로가기 줄 */
+    var bar = document.getElementById('tgtBar'), r = S.tab === 'talk' && S.tkRoom && tgt ? (tgt.rj || []).concat([]).filter(function (x) { return cmR() && x.name === S.tkRoom && x.ok >= 5; })[0] : null, q = S.tab === 'talk' && S.tkRoom && tgt && S.data.me.role === '서포트 실장' ? (tgt.req || []).filter(function (x) { return x.name === S.tkRoom; })[0] : null;
+    var want = r ? avS(r.name, 26) + '<div style="flex:1"><b>' + esc(r.name) + '</b> <span class="chip" style="background:#E7F4EE;color:#0F6B55">거절 콜 인증 ' + r.ok + '/5</span> 이번 달 TA 지원 대상</div><button data-tggo="rj" data-n="' + esc(r.name) + '">TA 대상 불러오기 ›</button>'
+      : q ? avS(q.name, 26) + '<div style="flex:1"><b>' + esc(q.name) + '</b> <span class="chip" style="background:#FFE9D6;color:#B4561E">처리할 요청 ' + (q.wait + q.fix + q.prog) + '</span> ' + esc(q.types.join(' · ')) + '</div><button data-tggo="req" data-n="' + esc(q.name) + '">요청 열기 ›</button>' : '';
+    var lst = document.getElementById('tkList');
+    if (want && lst) { if (!bar) { bar = document.createElement('div'); bar.id = 'tgtBar'; lst.parentNode.insertBefore(bar, lst); } if (bar.innerHTML !== want) bar.innerHTML = want; }
+    else if (bar) bar.remove();
+  };
+  document.addEventListener('click', function (e) {
+    var it = e.target.closest && e.target.closest('[data-tgt]');
+    if (it) { e.preventDefault(); e.stopImmediatePropagation(); S.tab = 'talk'; S.tkRoom = it.dataset.tgt; S.tk = null; try { drawNav(); } catch (x) { } render(); try { loadTalk(); } catch (x) { } return; }
+    var g = e.target.closest && e.target.closest('[data-tggo]');
+    if (g) {
+      e.preventDefault(); e.stopImmediatePropagation(); var n = g.dataset.n;
+      if (g.dataset.tggo === 'rj') { S.tab = 'home'; S.as = n; try { drawNav(); } catch (x) { } document.getElementById('app').innerHTML = '<div class="loading">' + esc(n) + '님 TA 대상 불러오는 중…</div>'; try { load(); } catch (x) { render(); } }
+      else { S.tab = 'sup'; S.srQ = n; try { drawNav(); } catch (x) { } render(); toast(n + '님 요청을 보여 드려요'); }
+    }
+  }, true);
+  /* 4) 내 캐릭터 · 알림 상태: 지점원 = 톡톡 왼쪽 줄 맨 아래, 실장·매니저·지점장 PC = 왼쪽 메뉴 맨 아래 */
+  var meHtml = function (rail) {
+    var me = S.data.me.name, on = pushOn();
+    return rail ? '<button class="meRail" data-mepick="1">' + avS(me, 40).replace('<div style="', '<span class="av" style="margin:0 auto 3px;') .replace('</div>', '</span>') + '내 캐릭터<br><small style="font-size:10px;color:' + (on ? '#0F6B55' : '#B4561E') + '">' + (on ? '🔔 켜짐' : '🔕 알림 꺼짐') + '</small></button>'
+      : '<button class="meAva" data-mepick="1">' + avS(me, 32) + '<span><b>내 캐릭터</b><small>누르면 바꾸기</small><small style="color:' + (on ? '#0F6B55' : '#B4561E') + '">' + (on ? '🔔 알림 켜짐' : '🔕 알림 꺼짐 · 눌러서 켜기') + '</small></span></button>';
+  };
+  var paintMe = function () {
+    if (!S.data) return;
+    var sd = document.getElementById('tk2Side');
+    if (sd && S.tab === 'talk' && !sd.querySelector('.meRail')) sd.insertAdjacentHTML('beforeend', meHtml(true));
+    var nav = document.querySelector('nav .in');
+    if (nav && isWide() && (staffR() || S.data.me.role === '지점장')) { var m = document.getElementById('meNav'); if (!m) { m = document.createElement('div'); m.id = 'meNav'; m.style.cssText = 'margin-top:auto;padding:8px 6px'; nav.appendChild(m); } var hh = meHtml(false); if (m.innerHTML !== hh) m.innerHTML = hh; }
+    var t = document.getElementById('tkTools'); if (t) { var ab = document.getElementById('avaBtn'); if (ab && (sd || document.getElementById('meNav'))) ab.remove(); }
+  };
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-mepick]'); if (!b) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    var ab = document.getElementById('avaBtn'); if (ab) { ab.click(); return; }
+    pickAva();
+  }, true);
+  var pickAva = function (first) {
+    var me = S.data.me.name, cur = avaMap_()[me];
+    openSheet('<h4>🎨 ' + (first ? '내 톡톡 캐릭터를 골라 주세요' : '내 톡톡 캐릭터') + '</h4><div class="sub">' + (first ? '실장님·매니저님 톡톡에 내 이름 옆에 보여요 · 나중에 왼쪽 「내 캐릭터」에서 언제든 바꿀 수 있어요' : '누르면 바로 바뀌어요 · 지점원 모두에게 보여요') + '</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px">' +
+      AVA_SET.map(function (a, i) { return '<button data-avai2="' + i + '" style="aspect-ratio:1;border-radius:16px;border:2.5px solid ' + (cur === i ? 'var(--g)' : 'transparent') + ';background:' + a[1] + ';font-size:34px;cursor:pointer">' + a[0] + '</button>'; }).join('') +
+      '</div><button class="btn" id="ava2None" style="width:100%;margin-top:12px">' + (first ? '나중에 고를게요 (이름 글자로)' : '이름 글자로 (기본)') + '</button>' + (pushOn() ? '' : '<button class="btn" id="ava2Push" style="width:100%;margin-top:8px;background:#FEE500;border:0;font-weight:800">🔔 앱 닫아도 톡톡 알림 켜기</button>'));
+    var set = function (i) { var m = avaMap_(); if (i == null) delete m[me]; else m[me] = i; LS('avaM', JSON.stringify(m)); closeSheet(); try { render(); } catch (e) { } if (i == null && first) return; call('apiAvatarSet', KEY, i == null ? -1 : i).then(function (m2) { if (m2) { S.avaM = m2; LS('avaM', JSON.stringify(m2)); } toast('캐릭터를 바꿨어요'); }).catch(toast); };
+    document.querySelectorAll('[data-avai2]').forEach(function (b) { b.onclick = function () { set(Number(b.dataset.avai2)); }; });
+    document.getElementById('ava2None').onclick = function () { set(null); };
+    var pb = document.getElementById('ava2Push'); if (pb) pb.onclick = function () { closeSheet(); askPush(true); };
+  };
+  /* 5) 앱 켜면 알림 팝업 (안 켠 사람만 · 「나중에」는 하루 뒤 다시) */
+  var askPush = function (force) {
+    if (!S.data || !KEY) return; if (pushOn()) return;
+    var d = new Date().toISOString().slice(0, 10); if (!force && LS('pushAsk') === d) return;
+    if (!force && document.querySelector('#layer .sheet')) return;
+    LS('pushAsk', d);
+    openSheet('<div style="text-align:center;padding:6px 0"><div style="font-size:40px">🔔</div><h4 style="margin:6px 0">톡톡 알림 받기</h4><div class="sub">앱을 닫아도 실장님·매니저님 답장,<br>요청 완료를 카톡처럼 알려 드려요</div>' +
+      (iosHome() ? '<div class="note" style="text-align:left;font-size:13.5px;line-height:1.7;margin-top:10px">아이폰은 먼저 <b>홈 화면에 추가</b>한 아이콘으로 열어야 해요<br>① Safari 아래 <b>공유 버튼</b> ② <b>홈 화면에 추가</b> ③ 홈 화면의 <b>서울중앙지점</b> 아이콘으로 열기</div>' : '<button class="btn" id="pushYes" style="width:100%;margin-top:14px;background:#FEE500;border:0;font-weight:900;min-height:48px">알림 켜기</button>') +
+      '<button class="btn" id="pushLater" style="width:100%;margin-top:8px">나중에 (내일 다시 물어요)</button></div>');
+    document.getElementById('pushLater').onclick = function () { closeSheet(); };
+    var y = document.getElementById('pushYes'); if (y) y.onclick = function () { y.disabled = true; y.textContent = '켜는 중…'; window.pushSetup(true).then(function () { closeSheet(); toast('🔔 알림을 켰어요'); paintMe(); }).catch(function (m) { closeSheet(); toast(String(m)); }); };
+  };
+  setTimeout(function () { try { if (pushOk() || iosHome()) askPush(false); } catch (e) { } }, 5000);
+  /* 6) 처음 톡톡 열 때 캐릭터 한 번 묻기 */
+  var askAva = function () { try { if (!S.data || S.tab !== 'talk' || LS('avaAsked') || avaMap_()[S.data.me.name] != null || document.querySelector('#layer .sheet')) return; LS('avaAsked', '1'); pickAva(true); } catch (e) { } };
+  var css2 = document.createElement('style'); css2.textContent = 'body.tkPeer #ttAns,body.tkPeer #ttBot,body.tkPeer #ttLvBar,body.tkPeer #ttNt,body.tkPeer #ttCm,body.tkPeer #ttMore,body.tkPeer #ttRow,body.tkPeer #ttSMore{display:none!important}'; document.head.appendChild(css2);
+  var peer = function () { try { var on = S.data && !staffR() && S.tab === 'talk' && S.tkSup && S.tkSup !== '*' && S.tkRoom !== '@지점'; document.body.classList.toggle('tkPeer', !!on); } catch (e) { } };
+  var tick = function () { try { peer(); markSeen(); loadT(); paintT(); paintMe(); if (S.tab === 'talk') setTimeout(askAva, 1500); } catch (e) { } };
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); setTimeout(tick, 0); return x; };
+  var d0 = drawNav; drawNav = function () { var x = d0.apply(this, arguments); setTimeout(tick, 0); return x; };
+  setInterval(tick, 2000);
+})();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
  * html2canvas 1.4.1 <https://html2canvas.hertzen.com>
