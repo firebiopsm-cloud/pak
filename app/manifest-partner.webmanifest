@@ -38,11 +38,29 @@
           "accept": [
             "image/*",
             "application/pdf",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "application/vnd.ms-excel",
+            "text/csv",
+            "application/x-hwp",
+            "application/haansofthwp",
+            "application/vnd.hancom.hwp",
+            "application/vnd.hancom.hwpx",
+            "application/msword",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "application/vnd.openxmlformats-officedocument.presentationml.presentation",
             ".pdf",
             ".jpg",
             ".jpeg",
             ".png",
-            ".heic"
+            ".heic",
+            ".xlsx",
+            ".xls",
+            ".csv",
+            ".hwp",
+            ".hwpx",
+            ".doc",
+            ".docx",
+            ".pptx"
           ]
         }
       ]

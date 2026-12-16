@@ -10072,7 +10072,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121707046eadab';
+  var BUILD = '12170743989028';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -16047,8 +16047,17 @@ document.addEventListener('click', function (e) {
   };
   var okF = function (f) { return /^image\//.test(f.type) || f.type === 'application/pdf' || /\.(pdf|jpe?g|png|heic|heif|webp)$/i.test(f.name || ''); };
   var pick = function (fl) {
-    var fs = [].slice.call(fl || []).filter(okF).slice(0, 10);
-    if (!fs.length) { toast('사진이나 PDF를 골라 주세요'); return; }
+    var all = [].slice.call(fl || []), fs = all.filter(okF).slice(0, 10);
+    if (!fs.length) {
+      /* v366 · 엑셀·한글·워드 등: 지점장 → 파일 올리기(신계약·이관·시책) · 지점원 → 자료 보내기 */
+      var off = all.filter(function (f) { return /\.(xlsx?|xlsm|csv|hwpx?|docx?|pptx?|txt)$/i.test(f.name || '') || /sheet|excel|word|presentation|hwp|csv|text\//i.test(f.type || ''); });
+      if (off.length) {
+        S.tab = 'talk'; say('user', '📎 ' + (off.length > 1 ? '파일 ' + off.length + '개' : off[0].name) + ' 올렸어요');
+        if (isBoss() && window.bossFileSheet) { say('ai', '📊 엑셀·문서 파일이에요 · 종류를 골라 올려 주세요'); window.bossFileSheet(off); return; }
+        if (window.memFileSheet) { say('ai', '📁 문서 파일이에요 · 받는 분과 고객을 골라 보내 주세요'); window.memFileSheet(off); return; }
+      }
+      toast('사진·PDF·엑셀 파일을 골라 주세요'); return;
+    }
     if (fs.some(function (f) { return f.type === 'application/pdf' && f.size > 8 * 1024 * 1024; })) { toast('PDF는 8MB까지 올릴 수 있어요'); return; }
     S.tab = 'talk'; S.ttChat = 1;
     say('user', '📎 ' + (fs.length > 1 ? '파일 ' + fs.length + '개' : fs[0].name) + ' 올렸어요');
@@ -16096,7 +16105,7 @@ document.addEventListener('click', function (e) {
   window.ttDocPick = pick;
   window.ttDocUp = function () {
     var f = document.getElementById('tkDocF');
-    if (!f) { f = document.createElement('input'); f.type = 'file'; f.id = 'tkDocF'; f.multiple = true; f.accept = 'image/*,application/pdf'; f.style.display = 'none'; document.body.appendChild(f); }
+    if (!f) { f = document.createElement('input'); f.type = 'file'; f.id = 'tkDocF'; f.multiple = true; f.accept = 'image/*,application/pdf,.xlsx,.xls,.csv,.hwp,.hwpx,.doc,.docx,.ppt,.pptx'; f.style.display = 'none'; document.body.appendChild(f); }
     f.value = ''; f.onchange = function () { pick(f.files); }; f.click();
   };
   document.addEventListener('click', function (e) {
