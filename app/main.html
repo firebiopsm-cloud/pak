@@ -10061,7 +10061,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12161634fc06d1';
+  var BUILD = '1216163880df3b';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -10374,7 +10374,7 @@ document.addEventListener('click', function (e) {
     var g = C.guide, h = '<h4>💊 보험금 청구 <span class="mute" style="font-size:13px">→ 윤혜정 실장님</span></h4>';
     // ① 고객
     h += '<div class="lbl" style="margin-top:8px">① 고객</div>';
-    if (C.cust) h += '<div class="card" style="margin:0;padding:9px 12px;display:flex;justify-content:space-between;align-items:center"><span><b>' + esc(C.cust.name) + '</b> <span class="mute" style="font-size:12px">' + esc([C.cust.birth, C.cust.grp].filter(Boolean).join(' · ')) + '</span></span><button class="btn" id="clCx" style="min-height:32px;font-size:12px">바꾸기</button></div>';
+    if (C.cust) h += '<div class="card" style="margin:0;padding:9px 12px;display:flex;justify-content:space-between;align-items:center"><span><b>' + esc(C.cust.name) + '</b> <span class="mute" style="font-size:12px">' + esc([C.cust.birth, C.cust.grp].filter(Boolean).join(' · ')) + '</span></span><button class="btn" id="clCx" style="min-height:32px;font-size:12px">바꾸기</button></div>' + (C.cust.isNew ? '<div class="mute" style="font-size:12px;margin-top:3px">🆕 처음 보는 고객 · 보낼 때 가망고객으로 저장되고, 실장님께 인적사항이 같이 가요</div>' : '');
     if (C.cust) {
       var aiPt = C.ai && (C.ai.docs || []).map(function (d) { return d.patient; }).filter(Boolean)[0];
       if (C.ins == null && aiPt && String(aiPt).replace(/\s/g, '') !== String(C.cust.name).replace(/\s/g, '')) { C.ins = 'other'; if (!C.insN) C.insN = aiPt; }
@@ -10387,7 +10387,15 @@ document.addEventListener('click', function (e) {
         '<div class="lbl" style="margin-top:8px">🔒 계약자(' + esc(C.cust.name) + ') 주민번호</div>' + (C.guide && C.guide.hasRrn ? '<div class="note" style="margin:0;color:#0F6B55;font-weight:800">✓ 저장돼 있음 · 자동으로 실장님께 넘어가요</div>' : '<input class="fld" id="clCRrn" inputmode="numeric" autocomplete="off" placeholder="800101-1234567 (새로운 고객만)" value="' + esc(C.cRrn || '') + '">') +
         '<div class="picks" style="margin-top:6px">' + ['자녀', '배우자', '부모', '기타'].map(function (r) { return '<button data-clrel="' + r + '"' + (C.insR === r ? ' class="on"' : '') + '>' + r + '</button>'; }).join('') + '</div></div>';
     }
-    else h += '<input class="fld" id="clQ" placeholder="고객 이름 (내 고객)" value="' + esc(C.q) + '">' + (C.hits ? (C.hits.length ? '<div class="list" style="margin:6px 0 0">' + C.hits.slice(0, 8).map(function (c, i) { return '<button class="item" data-clpick="' + i + '"><span class="t"><span class="l1"><span class="nm">' + esc(c.name) + '</span></span><span class="l2">' + esc([c.birth, c.phone4 ? '…' + c.phone4 : '', c.grp].filter(Boolean).join(' · ')) + '</span></span></button>'; }).join('') + '</div>' : '<div class="note">내 고객에서 찾지 못했어요</div>') : '');
+    else h += '<input class="fld" id="clQ" placeholder="고객 이름 (내 고객)" value="' + esc(C.q) + '">' + (C.hits ? (C.hits.length ? '<div class="list" style="margin:6px 0 0">' + C.hits.slice(0, 8).map(function (c, i) { return '<button class="item" data-clpick="' + i + '"><span class="t"><span class="l1"><span class="nm">' + esc(c.name) + '</span></span><span class="l2">' + esc([c.birth, c.phone4 ? '…' + c.phone4 : '', c.grp].filter(Boolean).join(' · ')) + '</span></span></button>'; }).join('') + '</div>' : '<div class="note">내 고객에서 찾지 못했어요 · 처음 보는 고객이면 아래에서 직접 넣어 주세요</div>') : '') +
+      (C.newOpen ? '<div class="card" style="margin:8px 0 0;padding:10px 12px;border:2px solid #0F6B55"><b>🆕 처음 보는 고객 · 인적사항</b>' +
+        '<textarea id="clNPaste" style="min-height:52px;margin-top:6px;border:2px dashed var(--g)" placeholder="📋 카톡·메모를 그대로 붙여넣으면 아래 칸이 저절로 채워져요"></textarea>' +
+        '<input class="fld" id="clNN" style="margin-top:6px" placeholder="이름" value="' + esc((C.nc || {}).name || C.q || '') + '">' +
+        '<input class="fld" id="clNR" style="margin-top:6px" inputmode="numeric" autocomplete="off" placeholder="주민번호 (예: 850315-1234567)" value="' + esc((C.nc || {}).rrn || '') + '">' +
+        '<input class="fld" id="clNP" style="margin-top:6px" inputmode="tel" placeholder="휴대폰 (예: 010-1234-5678)" value="' + esc((C.nc || {}).phone || '') + '">' +
+        '<input class="fld" id="clNA" style="margin-top:6px" placeholder="주소" value="' + esc((C.nc || {}).addr || '') + '">' +
+        '<div class="g2" style="margin-top:8px"><button class="btn" id="clNX">취소</button><button class="btn pri" id="clNOk">이 고객으로 청구</button></div></div>'
+        : '<button class="btn" id="clNOpen" style="width:100%;margin-top:6px;border-style:dashed">＋ 처음 보는 고객 (기고객 아님) · 직접 입력</button>');
     // ② 서류
     h += '<div class="lbl" style="margin-top:10px">② 서류 <span class="mute" style="font-size:12px">영수증·진단서·세부내역·카톡 캡처 · 최대 40개</span></div><div id="clDrop" style="border:2px dashed #9BB8AE;border-radius:12px;padding:12px;text-align:center;font-size:13px;background:#F6FAF8;cursor:pointer">📷 <b style="color:#0F6B55">눌러서 사진 여러 장 한 번에</b> · PC는 끌어다 놓기<div style="margin-top:4px"><a href="#" data-clpdf="1" style="font-size:12px;color:#1F4E96">📄 PDF·엑셀·한글·PPT 파일은 여기</a></div>' +
       (C.files.length ? '<div style="margin-top:6px;font-size:12px;text-align:left;line-height:1.6;max-height:90px;overflow:auto">' + C.files.map(function (f, i) { return '✓ ' + esc(f.name) + ' <a href="#" data-clx="' + i + '" style="color:#B4361E">빼기</a>'; }).join('<br>') + '</div><b style="color:#0F6B55;font-size:12.5px">' + C.files.length + '개</b>' : '') + '</div><input type="file" id="clFile" multiple accept="image/*,application/pdf" style="display:none">';
@@ -10454,6 +10462,22 @@ document.addEventListener('click', function (e) {
     var q = $('clQ'); if (q) { q.oninput = function () { clearTimeout(C.tm); var v = q.value.trim(); C.tm = setTimeout(function () { keep(); search(v); setTimeout(function () { var e = $('clQ'); if (e) { e.focus(); e.selectionStart = e.selectionEnd = e.value.length; } }, 30); }, 400); }; }
     document.querySelectorAll('[data-clpick]').forEach(function (b) { b.onclick = function () { keep(); pick(C.hits[+b.dataset.clpick]); }; });
     var cx = $('clCx'); if (cx) cx.onclick = function () { keep(); C.cust = null; C.guide = null; C.q = ''; draw(); };
+    var nkeep = function () { var v = function (id) { var e = $(id); return e ? e.value.trim() : ''; }; C.nc = { name: v('clNN'), rrn: v('clNR'), phone: v('clNP'), addr: v('clNA') }; };
+    var no = $('clNOpen'); if (no) no.onclick = function () { keep(); C.newOpen = true; draw(); };
+    var nx = $('clNX'); if (nx) nx.onclick = function () { C.newOpen = false; draw(); };
+    var npz = $('clNPaste'); if (npz) npz.oninput = function () { var o = ncParse(npz.value), set = function (id, v) { var e = $(id); if (e && v) { e.value = v; e.style.background = '#F0F8F5'; } }; set('clNN', o.name); set('clNR', o.rrn || o.birth); set('clNP', o.phone); set('clNA', o.addr); };
+    var nok = $('clNOk'); if (nok) nok.onclick = function () {
+      nkeep(); var n = C.nc, rd = digits(n.rrn), pd = digits(n.phone);
+      if (!n.name) { toast('이름을 넣어 주세요'); return; }
+      if (pd.length < 10) { toast('휴대폰 번호를 넣어 주세요'); return; }
+      if (rd && rd.length !== 13 && rd.length !== 7) { toast('주민번호 13자리를 확인해 주세요'); return; }
+      keep(); C.newOpen = false; C.hits = null;
+      C.cust = { id: '', name: n.name, birth: rd.length >= 7 ? rd.slice(0, 6) + '-' + rd.slice(6, 7) : '', isNew: true };
+      if (rd.length === 13) C.rrn = rd.slice(0, 6) + '-' + rd.slice(6);
+      if (n.addr) C.addr = n.addr;
+      C.claimed = false; C.guide = { silson: [], groups: [], live: [], hasCov: true, hasRrn: false, claimed: false, basis: '처음 보는 고객', cust: { addr: n.addr } };
+      draw();
+    };
     var add = function (l) { keep(); var nf = Array.prototype.filter.call(l || [], ok); C.files = C.files.concat(nf).slice(0, 40); draw(); if (nf.length) readAI(); };
     var z = $('clDrop');
     z.onclick = function (e) { if (e.target.dataset.clx !== undefined) return; e.preventDefault(); if (e.target.dataset.clpdf) $('clFile').click(); else pickImgs(add); };
@@ -10506,7 +10530,7 @@ document.addEventListener('click', function (e) {
     if (man) lines.push('· 직접 입력: ' + man);
     if (C.ai && C.ai.summary) lines.push('AI 요약: ' + C.ai.summary);
     if (C.memo.trim()) lines.push(C.memo.trim());
-    var body = { to: 'yun', type: '보험금 청구', custId: C.cust.id, where: cos.map(shortCo).concat(man ? [man] : []).join(', ').slice(0, 120), due: S.data.today, agree: false, text: lines.join('\n').slice(0, 1000), rrn: C.claimed === false ? rrn : '', insOther: C.ins === 'other', cRrn: C.ins === 'other' ? cR : '', iRrn: C.ins === 'other' ? iR : '' };
+    var body = { to: 'yun', type: '보험금 청구', custId: C.cust.isNew ? '' : C.cust.id, newCust: C.cust.isNew ? { name: C.nc.name, birth: C.cust.birth, phone: C.nc.phone, addr: C.nc.addr, memo: '보험금 청구 · 처음 보는 고객' } : null, where: cos.map(shortCo).concat(man ? [man] : []).join(', ').slice(0, 120), due: S.data.today, agree: false, text: lines.join('\n').slice(0, 1000), rrn: C.claimed === false ? rrn : '', insOther: C.ins === 'other', cRrn: C.ins === 'other' ? cR : '', iRrn: C.ins === 'other' ? iR : '' };
     if (C.claimed === false) { body.addr = C.addr; if (C.auto) body.acct = '보험료 자동이체 계좌로 받기'; else if (C.acct.trim()) body.acct = C.acct.trim(); }
     btn.disabled = true; btn.textContent = '보내는 중…';
     var all = [], n = C.files.length, total = n;
