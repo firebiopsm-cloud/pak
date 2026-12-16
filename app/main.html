@@ -10072,7 +10072,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121707528132fc';
+  var BUILD = '1217080185edef';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -16146,7 +16146,7 @@ document.addEventListener('click', function (e) {
               fs = fs.filter(Boolean); caches.delete('share-v1');
               try { history.replaceState(null, '', location.href.replace(/([?&])share=1&?/, '$1').replace(/[?&]$/, '')); } catch (e) { }
               S.tab = 'talk'; S.tkRoom = ''; S.ttChat = 1;
-              if (fs.length) { try { render(); } catch (e) { } window.ttDocPick(fs); return; }
+              if (fs.length) { try { localStorage.setItem('appV2', '1'); } catch (e) { } call('apiShareOk', KEY).catch(function () { }); try { render(); } catch (e) { } window.ttDocPick(fs); return; }
               var t = [m.title, m.text, m.url].filter(Boolean).join('\n').trim();
               if (t) { S.tkDraft = t; try { render(); } catch (e) { } var i = document.getElementById('tkIn'); if (i) { i.value = t; i.focus(); } toast('공유한 글을 입력칸에 넣었어요'); }
             });
@@ -16164,7 +16164,7 @@ document.addEventListener('click', function (e) {
   var ttlOf = function (x) { return x.role === 'TFA' ? 'TFA' : x.role === '파트너' ? '팀장' : x.role === '서포트 실장' ? '실장' : /매니저/.test(x.role) ? '매니저' : ''; };
   var msg = function (x) {
     return x.name + ' ' + ttlOf(x) + '님, 서울중앙지점 앱 개인 링크예요 (본인만 쓰세요 🙏)\n' + x.url +
-      '\n\n📲 갤럭시: 이 링크를 크롬으로 열고 ⋮ → 「홈 화면에 추가」 → 「설치」\n→ 카톡 사진·PDF·엑셀을 길게 눌러 공유 → 「서울중앙지점」으로 바로 보내져요\n(이미 깔려 있으면 앱을 하루 1~2번 열면 1~2일 안에 저절로 돼요)' +
+      '\n\n📲 갤럭시: 이 링크를 크롬으로 열고 ⋮ → 「홈 화면에 추가」 → 「설치」\n(예전 「서울중앙지점」 아이콘은 지우고 「서울중앙지점V2」로 새로 설치)\n→ 카톡 사진·PDF·엑셀을 길게 눌러 공유 → 「서울중앙지점V2」로 바로 보내져요' +
       '\n🍎 아이폰: 카톡에서 저장 → 앱 톡톡 ＋ → 📎 자료 올리기\n\n📄 그림 안내: ' + IMG;
   };
   var L = null;
@@ -16196,6 +16196,55 @@ document.addEventListener('click', function (e) {
     if (!S.data || S.data.me.role !== '지점장') return;
     draw();
     if (!L) call('apiStaffLinks', KEY).then(function (l) { L = l || []; draw(); }).catch(function (m) { closeSheet(); toast(m); });
+  };
+})();
+</script>
+<script>
+/* v368 · 서울중앙지점 V1 → V2: V2 아이콘(공유 받기 되는 새 설치)으로 열면 기록 · 갤럭시에서 V1 아이콘으로 열면 바꾸라고 안내 · 지점장 확인판 */
+(function () {
+  var ua = navigator.userAgent, android = /Android/i.test(ua);
+  var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  var v2url = /[?&]app=2/.test(location.search);
+  var LS = function (k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+  var IMG = WRAP + 'guide_share.png';
+  var go = function () {
+    if (!S.data || !S.data.me) { setTimeout(go, 700); return; }
+    if (v2url) {
+      LS('appV2', '1');
+      var d = new Date().toISOString().slice(0, 10);
+      if (LS('appV2ping') !== d) { LS('appV2ping', d); call('apiAppV2', KEY, android ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : 'PC').catch(function () { }); }
+      return;
+    }
+    if (!android || !standalone || LS('appV2') || Date.now() < Number(LS('v2snooze') || 0)) return;
+    var intent = 'intent://' + WRAP.replace(/^https:\/\//, '') + '?k=' + encodeURIComponent(KEY) + '#Intent;scheme=https;package=com.android.chrome;end';
+    openSheet('<h4>📲 서울중앙지점 <b style="color:#0F6B55">V2</b>로 바꿔 주세요</h4>' +
+      '<div class="note" style="font-size:14px;line-height:1.65">지금 쓰시는 아이콘은 <b>V1</b>이에요.<br><b>V2</b>는 카톡 사진·PDF·엑셀을 <b>공유 한 번</b>으로 앱에 보내고,<br>톡톡이가 알아서 정리해 줘요 👍</div>' +
+      '<div style="margin-top:10px;font-size:14px;line-height:1.9"><b>① 이 아이콘(V1)</b> 길게 눌러 <b>삭제</b><br><b>② 아래 「크롬에서 V2 설치」</b> 누르기<br><b>③ 크롬 ⋮ → 홈 화면에 추가 → 「설치」</b><br><span class="mute" style="font-size:12.5px">새 아이콘 이름이 「서울중앙지점V2」면 성공이에요</span></div>' +
+      '<a class="btn pri" href="' + intent + '" style="display:flex;align-items:center;justify-content:center;width:100%;margin-top:12px;min-height:48px">🌐 크롬에서 V2 설치</a>' +
+      '<a class="btn" href="' + IMG + '" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;width:100%;margin-top:6px">🖼 그림 안내 보기</a>' +
+      '<button class="btn" id="v2Later" style="width:100%;margin-top:6px">나중에</button>');
+    var l = document.getElementById('v2Later'); if (l) l.onclick = function () { LS('v2snooze', String(Date.now() + 12 * 3600000)); closeSheet(); };
+  };
+  setTimeout(go, 2500);
+  /* 지점장 확인판: 「📲 지점원 앱 링크·안내 보내기」 안에 V2·공유 확인 표시 */
+  var sl0 = window.staffLinkSheet;
+  if (sl0) window.staffLinkSheet = function () {
+    sl0.apply(this, arguments);
+    call('apiShareBoard', KEY).then(function (b) {
+      window.__v2b = {}; (b || []).forEach(function (x) { window.__v2b[x.name] = x; });
+      var paint = function () {
+        var sh = document.querySelector('#layer .sheet'); if (!sh) return;
+        sh.querySelectorAll('[data-slk]').forEach(function (btn) {
+          var row = btn.parentNode, n = btn.dataset.slk, x = window.__v2b[n]; if (!x || row.querySelector('.v2st')) return;
+          var t = x.share ? '✅ 공유 확인' : /^V2/.test(x.ver) ? '🆕 V2 설치' : /iOS/.test(x.dev) ? '🍎 아이폰' : x.last ? '⏳ V1' : '❔ 미설치';
+          var c = x.share || /^V2/.test(x.ver) ? '#E7F4EE;color:#0F6B55' : /iOS/.test(x.dev) ? '#EEF1F5;color:#5B6472' : '#FFF1D6;color:#8A5A00';
+          var sp = document.createElement('span'); sp.className = 'chip v2st'; sp.style.cssText = 'font-size:11px;background:' + c; sp.textContent = t;
+          row.firstChild.appendChild(document.createTextNode(' ')); row.firstChild.appendChild(sp);
+        });
+        var hd = sh.querySelector('.sub'); if (hd && !sh.querySelector('#v2sum')) { var L = b || [], ok = L.filter(function (x) { return x.share || /^V2/.test(x.ver); }).length, ios = L.filter(function (x) { return !x.share && !/^V2/.test(x.ver) && /iOS/.test(x.dev); }).length; var dv = document.createElement('div'); dv.id = 'v2sum'; dv.className = 'note'; dv.style.cssText = 'margin-top:8px;font-size:13px'; dv.innerHTML = '📲 V2 바꾼 사람 <b>' + ok + '</b> / ' + L.length + '명' + (ios ? ' · 🍎 아이폰 ' + ios + '명(해당 없음)' : '') + ' · 아직인 사람에게 💬 보내 주세요'; hd.after(dv); }
+      };
+      paint(); var mo = new MutationObserver(paint); var ly = document.getElementById('layer'); if (ly) { mo.observe(ly, { childList: true, subtree: true }); setTimeout(function () { mo.disconnect(); }, 600000); }
+    }).catch(function () { });
   };
 })();
 </script>

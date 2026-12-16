@@ -1,6 +1,6 @@
 {
-  "name": "서울중앙지점 파트너",
-  "short_name": "서울중앙지점 파트너",
+  "name": "서울중앙지점 파트너 V2",
+  "short_name": "중앙파트너V2",
   "display": "standalone",
   "background_color": "#0F6B5C",
   "theme_color": "#0F6B5C",
@@ -65,5 +65,7 @@
         }
       ]
     }
-  }
+  },
+  "id": "/pak/app/?app=2",
+  "start_url": "index.html?app=2"
 }

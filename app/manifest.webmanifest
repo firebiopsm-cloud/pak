@@ -1,6 +1,6 @@
 {
-  "name": "서울중앙지점 통합관리",
-  "short_name": "서울중앙지점",
+  "name": "서울중앙지점 V2",
+  "short_name": "서울중앙지점V2",
   "display": "standalone",
   "background_color": "#0F6B5C",
   "theme_color": "#0F6B5C",
@@ -65,5 +65,7 @@
         }
       ]
     }
-  }
+  },
+  "id": "/pak/app/?app=2",
+  "start_url": "index.html?app=2"
 }
