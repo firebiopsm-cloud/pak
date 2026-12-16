@@ -1,4 +1,17 @@
-/* 서울중앙지점 앱 · 알림 받기 + 앱 화면 저장(빠른 열기) v4 */
+/* 서울중앙지점 앱 · 알림 받기 + 앱 화면 저장(빠른 열기) v5 · 카톡 「공유」로 받은 사진·PDF → 톡톡이 */
+self.addEventListener('fetch', function (e) {
+  var req = e.request; if (req.method !== 'POST') return;
+  var u = new URL(req.url);
+  if (u.origin !== self.location.origin || !/\/pak\/app\/(index\.html)?$/.test(u.pathname) || !u.searchParams.get('share')) return;
+  e.respondWith(req.formData().then(function (fd) {
+    var fs = fd.getAll('f').filter(function (x) { return x && x.size; }).slice(0, 10);
+    return caches.delete('share-v1').then(function () { return caches.open('share-v1'); }).then(function (c) {
+      var meta = { files: [], text: String(fd.get('text') || ''), title: String(fd.get('title') || ''), url: String(fd.get('url') || ''), at: Date.now() };
+      return Promise.all(fs.map(function (f, i) { meta.files.push({ n: f.name || ('file' + i), t: f.type || '' }); return c.put('__share/' + i, new Response(f, { headers: { 'content-type': f.type || 'application/octet-stream' } })); }))
+        .then(function () { return c.put('__share/meta', new Response(JSON.stringify(meta), { headers: { 'content-type': 'application/json' } })); });
+    }).then(function () { return Response.redirect('index.html?share=1', 303); });
+  }).catch(function () { return Response.redirect('index.html?share=1', 303); }));
+});
 var SHELL = 'shell-v1', LIB = 'lib-v1';
 var PRE = ['main.html', 'index.html', 'icon-192.png', 'favicon.png', 'manifest.webmanifest'];
 self.addEventListener('install', function (e) {
@@ -6,7 +19,7 @@ self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(SHELL).then(function (c) { return Promise.all(PRE.map(function (u) { return c.add(new Request(u, { cache: 'no-cache' })).catch(function () { }); })); }));
 });
 self.addEventListener('activate', function (e) {
-  e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== SHELL && k !== LIB; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); }));
+  e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== SHELL && k !== LIB && k !== 'share-v1'; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); }));
 });
 /* 앱 화면(main.html 등): 저장된 것 바로 보여주고, 뒤에서 새 것 받아 저장 → 다음에 열 때 반영 (새 버전 띠도 그대로 떠요) */
 self.addEventListener('fetch', function (e) {

@@ -10072,7 +10072,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12162039ec771a';
+  var BUILD = '121706258fd170';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -15841,7 +15841,7 @@ document.addEventListener('click', function (e) {
     else toast(copy(text) ? '복사했어요 · 카톡 채팅방에 붙여 넣으세요 (Ctrl+V)' : '복사가 안 돼요');
   };
   var sendSheet = function (w) {
-    var c = S.cardHome[w], u = c && c.d && c.d.url; if (!u) return; u = u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=3';   /* v359: 카톡 미리보기 새로 읽게 */
+    var c = S.cardHome[w], u = c && c.d && c.d.url; if (!u) return; u = u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=4';   /* v359: 카톡 미리보기 새로 읽게 */
     var draw = function (hits, q) {
       openSheet('<h4>📇 명함 보내기</h4><div class="sub">고객을 찾거나, 처음 만난 분은 번호만 넣어도 돼요 · 보내기는 직접 눌러요</div>' +
         '<input class="fld" id="hcQ" type="search" style="margin-top:10px" placeholder="🔎 고객 이름 또는 전화 뒷자리" value="' + esc(q || '') + '">' +
@@ -15882,7 +15882,7 @@ document.addEventListener('click', function (e) {
     load(w);
     if (!c.d.url) { slot.innerHTML = '<i hidden></i>'; return; }
     slot.innerHTML = html(w, c.d);
-    var u = c.d.url + (c.d.url.indexOf('?') < 0 ? '?' : '&') + 'v=3';
+    var u = c.d.url + (c.d.url.indexOf('?') < 0 ? '?' : '&') + 'v=4';
     document.getElementById('hcOpen').onclick = function () { window.open(u, '_blank'); };
     document.getElementById('hcLink').onclick = function () { if (!IS_PC && navigator.share) navigator.share({ url: u }).catch(function () { }); else toast(copy(u) ? '명함 링크를 복사했어요' : '복사가 안 돼요'); };
     document.getElementById('hcSend').onclick = function () { sendSheet(w); };
@@ -16005,6 +16005,7 @@ document.addEventListener('click', function (e) {
       }).catch(function (m) { unsay(wait); say('ai', '파일을 못 읽었어요 😥 ' + (m && m.message || m)); });
     }
   };
+  window.ttDocPick = pick;
   window.ttDocUp = function () {
     var f = document.getElementById('tkDocF');
     if (!f) { f = document.createElement('input'); f.type = 'file'; f.id = 'tkDocF'; f.multiple = true; f.accept = 'image/*,application/pdf'; f.style.display = 'none'; document.body.appendChild(f); }
@@ -16029,6 +16030,33 @@ document.addEventListener('click', function (e) {
     try { inp.focus({ preventScroll: true }); } catch (x) { }
     try { inp.showPicker(); } catch (x) { }
   }, true);
+})();
+</script>
+<script>
+/* v363 · 갤럭시: 카톡 등에서 「공유 → 서울중앙지점」으로 보낸 사진·PDF를 톡톡이로 (AI가 보장분석·제안서·청구 나눠 줌) */
+(function () {
+  if (!/[?&]share=1/.test(location.search) || !window.caches) return;
+  var tries = 0;
+  var go = function () {
+    if (!S.data || !window.ttDocPick) { if (++tries < 60) setTimeout(go, 500); return; }
+    caches.open('share-v1').then(function (c) {
+      return c.match('__share/meta').then(function (r) {
+        if (!r) return;
+        return r.json().then(function (m) {
+          return Promise.all((m.files || []).map(function (x, i) { return c.match('__share/' + i).then(function (rr) { return rr ? rr.blob().then(function (b) { return new File([b], x.n || ('file' + i), { type: x.t || b.type }); }) : null; }); }))
+            .then(function (fs) {
+              fs = fs.filter(Boolean); caches.delete('share-v1');
+              try { history.replaceState(null, '', location.href.replace(/([?&])share=1&?/, '$1').replace(/[?&]$/, '')); } catch (e) { }
+              S.tab = 'talk'; S.tkRoom = ''; S.ttChat = 1;
+              if (fs.length) { try { render(); } catch (e) { } window.ttDocPick(fs); return; }
+              var t = [m.title, m.text, m.url].filter(Boolean).join('\n').trim();
+              if (t) { S.tkDraft = t; try { render(); } catch (e) { } var i = document.getElementById('tkIn'); if (i) { i.value = t; i.focus(); } toast('공유한 글을 입력칸에 넣었어요'); }
+            });
+        });
+      });
+    }).catch(function () { });
+  };
+  go();
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!

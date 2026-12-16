@@ -56,6 +56,7 @@ h1{margin:18px 0 0;text-align:center;font-size:23px;line-height:1.35}
   var appUrl = APP + '?k=' + encodeURIComponent(k);
   var here = location.origin + location.pathname + '?k=' + encodeURIComponent(k);
   var mainUrl = 'main.html?k=' + encodeURIComponent(k) + '&nv=' + Date.now();
+  if (new URLSearchParams(location.search).get('share')) mainUrl += '&share=1';   /* 카톡 등에서 「공유」로 보낸 파일 → 톡톡이 */
 
   if (!k) {
     root.innerHTML = '<img class="ico" src="icon-192.png" alt=""><h1>서울중앙지점</h1><div class="err">개인 링크로 들어와 주세요.<br>지점장님께 받은 카톡 링크를 다시 눌러 주세요.</div>';
