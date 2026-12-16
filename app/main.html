@@ -1434,7 +1434,7 @@ function prosSheet() {
   var html = '<h4>가망고객 추가</h4><div class="sub">담당 ' + esc(S.data.who) + '</div>' +
     '<input class="fld" style="margin-top:12px" id="npName" placeholder="이름 (필수)" value="' + esc(n.name || '') + '">' +
     '<input class="fld" style="margin-top:8px" id="npPhone" type="tel" inputmode="tel" placeholder="연락처" value="' + esc(n.phone || '') + '">' +
-    '<input class="fld" style="margin-top:8px" id="npBirth" placeholder="생년월일-성별 (예: 850101-1, 선택)" value="' + esc(n.birth || '') + '">' +
+    '<input class="fld" style="margin-top:8px" id="npBirth" placeholder="주민번호 (예: 850101-1234567 · 모르면 850101-1)" inputmode="numeric" value="' + esc(n.birth || '') + '">' +
     '<input class="fld" style="margin-top:8px" id="npAddr" placeholder="주소 (선택)" value="' + esc(n.addr || '') + '">' +
     '<div class="lbl">알게 된 경로</div>' + picks('src', ['소개', '지인', '개척', '세미나', 'DB', '기타'], n.src) +
     '<input class="fld" style="margin-top:8px" id="npRef" placeholder="소개해 준 분 (소개일 때)" value="' + esc(n.ref || '') + '">' +
@@ -1449,6 +1449,9 @@ function prosSheet() {
   document.getElementById('npClose').onclick = function () { keep(); closeSheet(); };
   document.getElementById('npSave').onclick = function () {
     keep(); if (!String(n.name || '').trim()) { toast('이름을 넣어 주세요'); return; }
+    var bd = digits(n.birth || ''); /* v332: 생년월일 칸 확인 · 6자리/7자리(앞+성별)/13자리만 */
+    if (bd && !((bd.length === 6 || bd.length === 7 || bd.length === 13) && /^\d\d(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])/.test(bd) && (bd.length === 6 || /[1-8]/.test(bd.charAt(6))))) { toast('주민번호를 확인해 주세요 · 앞 6자리부터 (예: 850101-1234567)'); return; }
+    if (bd.length === 13) n.birth = bd.slice(0, 6) + '-' + bd.slice(6); else if (bd.length === 7) n.birth = bd.slice(0, 6) + '-' + bd.charAt(6);
     this.disabled = true;
     call('apiAddProspect', KEY, S.as, n).then(function (r) { S.pros = r.list; S.np = null; S.cq = ''; S.cres = null; closeSheet(); renderBehind(); toast(n.name + ' 님을 가망고객으로 추가했어요'); }).catch(function (m) { toast(m); prosSheet(); });
   };
@@ -10036,7 +10039,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121611115ae77e';
+  var BUILD = '12161217735e74';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -10409,7 +10412,7 @@ document.addEventListener('click', function (e) {
           '<div class="g2" style="margin-top:8px"><button class="btn' + (C.claimed === true ? ' pri' : '') + '" data-clpre="1">🔁 기청구' + (C.claimed === true ? ' ✓' : '') + '</button><button class="btn' + (C.claimed === false ? ' pri' : '') + '" data-clpre="0">🆕 신규 청구' + (C.claimed === false ? ' ✓' : '') + '</button></div></div>';
         if (C.claimed === true) h += '<div class="note" style="margin-top:6px">🔁 기청구 · 보케어에서 불러오기 하니 위에서 청구할 보험사만 확인해 주세요</div>';
         if (C.claimed === false) h += '<div class="card" style="margin:8px 0 0;padding:12px;border:2px solid #0F6B55"><b>🆕 신규 · 보험금 받을 계좌만 넣어 주세요</b>' +
-          '<details style="margin-top:8px"><summary class="mute" style="font-size:12.5px">＋ 주민번호·주소 (선택 · 안 적어도 돼요)</summary>' + '<div class="lbl" style="margin-top:8px">🔒 ' + (C.ins === 'other' ? '피보험자(' + esc(C.insN || '치료받은 분') + ') 주민번호' : '주민번호') + '</div>' + (g.hasRrn ? '<div class="note" style="margin:0 0 4px">보관된 주민번호가 자동으로 들어가요 · 바뀌었으면 아래에 새로 넣어 주세요</div>' : '') + '<input class="fld" id="clRrn" inputmode="numeric" autocomplete="off" placeholder="' + (g.hasRrn ? '(보관됨) 바뀐 경우만 입력' : '850101-1234567') + '" value="' + esc(C.rrn) + '">' +
+          '<details style="margin-top:8px"' + (g.hasRrn ? '' : ' open') + '><summary class="mute" style="font-size:12.5px">' + (g.hasRrn ? '＋ 주민번호·주소 (보관됨 · 바뀐 경우만)' : '🔒 주민번호·주소 (신규 고객은 주민번호를 꼭 넣어 주세요)') + '</summary>' + '<div class="lbl" style="margin-top:8px">🔒 ' + (C.ins === 'other' ? '피보험자(' + esc(C.insN || '치료받은 분') + ') 주민번호' : '주민번호') + '</div>' + (g.hasRrn ? '<div class="note" style="margin:0 0 4px">보관된 주민번호가 자동으로 들어가요 · 바뀌었으면 아래에 새로 넣어 주세요</div>' : '') + '<input class="fld" id="clRrn" inputmode="numeric" autocomplete="off" placeholder="' + (g.hasRrn ? '(보관됨) 바뀐 경우만 입력' : '850101-1234567') + '" value="' + esc(C.rrn) + '">' +
           '<div class="lbl" style="margin-top:8px">🏠 주소</div><input class="fld" id="clAddr" value="' + esc(C.addr) + '" placeholder="주소"></details>' +
           '<div class="lbl" style="margin-top:8px">🏦 보험금 받을 계좌 <span class="mute" style="font-size:12px">은행 · 계좌번호 · 예금주</span></div><input class="fld" id="clAcct" value="' + esc(C.acct) + '" placeholder="' + (g.acctMask ? '(보관됨 ' + esc(g.acctMask) + ') 바뀐 경우만 입력' : '예: 국민 123456-01-234567 홍길동') + '">' +
           (C.ai && C.ai.account && C.ai.account.number ? '<div class="mute" style="font-size:11.5px;margin-top:3px">✓ 서류·카톡에서 읽은 계좌예요 · 맞는지 확인해 주세요</div>' : '') + '</div>';
@@ -10456,6 +10459,7 @@ document.addEventListener('click', function (e) {
     var rrn = digits(C.rrn || '');
     if (C.claimed === false) {
       if (rrn && rrn.length !== 13) { toast('주민번호 13자리를 확인해 주세요'); return; }
+      if (!rrn && !g.hasRrn && C.ins !== 'other' && !window.__rrnSkip) { window.__rrnSkip = 1; toast('주민번호가 비어 있어요 · 실장님 접수에 필요해요 (한 번 더 누르면 그냥 보내요)'); return; }
       if (!C.acct.trim() && !g.acctMask) { toast('보험금 받을 계좌를 넣어 주세요'); return; }
     }
     if (C.ins === 'other' && !String(C.insN || '').trim()) { toast('피보험자(치료받은 분) 이름을 넣어 주세요'); return; }
@@ -15434,6 +15438,19 @@ document.addEventListener('click', function (e) {
     var r = cd0.apply(this, arguments);
     try { var sh = document.querySelector('#layer .sheet'); if (sh && c && c.id && !sh.querySelector('#pkBtn') && !staff()) { var b = document.createElement('button'); b.id = 'pkBtn'; b.className = 'btn'; b.style.cssText = 'width:100%;margin-top:10px'; b.textContent = '📑 증권 전달 세트 (3장 인쇄)'; b.onclick = function () { window.polKit(c.id); }; var h4 = sh.querySelector('h4'); (h4 && h4.nextSibling ? sh.insertBefore(b, h4.nextSibling.nextSibling) : sh.appendChild(b)); } } catch (e) { }
     return r;
+  };
+})();
+
+
+/* v332 · 실장님: 완료·보완·취소 후에는 표를 서버에서 새로 받아 바로 반영 (완료했는데 접수로 남던 문제) */
+(function () {
+  var c0 = call;
+  call = function (fn) {
+    var pr = c0.apply(this, arguments);
+    if (fn === 'apiSupSet' || fn === 'apiRrnDone') pr.then(function () {
+      setTimeout(function () { try { c0('apiSupList', KEY, S.asSupName || S.as || '').then(function (l) { if (l && l.work) { S.srList = l; if (S.tab === 'sup') { document.getElementById('app').innerHTML = supTabHtml(); bind(); } } }).catch(function () { }); } catch (e) { } }, 400);
+    }, function () { });
+    return pr;
   };
 })();
 
