@@ -10003,7 +10003,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121609343151f2';
+  var BUILD = '121609450d7e89';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -13076,7 +13076,7 @@ window.openAsk = function () {   /* v296: 애스크나우는 바로 열면 「�
     if (!S.data) return;
     var b = boss(), tab = S.tab, l = null, all = false;
     /* v263: 지점장 홈에서는 안 보여 줌 */
-    if (tab === 'home' && S.data.home && S.data.home.apDone && !cmEff()) l = S.data.home.apDone;  /* v283: 콜 매니저 화면에선 안 보임 */
+    if (false) l = S.data.home.apDone;  /* v326: AP 후 신계약 카드 뺌 */  /* v283: 콜 매니저 화면에선 안 보임 */
     var old = document.getElementById('apDoneCard');
     if (!l || !l.length) { if (old) old.remove(); return; }
     var w = document.createElement('div'); w.innerHTML = html(l, all); var c = w.firstChild;
@@ -15105,7 +15105,7 @@ document.addEventListener('click', function (e) {
         (x.req ? '<div style="font-size:12px;background:#FFF6C8;border-radius:6px;padding:3px 7px;margin-top:6px;color:#5a4a10">요청: ' + esc(x.req) + '</div>' : '') +
         '<div style="display:flex;gap:5px;margin-top:8px">' +
         '<button data-brf="nav" data-bi="' + i + '" data-bj="' + j + '" style="' + B + 'background:#0F6B55;color:#fff">🧭 길안내</button>' +
-        (x.rep ? '<button data-brf="rep" data-bi="' + i + '" data-bj="' + j + '" style="' + B + 'background:#F0F5F3;color:#1b2b26">📄 리포트</button>' : '<button data-brf="req" data-bi="' + i + '" data-bj="' + j + '" style="' + B + 'background:#FFF1E6;color:#B4561B">📄 리포트 요청</button>') +
+        '<button data-brf="mk" data-bi="' + i + '" data-bj="' + j + '" style="' + B + 'background:#EEF3FB;color:#1F4E96">📄 리포트</button>' +
         '<button data-brf="cust" data-bi="' + i + '" data-bj="' + j + '" style="' + B + 'background:#F0F5F3;color:#1b2b26">👤 고객</button></div></div>';
     });
     if (v.filter(function (x) { return x.place; }).length > 1) h += '<button data-brf="route" data-bi="' + i + '" style="display:block;width:100%;border:0;border-radius:10px;padding:10px;background:#0F6B55;color:#fff;font-weight:900;font-size:13.5px;margin:2px 0 4px">🚗 방문 순서대로 길안내 (' + v.length + '곳)</button>';
@@ -15172,6 +15172,17 @@ document.addEventListener('click', function (e) {
     if (k === 'route' && g) return navSheet(g.v.filter(function (y) { return y.place; }), '🚗 방문 순서대로 길안내');
     if (k === 'rep' && x) { window.open(x.rep, '_blank'); return; }
     if (k === 'req' && x) { t.disabled = true; t.textContent = '요청 중…'; call('apiBriefRep', KEY, S.as || '', x.name, (g.b.day.slice(5).replace('-', '/')) + ' ' + (x.t || '')).then(function (r) { t.textContent = '✅ 요청함'; toast(r.msg); }).catch(function (er) { t.disabled = false; t.textContent = '📄 리포트 요청'; toast(er); }); return; }
+    if (k === 'mk' && x) {
+      var vv = { date: g.b.day, time: x.t || '', place: x.place || '' };
+      if (x.id) return reportSheet(x.id, vv);
+      t.textContent = '찾는 중…';
+      return call('apiSupFind', KEY, S.as, x.name).then(function (l) {
+        t.textContent = '📄 리포트';
+        l = (l || []).filter(function (c) { return c && c.id && !c.card; }); var ex = l.filter(function (c) { return c.name === x.name; }); if (ex.length) l = ex;
+        if (!l.length) return toast('「' + x.name + '」 고객을 내 고객에서 찾지 못했어요');
+        x.id = l[0].id; reportSheet(x.id, vv);
+      }).catch(function (er) { t.textContent = '📄 리포트'; toast(er); });
+    }
     if (k === 'cust' && x) return openCust(x);
     if (k === 'home') { S.tab = 'home'; return rr(); }
     if (k === 'sup') { S.tab = 'sup'; return rr(); }
