@@ -1,4 +1,4 @@
-/* 서울중앙지점 앱 · 알림 받기 + 앱 화면 저장(빠른 열기) v3 */
+/* 서울중앙지점 앱 · 알림 받기 + 앱 화면 저장(빠른 열기) v4 */
 var SHELL = 'shell-v1', LIB = 'lib-v1';
 var PRE = ['main.html', 'index.html', 'icon-192.png', 'favicon.png', 'manifest.webmanifest'];
 self.addEventListener('install', function (e) {
@@ -24,6 +24,10 @@ self.addEventListener('fetch', function (e) {
   e.respondWith(caches.open(SHELL).then(function (c) {
     return c.match(key).then(function (hit) {
       var net = fetch(req.url.split('?')[0], { cache: 'no-cache' }).then(function (r) { if (r.ok) c.put(key, r.clone()); return r; });
+      /* v4: 앱 화면(main·index)은 새 것 먼저 (4초 안에 안 오면 저장본) → 새로고침 한 번이면 최신 */
+      if (hit && /^(main|index)\.html$/.test(name)) {
+        return Promise.race([net.then(function (r) { return r.ok ? r : hit; }), new Promise(function (ok) { setTimeout(function () { ok(hit); }, 4000); })]).catch(function () { return hit; });
+      }
       if (hit) { e.waitUntil(net.catch(function () { })); return hit; }
       return net.catch(function () { return fetch(req); });
     });
