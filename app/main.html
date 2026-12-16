@@ -10056,7 +10056,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121614249295cb';
+  var BUILD = '12161436ea047e';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -15489,10 +15489,10 @@ document.addEventListener('click', function (e) {
     var no = document.getElementById('tkReqNo'); if (no) no.onclick = closeSheet;
     var go = document.getElementById('tkReqGo');
     if (go) go.onclick = function () {
-      go.disabled = true; go.textContent = '넣는 중…';
+      go.disabled = true; go.textContent = '넣는 중… (건마다 5초쯤)';
       call('apiTalkReq', KEY, id, true).then(function (r) {
         S.tkReqDone[id] = 1; if (r && r.list) S.srList = r.list;
-        closeSheet(); toast('요청함에 ' + (r.n || 0) + '건 넣었어요'); try { talkDraw(); } catch (e) { }
+        closeSheet(); toast('요청함에 ' + (r.n || 0) + '건 넣었어요 · 작업판·홈에도 보여요'); try { talkDraw(); } catch (e) { } try { S.wkQ = null; if (window.W) W.q = null; load(); } catch (e) { }
       }).catch(function (m) { go.disabled = false; go.textContent = '접수하기'; toast(m); if (/이미 접수/.test(String(m))) { S.tkReqDone[id] = 1; closeSheet(); try { talkDraw(); } catch (e) { } } });
     };
   }
@@ -15565,6 +15565,65 @@ document.addEventListener('click', function (e) {
     S.asRole = ''; S.asSupName = ''; S.cmView = false; S.as = room; S.tab = 'talk'; S.tkRoom = null; S.tk = null; S.srList = null; S.myCusts = null; S.showAll = false;
     document.getElementById('app').innerHTML = '<div class="loading">' + esc(room) + '님 톡톡 화면 불러오는 중…</div>'; load(); return true;
   };
+})();
+</script>
+<script>
+/* v342: 실장님 PC 요청 표 — 들어온 순서대로 한 줄 · 지금 차례 초록 · 톡 표시 · 완료/보완/넘기기/🗑 · 끝난 요청은 아래 접기 */
+(function () {
+  var A = '<div style="margin:10px 20px 0"><div class="pc2">', B = '<div class="g2" style="margin:12px 20px 0"><button class="btn" data-sup="acc">';
+  var css = document.createElement('style');
+  css.textContent = '.lu{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.06)}.lu .h,.lu .r{display:grid;grid-template-columns:40px 58px 70px minmax(80px,1fr) 104px minmax(90px,1fr) minmax(120px,2fr) 70px 290px;align-items:center;gap:8px;padding:0 12px}' +
+    '.lu .h{height:36px;background:#F4F7F6;font-size:12px;color:#5B6B66;font-weight:800}.lu .r{min-height:48px;border-top:1px solid #EEF2F0;font-size:13.5px;cursor:pointer}.lu .r:hover{background:#FAFCFB}' +
+    '.lu .n{font-weight:900;color:#0F6B55;font-size:15px;text-align:center}.lu .t{color:#5B6B66;font-size:12px}.lu .c{font-weight:900}.lu .m{font-size:12px;color:#5B6B66;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.lu .st{font-size:11.5px;font-weight:900;padding:3px 8px;border-radius:99px;text-align:center}.lu .s1{background:#FFF1D6;color:#8A5A00}.lu .s2{background:#E3F0FF;color:#1F4E96}.lu .s3{background:#FDE7E4;color:#B0331F}' +
+    '.lu .bt{display:flex;gap:5px}.lu .bt button{border-radius:9px;padding:6px 9px;font:inherit;font-size:12.5px;font-weight:900;border:1.5px solid #D5E3DE;background:#fff;cursor:pointer;white-space:nowrap}' +
+    '.lu .bt .ok{background:#0F6B55;color:#fff;border-color:#0F6B55}.lu .bt .fx{color:#B4561E;border-color:#F0C9A8}.lu .bt .dl{color:#8A97A0}.lu .tk{font-size:10.5px;background:#EEF3FB;color:#1F4E96;border-radius:6px;padding:1px 5px;margin-left:4px;font-weight:800}' +
+    '.lu .now{background:#F3FAF6;box-shadow:inset 4px 0 0 #0F6B55}.lu .dn{opacity:.5}.lu .sp{padding:9px 14px;font-size:12.5px;font-weight:800;color:#5B6B66;background:#F8FAF9;border-top:1px solid #EEF2F0;cursor:pointer}';
+  document.head.appendChild(css);
+  var stc = function (st) { return st === '보완 요청' ? 's3' : st === '진행 중' ? 's2' : st === '완료' ? 's2' : 's1'; };
+  var row = function (x, i, now) {
+    var done = x.st === '완료', talk = /^\[톡에서 접수\]/.test(String(x.text || '')), memo = String(x.text || '').replace(/^\[톡에서 접수\]\s*/, '').replace(/\n/g, ' · ');
+    var bt = done ? '<span class="mute" style="font-size:12px">' + esc(String(x.res || '').slice(0, 24)) + '</span>'
+      : '<button class="ok" data-srdone="' + esc(x.id) + '">✓ 완료</button><button class="fx" data-lufix="' + esc(x.id) + '">보완 요청</button>' +
+        (x.type === '보험금 청구' ? '<button data-bk="' + esc(x.id) + '">🩺 보케어</button>' : '<button data-lumv="' + esc(x.id) + '">넘기기</button>') + '<button class="dl" data-ludel="' + esc(x.id) + '">🗑</button>';
+    return '<div class="r' + (now ? ' now' : '') + (done ? ' dn' : '') + '" data-srgo="' + esc(x.id) + '"><span class="n">' + (done ? '✓' : i) + '</span><span class="t">' + esc(String(x.at || '').slice(5, 16).replace('-', '/').replace(' ', '<br>')) + '</span><span>' + esc(x.by || '') + '</span><span class="c">' + esc(x.cust || '') + '</span><span style="font-weight:800;font-size:12.5px">' + esc(srLabel(x.type)) + '</span><span style="font-size:12px">' + esc(x.where || '') + '</span><span class="m">' + esc(memo || '') + (talk ? '<span class="tk">톡</span>' : '') + '</span><span class="st ' + stc(x.st) + '">' + esc(x.st) + '</span><span class="bt">' + bt + '</span></div>';
+  };
+  var s0 = supTabHtml;
+  supTabHtml = function () {
+    var h = s0.apply(this, arguments);
+    if (!isWide() || !isSec() || !S.srList) return h;
+    var i = h.indexOf(A), j = h.indexOf(B); if (i < 0 || j < i) return h;
+    var ft = S.secF || '', today = S.data.today, L = (S.srList.work || []).slice().sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
+    var open = L.filter(function (x) { return x.st !== '완료' && (!ft || ft === 'done' || (ft === 'due' ? x.due && x.due <= today : x.type === ft)); });
+    var done = L.filter(function (x) { return x.st === '완료'; }).reverse();
+    var body = '<div style="margin:10px 20px 0"><div class="lu"><div class="h"><span>순서</span><span>요청 시각</span><span>요청자</span><span>고객</span><span>종류</span><span>보험사</span><span>내용</span><span>상태</span><span>처리</span></div>' +
+      (ft === 'done' ? '' : open.length ? open.map(function (x, k) { return row(x, k + 1, k === 0); }).join('') : '<div class="note" style="margin:12px">처리할 요청이 없어요 🎉</div>') +
+      (done.length ? '<div class="sp" id="luDone">✅ 오늘 끝난 요청 ' + done.length + ' · ' + (S.luOpen || ft === 'done' ? '접기 ▴' : '펼치기 ▾') + '</div>' + (S.luOpen || ft === 'done' ? done.map(function (x) { return row(x, 0, false); }).join('') : '') : '') +
+      '</div></div>';
+    return h.slice(0, i) + body + h.slice(j);
+  };
+  var redraw = function () { if (S.tab === 'sup') { document.getElementById('app').innerHTML = supTabHtml(); bind(); } else render(); };
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('#luDone,[data-lufix],[data-lumv],[data-ludel]'); if (!t) return;
+    e.preventDefault(); e.stopPropagation();
+    if (t.id === 'luDone') { S.luOpen = !S.luOpen; redraw(); return; }
+    if (t.dataset.lufix) { supDetail(t.dataset.lufix); return; }
+    if (t.dataset.lumv) {
+      var id = t.dataset.lumv; t.disabled = true; t.textContent = '넘기는 중…';
+      call('apiSupReassign', KEY, id, 'bang').then(function () { toast('방은미 매니저님께 넘겼어요'); return call('apiSupList', KEY, S.asSupName || ''); }).then(function (l) { if (l) S.srList = l; redraw(); }).catch(function (m) { toast(m); redraw(); });
+      return;
+    }
+    if (t.dataset.ludel) {
+      var did = t.dataset.ludel, x = (S.srList.work || []).filter(function (q) { return q.id === did; })[0] || {};
+      openSheet('<h4>🗑 요청 삭제</h4><div class="sub">' + esc((x.cust || '') + ' · ' + srLabel(x.type || '') + ' · ' + (x.by || '')) + '<br>요청자에게 톡으로 알리고, 기록은 남아요</div><div class="g2" style="margin-top:10px">' +
+        ['중복 요청', '요청자 취소', '잘못 보냄', '직접 처리함'].map(function (r) { return '<button class="btn" data-ludr="' + r + '">' + r + '</button>'; }).join('') + '</div><button class="btn" style="width:100%;margin-top:10px" id="luDx">닫기</button>');
+      document.getElementById('luDx').onclick = closeSheet;
+      document.querySelectorAll('[data-ludr]').forEach(function (b) { b.onclick = function () {
+        b.disabled = true; b.textContent = '삭제 중…';
+        call('apiSupSet', KEY, did, '완료', '🗑 삭제 · ' + b.dataset.ludr, []).then(function (l) { closeSheet(); if (l) S.srList = l; toast('삭제했어요 · ' + (x.by || '요청자') + '님께 알렸어요'); redraw(); }).catch(function (m) { toast(m); closeSheet(); });
+      }; });
+    }
+  }, true);
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
