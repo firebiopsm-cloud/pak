@@ -10061,7 +10061,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121616027cc2a7';
+  var BUILD = '1216161621e860';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -10436,8 +10436,10 @@ document.addEventListener('click', function (e) {
         if (C.claimed === false) h += '<div class="card" style="margin:8px 0 0;padding:12px;border:2px solid #0F6B55"><b>🆕 신규 · 보험금 받을 계좌만 넣어 주세요</b>' +
           '<details style="margin-top:8px"' + (g.hasRrn ? '' : ' open') + '><summary class="mute" style="font-size:12.5px">' + (g.hasRrn ? '＋ 주민번호·주소 (보관됨 · 바뀐 경우만)' : '🔒 주민번호·주소 (신규 고객은 주민번호를 꼭 넣어 주세요)') + '</summary>' + '<div class="lbl" style="margin-top:8px">🔒 ' + (C.ins === 'other' ? '피보험자(' + esc(C.insN || '치료받은 분') + ') 주민번호' : '주민번호') + '</div>' + (g.hasRrn ? '<div class="note" style="margin:0 0 4px">보관된 주민번호가 자동으로 들어가요 · 바뀌었으면 아래에 새로 넣어 주세요</div>' : '') + '<input class="fld" id="clRrn" inputmode="numeric" autocomplete="off" placeholder="' + (g.hasRrn ? '(보관됨) 바뀐 경우만 입력' : '850101-1234567') + '" value="' + esc(C.rrn) + '">' +
           '<div class="lbl" style="margin-top:8px">🏠 주소</div><input class="fld" id="clAddr" value="' + esc(C.addr) + '" placeholder="주소"></details>' +
-          '<div class="lbl" style="margin-top:8px">🏦 보험금 받을 계좌 <span class="mute" style="font-size:12px">은행 · 계좌번호 · 예금주</span></div><input class="fld" id="clAcct" value="' + esc(C.acct) + '" placeholder="' + (g.acctMask ? '(보관됨 ' + esc(g.acctMask) + ') 바뀐 경우만 입력' : '예: 국민 123456-01-234567 홍길동') + '">' +
-          (C.ai && C.ai.account && C.ai.account.number ? '<div class="mute" style="font-size:11.5px;margin-top:3px">✓ 서류·카톡에서 읽은 계좌예요 · 맞는지 확인해 주세요</div>' : '') + '</div>';
+          '<div class="lbl" style="margin-top:8px">🏦 보험금 받을 계좌 <span class="mute" style="font-size:12px">은행 · 계좌번호 · 예금주</span></div>' +
+          '<label style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:10px 12px;margin:4px 0 6px;border-radius:12px;cursor:pointer;border:2px solid ' + (C.auto ? '#0F6B55;background:#F3FAF7' : 'var(--line,#ddd)') + '"><input type="checkbox" id="clAuto"' + (C.auto ? ' checked' : '') + ' style="width:20px;height:20px;accent-color:#0F6B55"><b style="font-size:14.5px;white-space:nowrap">💳 보험료 자동이체 계좌로 받기</b><span class="mute" style="font-size:12px">· 보험사에 등록된 계좌</span></label>' +
+          (C.auto ? '' : '<input class="fld" id="clAcct" value="' + esc(C.acct) + '" placeholder="' + (g.acctMask ? '(보관됨 ' + esc(g.acctMask) + ') 바뀐 경우만 입력' : '예: 국민 123456-01-234567 홍길동') + '">' +
+          (C.ai && C.ai.account && C.ai.account.number ? '<div class="mute" style="font-size:11.5px;margin-top:3px">✓ 서류·카톡에서 읽은 계좌예요 · 맞는지 확인해 주세요</div>' : '')) + '</div>';
       }
     }
     h += '<div class="lbl" style="margin-top:10px">메모 (선택)</div><textarea id="clMemo" style="min-height:56px" placeholder="예: 12/3 통원 · 고객이 빠른 처리 원함">' + esc(C.memo) + '</textarea>' +
@@ -10466,6 +10468,7 @@ document.addEventListener('click', function (e) {
     document.querySelectorAll('[data-clins]').forEach(function (b) { b.onclick = function () { keep(); C.ins = b.dataset.clins; draw(); }; });
     document.querySelectorAll('[data-clrel]').forEach(function (b) { b.onclick = function () { keep(); C.insR = C.insR === b.dataset.clrel ? '' : b.dataset.clrel; draw(); }; });
     document.querySelectorAll('[data-clpre]').forEach(function (b) { b.onclick = function () { keep(); C.claimed = b.dataset.clpre === '1'; draw(); }; });
+    var clA = document.getElementById('clAuto'); if (clA) clA.onchange = function () { keep(); C.auto = clA.checked; draw(); };
     $('clClose').onclick = function () { C = null; closeSheet(); };
     $('clSend').onclick = send;
   };
@@ -10482,7 +10485,7 @@ document.addEventListener('click', function (e) {
     if (C.claimed === false) {
       if (rrn && rrn.length !== 13) { toast('주민번호 13자리를 확인해 주세요'); return; }
       if (!rrn && !g.hasRrn && C.ins !== 'other' && !window.__rrnSkip) { window.__rrnSkip = 1; toast('주민번호가 비어 있어요 · 실장님 접수에 필요해요 (한 번 더 누르면 그냥 보내요)'); return; }
-      if (!C.acct.trim() && !g.acctMask) { toast('보험금 받을 계좌를 넣어 주세요'); return; }
+      if (!C.auto && !C.acct.trim() && !g.acctMask) { toast('보험금 받을 계좌를 넣어 주세요 (또는 자동이체 계좌 체크)'); return; }
     }
     if (C.ins === 'other' && !String(C.insN || '').trim()) { toast('피보험자(치료받은 분) 이름을 넣어 주세요'); return; }
     /* v329: 계피 상이면 주민번호 둘 다 (계약자는 저장돼 있으면 자동) */
@@ -10504,7 +10507,7 @@ document.addEventListener('click', function (e) {
     if (C.ai && C.ai.summary) lines.push('AI 요약: ' + C.ai.summary);
     if (C.memo.trim()) lines.push(C.memo.trim());
     var body = { to: 'yun', type: '보험금 청구', custId: C.cust.id, where: cos.map(shortCo).concat(man ? [man] : []).join(', ').slice(0, 120), due: S.data.today, agree: false, text: lines.join('\n').slice(0, 1000), rrn: C.claimed === false ? rrn : '', insOther: C.ins === 'other', cRrn: C.ins === 'other' ? cR : '', iRrn: C.ins === 'other' ? iR : '' };
-    if (C.claimed === false) { body.addr = C.addr; if (C.acct.trim()) body.acct = C.acct.trim(); }
+    if (C.claimed === false) { body.addr = C.addr; if (C.auto) body.acct = '보험료 자동이체 계좌로 받기'; else if (C.acct.trim()) body.acct = C.acct.trim(); }
     btn.disabled = true; btn.textContent = '보내는 중…';
     var all = [], n = C.files.length, total = n;
     var go = function () {
@@ -12879,9 +12882,13 @@ window.supFilesDl = function (id) {
     }
     if (!old && tx) {
       var ac = document.createElement('div');
-      ac.innerHTML = '<div class="lbl" style="margin-top:8px">🏦 보험금 받을 계좌 <span class="mute" style="font-size:12px">은행 · 계좌번호 · 예금주</span></div><input class="fld" id="clmAc" autocomplete="off" placeholder="예: 국민 123456-01-234567 홍길동" value="' + esc(R.acct || '') + '">';
+      var isA = R.acct === '보험료 자동이체 계좌로 받기';
+      ac.innerHTML = '<div class="lbl" style="margin-top:8px">🏦 보험금 받을 계좌 <span class="mute" style="font-size:12px">은행 · 계좌번호 · 예금주</span></div>' +
+        '<label style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:10px 12px;margin:4px 0 6px;border-radius:12px;cursor:pointer;border:2px solid ' + (isA ? '#0F6B55;background:#F3FAF7' : 'var(--line,#ddd)') + '"><input type="checkbox" id="clmAuto"' + (isA ? ' checked' : '') + ' style="width:20px;height:20px;accent-color:#0F6B55"><b style="font-size:14.5px;white-space:nowrap">💳 보험료 자동이체 계좌로 받기</b><span class="mute" style="font-size:12px">· 보험사에 등록된 계좌</span></label>' +
+        '<input class="fld" id="clmAc" autocomplete="off" placeholder="예: 국민 123456-01-234567 홍길동" value="' + esc(isA ? '' : (R.acct || '')) + '"' + (isA ? ' style="display:none"' : '') + '>';
       tx.parentNode.insertBefore(ac, tx);
       document.getElementById('clmAc').oninput = function () { R.acct = this.value; };
+      document.getElementById('clmAuto').onchange = function () { var on = this.checked, f = document.getElementById('clmAc'); R.acct = on ? '보험료 자동이체 계좌로 받기' : f.value; f.style.display = on ? 'none' : ''; var l = this.parentNode; l.style.borderColor = on ? '#0F6B55' : ''; l.style.background = on ? '#F3FAF7' : ''; };
     }
     return x;
   };
