@@ -10061,7 +10061,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12161707ef4f69';
+  var BUILD = '1216170920d154';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -10444,6 +10444,7 @@ document.addEventListener('click', function (e) {
         h += '<div class="card" style="margin:12px 0 0;padding:12px;background:#FFF8E1;border:2px solid #E0A800"><b style="font-size:15px">❓ 기청구인가요? 신규 청구인가요?</b><div class="mute" style="font-size:12px;margin-top:3px">보케어에 이 고객 정보가 있으면 기청구 · ' + (g.claimed ? '앱 판단: <b style="color:#8A5A00">기청구</b> (' + esc(g.basis) + ')' : '앱 판단: <b style="color:#8A5A00">신규</b> (청구 이력 없음)') + '</div>' +
           '<div class="g2" style="margin-top:8px"><button class="btn' + (C.claimed === true ? ' pri' : '') + '" data-clpre="1">🔁 기청구' + (C.claimed === true ? ' ✓' : '') + '</button><button class="btn' + (C.claimed === false ? ' pri' : '') + '" data-clpre="0">🆕 신규 청구' + (C.claimed === false ? ' ✓' : '') + '</button></div></div>';
         if (C.claimed === true) h += '<div class="note" style="margin-top:6px">🔁 기청구 · 보케어에서 불러오기 하니 위에서 청구할 보험사만 확인해 주세요</div>';
+        if (C.claimed === true && !g.hasRrn && C.ins !== 'other') h += '<div class="card" style="margin:6px 0 0;padding:10px 12px;border:1.5px dashed #9BB8AE"><div class="lbl" style="margin:0">🔒 주민번호 <span class="mute" style="font-size:12px">선택 · 앱에 저장된 번호가 없어요 · 알면 넣어 주세요</span></div><input class="fld" id="clRrn" style="margin-top:6px" inputmode="numeric" autocomplete="off" placeholder="' + esc(String((C.cust && C.cust.birth) || '850101-1').slice(0, 8)) + '234567" value="' + esc(C.rrn || '') + '"></div>';
         if (C.claimed === false) h += '<div class="card" style="margin:8px 0 0;padding:12px;border:2px solid #0F6B55"><b>🆕 신규 · 보험금 받을 계좌만 넣어 주세요</b>' +
           '<details style="margin-top:8px"' + (g.hasRrn ? '' : ' open') + '><summary class="mute" style="font-size:12.5px">' + (g.hasRrn ? '＋ 주민번호·주소 (보관됨 · 바뀐 경우만)' : '🔒 주민번호·주소 (신규 고객은 주민번호를 꼭 넣어 주세요)') + '</summary>' + '<div class="lbl" style="margin-top:8px">🔒 ' + (C.ins === 'other' ? '피보험자(' + esc(C.insN || '치료받은 분') + ') 주민번호' : '주민번호') + '</div>' + (g.hasRrn ? '<div class="note" style="margin:0 0 4px">보관된 주민번호가 자동으로 들어가요 · 바뀌었으면 아래에 새로 넣어 주세요</div>' : '') + '<input class="fld" id="clRrn" inputmode="numeric" autocomplete="off" placeholder="' + (g.hasRrn ? '(보관됨) 바뀐 경우만 입력' : '850101-1234567') + '" value="' + esc(C.rrn) + '">' +
           '<div class="lbl" style="margin-top:8px">🏠 주소</div><input class="fld" id="clAddr" value="' + esc(C.addr) + '" placeholder="주소"></details>' +
@@ -10509,6 +10510,7 @@ document.addEventListener('click', function (e) {
     if (!cos.length && !man) { toast('청구할 보험사를 고르거나 직접 적어 주세요'); return; }
     if (C.claimed === null) { toast('기청구인지 신규인지 골라 주세요'); return; }
     var rrn = digits(C.rrn || '');
+    if (C.claimed === true && rrn && rrn.length !== 13) { toast('주민번호 13자리를 확인해 주세요 (모르면 비워 두세요)'); return; }
     if (C.claimed === false) {
       if (rrn && rrn.length !== 13) { toast('주민번호 13자리를 확인해 주세요'); return; }
       if (!rrn && !g.hasRrn && C.ins !== 'other' && !window.__rrnSkip) { window.__rrnSkip = 1; toast('주민번호가 비어 있어요 · 실장님 접수에 필요해요 (한 번 더 누르면 그냥 보내요)'); return; }
@@ -10533,7 +10535,7 @@ document.addEventListener('click', function (e) {
     if (man) lines.push('· 직접 입력: ' + man);
     if (C.ai && C.ai.summary) lines.push('AI 요약: ' + C.ai.summary);
     if (C.memo.trim()) lines.push(C.memo.trim());
-    var body = { to: 'yun', type: '보험금 청구', custId: C.cust.isNew ? '' : C.cust.id, newCust: C.cust.isNew ? { name: C.nc.name, birth: C.cust.birth, phone: C.nc.phone, addr: C.nc.addr, memo: '보험금 청구 · 처음 보는 고객' } : null, where: cos.map(shortCo).concat(man ? [man] : []).join(', ').slice(0, 120), due: S.data.today, agree: false, text: lines.join('\n').slice(0, 1000), rrn: C.claimed === false ? rrn : '', insOther: C.ins === 'other', cRrn: C.ins === 'other' ? cR : '', iRrn: C.ins === 'other' ? iR : '' };
+    var body = { to: 'yun', type: '보험금 청구', custId: C.cust.isNew ? '' : C.cust.id, newCust: C.cust.isNew ? { name: C.nc.name, birth: C.cust.birth, phone: C.nc.phone, addr: C.nc.addr, memo: '보험금 청구 · 처음 보는 고객' } : null, where: cos.map(shortCo).concat(man ? [man] : []).join(', ').slice(0, 120), due: S.data.today, agree: false, text: lines.join('\n').slice(0, 1000), rrn: (C.claimed === false || rrn.length === 13) ? rrn : '', insOther: C.ins === 'other', cRrn: C.ins === 'other' ? cR : '', iRrn: C.ins === 'other' ? iR : '' };
     if (C.claimed === false) { body.addr = C.addr; if (C.auto) body.acct = '보험료 자동이체 계좌로 받기'; else if (C.acct.trim()) body.acct = C.acct.trim(); }
     btn.disabled = true; btn.textContent = '보내는 중…';
     var all = [], n = C.files.length, total = n;
