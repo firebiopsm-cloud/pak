@@ -3880,6 +3880,11 @@ function talkCards(m, room) {
     var ty = /배서/.test(t) ? '배서' : /고객\s*등록|등록\s*요청/.test(t) ? '고객등록' : /정보/.test(t) ? '원수사 정보 확인' : '보장분석';
     out.push('<b>🧾 서포트 요청 · ' + esc(ty) + (cust ? ' · ' + esc(cust.name) : '') + '</b><br>' + btn('data-tksup="' + esc(ty) + '"', '요청 열기', 1));
   }
+  /* v333: 실장님 톡방 — 지점원이 글로 쓴 요청을 요청함으로 */
+  if (isSec() && m.id && !/^(tmp|live)/.test(m.id) && /등록|분석|동의|청구|배서|요청|부탁/.test(t) && !/^\[|요청을 보냈|접수했|완료했/.test(t)) {
+    var done = (S.tkReqDone || {})[m.id];
+    out.unshift('<b>📥 요청함에 넣을까요?</b> <span class="mute">고객·종류·보험사를 자동으로 정리해요</span><br>' + (done ? '<b style="color:#1E8E5A">✓ 요청함에 넣었어요</b>' : btn('data-tkreq="' + esc(m.id) + '"', '📥 요청으로 접수', 1)));
+  }
   if (cust && !out.length) out.push('<b>👤 ' + esc(cust.name) + ' 고객님</b> <span class="mute">' + esc([cust.status, cust.co].filter(Boolean).join(' · ')) + '</span><br>' + btn('data-call="' + esc(cust.id) + '"', '고객 열기'));
   if (!out.length) return '';
   return '<div style="max-width:86%;margin-top:6px;border:2px solid #1F4E96;background:#F3F7FD;border-radius:12px;padding:8px 11px;font-size:13px;line-height:1.5;color:#14201C">' + out.join('<hr style="border:0;border-top:1px solid #D5E0F2;margin:7px 0">') + '</div>';
@@ -10039,7 +10044,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12161217735e74';
+  var BUILD = '12161253ea63a5';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -15454,6 +15459,38 @@ document.addEventListener('click', function (e) {
   };
 })();
 
+</script>
+<script>
+/* v333: 톡 글 → 요청 접수 (미리 보고 → 접수) */
+(function () {
+  S.tkReqDone = S.tkReqDone || {};
+  function sheetFor(id, p) {
+    var rows = (p.items || []).map(function (x, i) {
+      return '<div style="border:1.5px solid #D5E0F2;border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#fff"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-size:16px">' + esc(x.name) + '</b><span style="font-size:12px;font-weight:800;padding:3px 8px;border-radius:99px;background:' + (x.isNew ? '#FFF1D6;color:#8A5A00' : '#E4F4EA;color:#1E6B42') + '">' + (x.isNew ? '신규 고객' : '기존 고객') + '</span></div>' +
+        '<div style="margin-top:4px;font-size:14.5px"><b style="color:#1F4E96">' + esc(x.type) + '</b>' + (x.co ? ' · ' + esc(x.co) : '') + '</div>' +
+        '<div class="mute" style="font-size:12.5px;margin-top:2px">' + esc([x.birth ? x.birth + (x.g ? '-' + x.g : '') : '', x.phone4 ? '☎ …' + x.phone4 : '', x.job].filter(Boolean).join(' · ')) + '</div></div>';
+    }).join('');
+    openSheet('<h3 style="margin:0 0 4px">📥 요청 ' + (p.items || []).length + '건으로 정리했어요</h3><div class="mute" style="font-size:13px;margin-bottom:10px">' + esc(p.from) + '님이 톡으로 보낸 글이에요. 맞으면 접수를 눌러 주세요.</div>' +
+      (rows || '<div class="mute" style="padding:16px 0">요청을 찾지 못했어요. 직접 ＋요청으로 넣어 주세요.</div>') +
+      '<div style="display:flex;gap:8px;margin-top:10px">' + (rows ? '<button class="btn" id="tkReqGo" style="flex:1;background:#1F4E96;color:#fff;font-weight:800">접수하기</button>' : '') + '<button class="btn" id="tkReqNo" style="flex:0 0 90px">닫기</button></div>');
+    var no = document.getElementById('tkReqNo'); if (no) no.onclick = closeSheet;
+    var go = document.getElementById('tkReqGo');
+    if (go) go.onclick = function () {
+      go.disabled = true; go.textContent = '넣는 중…';
+      call('apiTalkReq', KEY, id, true).then(function (r) {
+        S.tkReqDone[id] = 1; if (r && r.list) S.srList = r.list;
+        closeSheet(); toast('요청함에 ' + (r.n || 0) + '건 넣었어요'); try { talkDraw(); } catch (e) { }
+      }).catch(function (m) { go.disabled = false; go.textContent = '접수하기'; toast(m); if (/이미 접수/.test(String(m))) { S.tkReqDone[id] = 1; closeSheet(); try { talkDraw(); } catch (e) { } } });
+    };
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-tkreq]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var id = b.dataset.tkreq; b.disabled = true; var t0 = b.textContent; b.textContent = '정리하는 중…';
+    call('apiTalkReq', KEY, id, false).then(function (p) { b.disabled = false; b.textContent = t0; sheetFor(id, p); })
+      .catch(function (m) { b.disabled = false; b.textContent = t0; toast(m); });
+  }, true);
+})();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
  * html2canvas 1.4.1 <https://html2canvas.hertzen.com>
