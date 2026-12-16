@@ -10036,7 +10036,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12161057fb716a';
+  var BUILD = '121611115ae77e';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -15392,15 +15392,16 @@ document.addEventListener('click', function (e) {
   };
 
   /* ④ 증권 전달 세트 */
-  var CC = [['교보생명', '1588-1001'], ['동양생명', '1800-1004'], ['라이나생명', '1588-0058'], ['메트라이프생명', '1588-9600'], ['미래에셋생명', '1588-0220'], ['삼성생명', '1588-3114'], ['신한라이프', '1588-5580'], ['처브라이프생명', '1599-4600'], ['푸르덴셜생명', '1588-3374'], ['푸본현대생명', '1577-3311'], ['한화생명', '1588-6363'], ['흥국생명', '1588-2288'], ['ABL생명', '1588-6500'], ['AIA생명', '1588-9595'], ['DB생명', '1588-3131'], ['iM라이프', '1588-4770'], ['KB라이프', '1588-9922'], ['KDB생명', '1588-4040'], ['NH농협생명', '1544-4000'],
-    ['롯데손보', '1588-3344'], ['메리츠화재', '1688-7711'], ['삼성화재', '1588-5114'], ['에이스손해', '1566-5800'], ['한화손보', '1566-8000'], ['현대해상', '1588-5656'], ['흥국화재', '1688-1688'], ['AIG손해', '1544-2792'], ['DB손보', '1588-0100'], ['KB손보', '1544-0114'], ['MG손보', '1588-5959'], ['NH농협손해', '1644-9000']];
+  var CL = [['교보생명', '1588-1001', '사고보험금 전용', '1588-1810'], ['동양생명', '1800-1004'], ['라이나생명', '1588-0058'], ['메트라이프생명', '1588-9600'], ['미래에셋생명', '1588-0220'], ['삼성생명', '1588-3114', '사고보험금 전용', '1577-4118'], ['신한라이프', '1588-5580'], ['처브라이프생명', '1599-4600'], ['푸르덴셜생명', '1588-3374'], ['푸본현대생명', '1577-3311'], ['한화생명', '1588-6363'], ['흥국생명', '1588-2288'], ['ABL생명(구 알리안츠)', '1588-6500', '사고보험금 전용', '1588-4404'], ['AIA생명', '1588-9595'], ['DB생명', '1588-3131'], ['DGB생명', '1588-4770'], ['KB생명', '1588-9922'], ['KDB생명', '1588-4040'], ['NH농협생명', '1544-4000']];
+  var CN = [['롯데손보', '1588-3344'], ['메리츠화재', '1688-7711'], ['삼성화재', '1588-5114', '다이렉트 고객센터', '1577-3339'], ['에이스손해', '1566-5800'], ['한화손보', '1566-8000'], ['현대해상', '1588-5656', '다이렉트 고객센터', '1899-6782'], ['흥국화재', '1688-1688', '다이렉트 고객센터', '1877-8462'], ['AIG손해', '1544-2792'], ['DB손보', '1588-0100', '다이렉트 고객센터', '1600-0100'], ['KB손보', '1544-0114'], ['KB손해보험', '1544-0114', '다이렉트 고객센터', '1544-0114'], ['MG손보', '1588-5959'], ['NH농협손해', '1644-9000', '다이렉트 고객센터', '1644-8470']];
+  var CC = CL.concat(CN);
   var norm = function (s) { return String(s || '').replace(/\s|\(.*\)|주식회사|㈜/g, '').replace(/손해보험|화재해상/, '손보').replace('해상화재', '해상').replace('손보험', '손보').replace(/보험$/, ''); };
   window.polKit = function (custId) {
     openSheet('<div class="loading" style="padding:40px 0">증권 전달 세트 만드는 중…</div>');
     call('apiCustDetail', KEY, S.as, custId).then(function (c) {
       var mine = {}; (c.contracts || []).filter(function (x) { return x.live === '유지'; }).forEach(function (x) { mine[norm(shortCo(x.co))] = 1; });
       var isMine = function (n) { var k = norm(n); return Object.keys(mine).some(function (m) { return m && (m.indexOf(k) >= 0 || k.indexOf(m) >= 0); }); };
-      var cs = CC.slice().sort(function (a, b) { return (isMine(b[0]) ? 1 : 0) - (isMine(a[0]) ? 1 : 0); });
+      var srt = function (l) { return l.slice().sort(function (a, b) { return (isMine(b[0].replace(/\(.*\)/, '')) ? 1 : 0) - (isMine(a[0].replace(/\(.*\)/, '')) ? 1 : 0); }); };
       var me = S.data.who || S.data.me.name, cn = c.name;
       var css = '*{box-sizing:border-box;margin:0}body{font-family:"Noto Sans KR","Malgun Gothic",sans-serif;background:#888}.p{width:210mm;height:297mm;background:#fff;margin:10px auto;padding:22mm 18mm;position:relative;page-break-after:always;overflow:hidden}@media print{body{background:#fff}.p{margin:0}.np{display:none}}' +
         '.q{position:absolute;left:0;right:0;top:118mm;text-align:center;font-size:23pt;color:#222;font-family:"Nanum Myeongjo","Batang",serif}.q b{color:#1E3A8A;font-weight:400}.hs{position:absolute;left:0;right:0;top:60mm;text-align:center;font-size:70pt;color:#1E3A8A;opacity:.85}' +
@@ -15408,8 +15409,8 @@ document.addEventListener('click', function (e) {
         'h2{font-size:19pt;margin:0 0 10px}h2 u{text-decoration:none;border-bottom:2px solid #222;padding:0 10px;margin-right:10px;color:#0F6B55}.bx{border:1px solid #ccc;margin-bottom:9px}.bx div{background:#EEF1F8;color:#1E3A8A;font-weight:800;padding:7px 10px;font-size:11.5pt}.bx p{padding:8px 10px;font-size:10.5pt;line-height:1.6;color:#333}' +
         '.ft{text-align:center;font-size:12pt;font-weight:700;margin-top:18px;line-height:1.7}table{width:100%;border-collapse:collapse;font-size:11pt}th{background:#1E3A8A;color:#fff;padding:7px}td{padding:6px 10px;border-bottom:1px solid #e3e3e3}tr.m td{background:#FFF6C8;font-weight:800}tr.m td:first-child:before{content:"★ ";color:#C2412D}' +
         '.bt{position:fixed;right:20px;top:20px;padding:12px 22px;background:#0F6B55;color:#fff;border:0;border-radius:10px;font-size:15px;font-weight:800;cursor:pointer}';
-      var half = Math.ceil(cs.length / 2);
-      var tbl = function (l) { return '<table><tr><th>보험사</th><th>대표번호</th></tr>' + l.map(function (x) { return '<tr' + (isMine(x[0]) ? ' class="m"' : '') + '><td>' + x[0] + '</td><td>' + x[1] + '</td></tr>'; }).join('') + '</table>'; };
+
+      var tbl = function (t, l) { return '<table><tr><th colspan="2">' + t + '</th></tr>' + srt(l).map(function (x) { var nm = x[0].replace(/\((.*)\)/, '<small style="font-size:8.5pt;color:#555">($1)</small>'); return '<tr' + (isMine(x[0].replace(/\(.*\)/, '')) ? ' class="m"' : '') + '><td>' + nm + (x[2] ? '<br><span style="color:#1E3A8A;font-size:9pt">: ' + x[2] + '</span>' : '') + '</td><td>' + x[1] + (x[3] ? '<br><span style="color:#1E3A8A">' + x[3] + '</span>' : '') + '</td></tr>'; }).join('') + '</table>'; };
       var doc = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(cn) + ' 고객님 증권 전달</title><style>' + css + '</style></head><body><button class="bt np" onclick="print()">🖨 인쇄 · PDF로 저장</button>' +
         '<div class="p"><div class="hs">🤝</div><div class="q">“나 오늘, <b>참 괜찮은 설계사</b>를 만났어”</div><div class="nm"><u>' + esc(cn) + '</u>님께 가장 듣고 싶은 말</div></div>' +
         '<div class="p"><h2><u>' + esc(me) + '</u>설계사가 약속드립니다!</h2>' +
@@ -15420,7 +15421,7 @@ document.addEventListener('click', function (e) {
         '<div class="bx"><div>✔ 아래 변경사항이 생기면 꼭! 알려주세요.</div><p>직업 · 직무 변경 &nbsp;/&nbsp; 운전 목적 변경 &nbsp;/&nbsp; 운전 여부 변경 &nbsp;/&nbsp; 이륜차 등 사용</p></div>' +
         '<div class="bx"><div>✔ 주변에 저를 소개해 주세요!</div><p>보험을 평생의 업으로 여기고 최선을 다하고 있습니다. 주변 지인께 저를 추천해 주시면 <b>특별한 혜택으로 보답하겠습니다.</b></p></div>' +
         '<div class="ft">수많은 고객 관리를 통한 경험과 노하우로<br>항상 곁에서 든든히 지켜드리는 설계사가 되겠습니다. 감사합니다!</div></div>' +
-        '<div class="p"><h2 style="font-size:16pt">보험사별 고객센터 번호 안내<br><span style="font-size:13pt">언제든지 저에게 먼저 연락주셔도 좋습니다.</span></h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px">' + tbl(cs.slice(0, half)) + tbl(cs.slice(half)) + '</div>' +
+        '<div class="p"><h2 style="font-size:16pt">보험사별 고객센터 번호 안내<br><span style="font-size:13pt">언제든지 저에게 먼저 연락주셔도 좋습니다.</span></h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px">' + tbl('생명보험사', CL) + tbl('손해보험사', CN) + '</div>' +
         '<div style="margin-top:16px;border:1.5px dashed #0F6B55;border-radius:10px;padding:12px 14px;font-size:11pt;color:#0F6B55;font-weight:700">★ 표시는 ' + esc(cn) + ' 고객님이 가입하신 보험사예요 · 담당 설계사 ' + esc(me) + '</div></div></body></html>';
       openSheet('<h4>📑 ' + esc(cn) + ' 고객님 증권 전달 세트</h4><div class="sub">표지 · 약속 · 보험사 고객센터(가입 보험사 ★맨 위) 3장</div>' +
         '<button class="btn pri" id="pkOpen" style="width:100%;margin-top:12px">🖨 3장 열기 · 인쇄 · PDF</button><button class="btn" id="pkX" style="width:100%;margin-top:8px">닫기</button>');
