@@ -1168,9 +1168,9 @@ function apSheet(c, memo0, kind, pre) {
     });
     document.querySelectorAll('[data-kind]').forEach(function (b) { b.onclick = function () { keep(); a.kind = b.dataset.kind; draw(); }; });
     document.querySelectorAll('[data-qd]').forEach(function (b) { b.onclick = function () { keep(); a.date = b.dataset.qd; draw(); }; });
-    var cal = document.getElementById('apCal'); if (cal) cal.onchange = function () { if (!cal.value) return; keep(); a.date = cal.value; draw(); };
+    var cal = document.getElementById('apCal'); if (cal) cal.onchange = function () { if (!cal.value) return; var v = cal.value; pickDone(cal, function () { keep(); a.date = v; draw(); }); };
     document.querySelectorAll('[data-qt]').forEach(function (b) { b.onclick = function () { keep(); a.time = b.dataset.qt; draw(); }; });
-    var tIn = document.getElementById('apTime'); if (tIn) tIn.onchange = function () { keep(); draw(); };
+    var tIn = document.getElementById('apTime'); if (tIn) tIn.onchange = function () { pickDone(tIn, function () { keep(); draw(); }); };
     var mb = document.getElementById('apMoreBox'); if (mb) mb.ontoggle = function () { S.apMore = mb.open; };
     document.getElementById('apBack').onclick = function () { if (S.apBackFn) S.apBackFn(); else callSheet(c.id); };
     document.getElementById('apSave').onclick = function () {
@@ -2115,7 +2115,7 @@ function dirForm(r, back) {
     openSheet(html);
     var keep = function () { S.dCar = document.getElementById('dCar').value; S.dMemo = document.getElementById('dMemo').value; };
     document.querySelectorAll('[data-de]').forEach(function (b) { b.onclick = function () { keep(); pick = b.dataset.de; draw(); }; });
-    document.getElementById('dEnd').onchange = function () { keep(); pick = this.value; draw(); };
+    document.getElementById('dEnd').onchange = function () { var el = this, v = el.value; pickDone(el, function () { keep(); pick = v; draw(); }); };
     document.getElementById('dBack').onclick = function () { S.dCar = S.dMemo = ''; back ? back() : closeSheet(); };
     var save = function (cal) {
       keep();
@@ -7802,6 +7802,14 @@ function apDays() {
   }
   return out;
 }
+/* v361 · 아이폰은 달력·시계 바퀴를 돌릴 때마다 change가 나서 화면을 새로 그리면 달력이 닫혀요 → 「완료」(칸에서 나갈 때) 한 번만 반영 */
+function pickDone(el, fn) {
+  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (!ios || document.activeElement !== el) { fn(); return; }
+  if (el.__pd) { el.__pd = fn; return; }
+  el.__pd = fn;
+  el.addEventListener('blur', function () { var f = el.__pd; el.__pd = null; if (f) setTimeout(f, 0); }, { once: true });
+}
 /* 달력에서 날짜 고르기 칩: 투명 date 입력을 칩 위에 덮어 누르면 바로 달력이 열림 */
 function apCalChip(cur) {
   var inQuick = apDays().some(function (x) { return x[0] === cur; });
@@ -10064,7 +10072,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12161912915617';
+  var BUILD = '1216192929f9d8';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -15978,6 +15986,21 @@ document.addEventListener('click', function (e) {
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('#tkDocUp'); if (!b) return;
     e.preventDefault(); e.stopPropagation(); window.ttDocUp();
+  }, true);
+})();
+</script>
+<script>
+/* v361 · 날짜·시간 칸: 칸(또는 「📅 달력에서 고르기」 칩) 어디를 눌러도 달력·시계가 바로 열리게 · PC 크롬·엣지·사파리 모두 */
+(function () {
+  var T = /^(date|time|month|week|datetime-local)$/;
+  document.addEventListener('click', function (e) {
+    var t = e.target; if (!t || !t.closest) return;
+    var inp = t.tagName === 'INPUT' && T.test(t.type) ? t : null;
+    if (!inp) { var lb = t.closest('label'); if (lb) inp = lb.querySelector('input[type=date],input[type=time],input[type=month],input[type=datetime-local]'); }
+    if (!inp || inp.disabled || inp.readOnly || typeof inp.showPicker !== 'function') return;
+    if (!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches)) return;  /* 휴대폰은 원래대로 열려요 */
+    try { inp.focus({ preventScroll: true }); } catch (x) { }
+    try { inp.showPicker(); } catch (x) { }
   }, true);
 })();
 </script>
