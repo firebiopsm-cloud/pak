@@ -5945,7 +5945,7 @@ function railDraw() {
 function railOpen(x) {
   var m = document.getElementById('railMemo'); if (!m) { m = document.createElement('div'); m.id = 'railMemo'; document.body.appendChild(m); }
   var a = x.acc;
-  var site = function () { if (!x.site) return; var w = Math.max(800, (screen.availWidth || 1600) - 560), h = screen.availHeight || 900; var win = window.open(x.site, 'insSite', 'width=' + w + ',height=' + h + ',left=0,top=0'); if (!win) window.open(x.site, '_blank'); };
+  var site = function () { if (!x.site) return; var w = Math.max(800, (screen.availWidth || 1600) - 560), h = screen.availHeight || 900; var win = window.open(x.site, 'ins' + Date.now(), 'width=' + w + ',height=' + h + ',left=0,top=0'); if (!win) window.open(x.site, '_blank'); };
   m.innerHTML = '<div class="row" style="margin-bottom:6px"><b style="font-size:15px">🔑 ' + esc(x.co) + (a && a.name === '기본' ? ' · 지점 공용' : a && a.name !== S.data.me.name ? ' · ' + esc(a.name) : '') + '</b><button id="rmX" style="border:0;background:none;font-size:16px;cursor:pointer">✕</button></div>' +
     (x.site ? '<button id="rmSite" style="width:100%;border:0;border-radius:10px;background:#0F6B55;color:#fff;font-weight:900;font-size:14px;padding:9px 0;margin-bottom:6px;cursor:pointer">🌐 ' + esc(x.co) + ' 사이트 열기 (왼쪽 창)</button>' : '') +
     (a ? '<div class="rmr"><span>아이디</span><b>' + esc(a.id || '-') + '</b>' + (a.id ? '<button data-rmc="id">복사</button>' : '') + '</div>' +
@@ -7539,7 +7539,7 @@ railOpen = function (x) {
   railOpen143(x);
   var b = document.getElementById('rmSite'); if (!b || !x.site) return;
   var a = document.createElement('a');
-  a.id = 'rmSite'; a.href = x.site; a.target = 'insSite'; a.rel = 'noopener';
+  a.id = 'rmSite'; a.href = x.site; a.target = '_blank'; a.rel = 'noopener'; /* v341: 원수사마다·같은 원수사도 새 창으로 (여러 창 동시에) */
   a.style.cssText = b.style.cssText + ';display:block;text-align:center;text-decoration:none';
   a.innerHTML = b.innerHTML;
   b.parentNode.replaceChild(a, b);
@@ -10056,7 +10056,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121614169a9978';
+  var BUILD = '121614249295cb';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
