@@ -10072,7 +10072,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12170743989028';
+  var BUILD = '121707528132fc';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -14984,7 +14984,7 @@ document.addEventListener('click', function (e) {
   var DEF = [
     ['🤖 톡톡이에게 묻기', [['💰', '수수료', /수수료/], ['📑', '시책', /시책/], ['📈', '내 성과', /성과/], ['📢', '밀린 공지', /공지/]]],
     ['🧾 실장님·매니저님께 요청', [['💊', '보험금 청구', /보험금\s*청구/], ['👤', '신규 등록', /신규|고객\s*등록/], ['📊', '보장분석', /보장\s*분석/], ['📎', '서류·사진', 'clip']]],
-    ['📂 자료 · 톡톡이가 알아서', [['📎', '자료 올리기 · 톡톡이가 알아서', 'docup'], ['📊', '받은 보장분석', 'docs']]],   /* v360 */
+    ['📂 자료 · 톡톡이가 알아서', [['📎', '자료 올리기 · 톡톡이가 알아서', 'docup'], ['📊', '받은 보장분석', 'docs'], ['📲', '지점원 앱 링크·안내 보내기', 'links']]],   /* v360 · v367 */
     ['📍 고객·바로가기', [['📍', '내 주변 고객', 'near'], ['🏢', '원수사', /원수사/], ['🗂', '요청 현황', /요청\s*현황/], ['⋯', '더 보기', 'more']]]
   ];
   var used = function () { try { return JSON.parse(localStorage.getItem('tkQ') || '{}') || {}; } catch (x) { return {}; } };
@@ -15006,6 +15006,7 @@ document.addEventListener('click', function (e) {
         else if (f === 'near') go = function () { try { nearSheet(); } catch (x) { } };
         else if (f === 'docup') { if (window.ttDocUp) go = window.ttDocUp; }
         else if (f === 'docs') { if (window.docAllSheet) go = window.docAllSheet; }
+        else if (f === 'links') { if (window.staffLinkSheet && S.data && S.data.me.role === '지점장' && !mirror()) go = window.staffLinkSheet; }
         else if (f === 'more') go = more;
         else if (findBtn(f)) go = function () { var b = findBtn(f); if (b) b.click(); };
         if (go) out.push({ g: g[0], ic: t[0], tx: t[1], go: go });
@@ -16154,6 +16155,48 @@ document.addEventListener('click', function (e) {
     }).catch(function () { });
   };
   go();
+})();
+</script>
+<script>
+/* v367 · 지점장: 지점원 개인 앱 링크 + 「공유 목록 설정」 안내를 카톡으로 한 명씩 보내기 (지점장님이 직접 카톡에서 보내요) */
+(function () {
+  var IMG = WRAP + 'guide_share.png';
+  var ttlOf = function (x) { return x.role === 'TFA' ? 'TFA' : x.role === '파트너' ? '팀장' : x.role === '서포트 실장' ? '실장' : /매니저/.test(x.role) ? '매니저' : ''; };
+  var msg = function (x) {
+    return x.name + ' ' + ttlOf(x) + '님, 서울중앙지점 앱 개인 링크예요 (본인만 쓰세요 🙏)\n' + x.url +
+      '\n\n📲 갤럭시: 이 링크를 크롬으로 열고 ⋮ → 「홈 화면에 추가」 → 「설치」\n→ 카톡 사진·PDF·엑셀을 길게 눌러 공유 → 「서울중앙지점」으로 바로 보내져요\n(이미 깔려 있으면 앱을 하루 1~2번 열면 1~2일 안에 저절로 돼요)' +
+      '\n🍎 아이폰: 카톡에서 저장 → 앱 톡톡 ＋ → 📎 자료 올리기\n\n📄 그림 안내: ' + IMG;
+  };
+  var L = null;
+  var draw = function () {
+    openSheet('<h4>📲 지점원 앱 링크 · 안내 보내기</h4><div class="sub">한 명씩 눌러 카톡으로 보내요 · 링크는 개인용이라 <b>단체방에 올리지 마세요</b></div>' +
+      '<a class="btn" href="' + IMG + '" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:8px">🖼 안내 이미지 보기·저장</a>' +
+      (L ? L.filter(function (x) { return x.role !== '지점장'; }).map(function (x, i) {
+        return '<div style="display:flex;align-items:center;gap:6px;padding:9px 0;border-top:1px solid var(--line2)"><div style="flex:1;min-width:0"><b>' + esc(x.name) + '</b> <span class="mute" style="font-size:12px">' + esc(x.role) + '</span>' + (S.slSent && S.slSent[x.name] ? ' <span class="chip" style="background:#E7F4EE;color:#0F6B55;font-size:11px">보냄</span>' : '') + '</div>' +
+          '<button class="btn pri" style="min-height:36px;font-size:13px" data-slk="' + esc(x.name) + '">💬 카톡</button><button class="btn" style="min-height:36px;font-size:13px" data-slc="' + esc(x.name) + '">📋 복사</button></div>';
+      }).join('') : '<div class="loading" style="padding:24px 0">불러오는 중…</div>') +
+      '<div class="note" style="margin-top:10px;font-size:12.5px">💬 카톡: 받는 사람을 고르면 링크·안내가 같이 가요 · 안 되면 📋 복사해서 그 사람 카톡방에 붙여 넣어 주세요</div><button class="btn" style="width:100%;margin-top:8px" onclick="closeSheet()">닫기</button>');
+    var get = function (n) { return (L || []).filter(function (x) { return x.name === n; })[0]; };
+    document.querySelectorAll('[data-slc]').forEach(function (b) { b.onclick = function () { var x = get(b.dataset.slc); if (!x) return; var t = msg(x); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast(x.name + '님 링크·안내 복사했어요 · 카톡방에 붙여 넣어 주세요'); }).catch(function () { prompt('복사해서 보내 주세요', t); }); (S.slSent = S.slSent || {})[x.name] = 1; draw(); }; });
+    document.querySelectorAll('[data-slk]').forEach(function (b) { b.onclick = function () {
+      var x = get(b.dataset.slk); if (!x) return; (S.slSent = S.slSent || {})[x.name] = 1;
+      var done = false;
+      if (window.Kakao && Kakao.Share) {
+        try {
+          Kakao.Share.sendDefault({ objectType: 'feed', content: { title: '📲 ' + x.name + ' ' + ttlOf(x) + '님 전용 앱 링크', description: '링크를 크롬으로 열고 「홈 화면에 추가 → 설치」 · 카톡 자료를 공유 한 번으로 앱 톡톡이에 보내요', imageUrl: IMG, imageWidth: 760, imageHeight: 1337, link: { mobileWebUrl: x.url, webUrl: x.url } },
+            buttons: [{ title: '내 앱 열기', link: { mobileWebUrl: x.url, webUrl: x.url } }, { title: '안내 크게 보기', link: { mobileWebUrl: IMG, webUrl: IMG } }] });
+          done = true;
+        } catch (e) { }
+      }
+      if (!done) { var t = msg(x); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('카톡 공유가 안 돼서 복사했어요 · 카톡방에 붙여 넣어 주세요'); }).catch(function () { prompt('복사해서 보내 주세요', t); }); }
+      draw();
+    }; });
+  };
+  window.staffLinkSheet = function () {
+    if (!S.data || S.data.me.role !== '지점장') return;
+    draw();
+    if (!L) call('apiStaffLinks', KEY).then(function (l) { L = l || []; draw(); }).catch(function (m) { closeSheet(); toast(m); });
+  };
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
