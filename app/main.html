@@ -5206,7 +5206,10 @@ function salesSeg() {
     }).join('') + '</div>';
 }
 function salesNeedCusts() {
-  if (!S.myCusts && !S.myCustsLoading) { S.myCustsLoading = 1; call('apiMyCusts', KEY, S.as).then(function (l) { S.myCusts = l; S.myCustsLoading = 0; if (salesOn()) renderBehind(); }).catch(function () { S.myCustsLoading = 0; }); }
+  /* v345: 지난번 고객 목록을 휴대폰·PC에 저장해 두고 먼저 보여 줌 → 뒤에서 새로 받아 바꿈 */
+  var mk = 'mc2|' + S.data.me.name + '|' + (S.as || '');
+  if (!S.myCusts) { try { var cc = JSON.parse(localStorage.getItem(mk) || 'null'); if (cc && cc.length) { S.myCusts = cc; S.myCustsKey = ''; } } catch (e) { } }
+  if ((!S.myCusts || S.myCustsKey !== mk) && !S.myCustsLoading) { S.myCustsLoading = 1; call('apiMyCusts', KEY, S.as).then(function (l) { S.myCusts = l; S.myCustsKey = mk; S.myCustsLoading = 0; try { localStorage.setItem(mk, JSON.stringify(l)); } catch (e) { } if (salesOn()) renderBehind(); }).catch(function () { S.myCustsLoading = 0; S.myCustsKey = mk; }); }
   if (!S.srList && !S.srListLoading) { S.srListLoading = 1; call('apiSupList', KEY, S.as).then(function (l) { S.srList = l; S.srListLoading = 0; if (salesOn()) renderBehind(); }).catch(function () { S.srListLoading = 0; }); }
   return S.myCusts;
 }
@@ -10056,7 +10059,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '1216144726bfe5';
+  var BUILD = '12161452289644';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
