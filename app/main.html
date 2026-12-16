@@ -1939,7 +1939,7 @@ function boardHtml() {
   var un = nt.unread.length, mm = Number(S.data.today.slice(5, 7));
   /* v357: 구성원(서포터즈 빼고) 홈은 공지·시책 큰 칸 대신 「📇 명함 보내기」 · 공지·시책은 작은 버튼으로 */
   if (['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) < 0 && !S.asRole)
-    return '<div id="hCardSlot"></div><div style="display:flex;gap:8px;margin:0 0 10px"><button id="bdNt" class="btn" style="flex:1;min-height:38px;font-size:13px">📢 공지' + (un ? ' <b style="color:#C0392B">' + un + '</b>' : '') + '</button><button id="bdPr" class="btn" style="flex:1;min-height:38px;font-size:13px">📑 ' + mm + '월 시책·상품</button></div>';
+    return '<div id="hCardSlot"></div><div style="display:flex;gap:8px;margin:0 20px 10px"><button id="bdNt" class="btn" style="flex:1;min-height:38px;font-size:13px">📢 공지' + (un ? ' <b style="color:#C0392B">' + un + '</b>' : '') + '</button><button id="bdPr" class="btn" style="flex:1;min-height:38px;font-size:13px">📑 ' + mm + '월 시책·상품</button></div>';
   return '<div class="board"><button id="bdNt"><span class="bi" style="background:#FDECEC">📢</span><span style="min-width:0"><b>공지사항</b><small>' + (nt.boss && !mirror() ? '쓰기 · 읽음 확인' : un ? '안 읽은 공지 ' + un + '건' : '모두 읽었어요') + '</small></span>' + (un ? '<span class="badge">' + un + '</span>' : '') + '</button>' +
     '<button id="bdPr"><span class="bi" style="background:#E8F0FB">📑</span><span style="min-width:0"><b>' + mm + '월 시책·상품</b><small>원수사 시책 · 상품 정리</small></span></button>' +
     '</div>';
@@ -10064,7 +10064,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121617419e1dd2';
+  var BUILD = '12161745bba71b';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -15788,7 +15788,7 @@ document.addEventListener('click', function (e) {
       .catch(function () { S.cardHome[w] = { t: Date.now(), d: c && c.d, err: 1 }; });
   };
   var html = function (w, d) {
-    return '<div class="card" id="hCard" style="margin:10px 0;padding:14px;border:2px solid #0F6B55;background:linear-gradient(135deg,#F3FAF7,#fff)">' +
+    return '<div class="card" id="hCard" style="width:auto;margin:10px 20px 8px;padding:14px;border:2px solid #0F6B55;background:linear-gradient(135deg,#F3FAF7,#fff)">' +
       '<div style="display:flex;gap:12px;align-items:center"><div style="width:44px;height:44px;border-radius:14px;background:#14263F;color:#F3D48A;font-weight:900;font-size:20px;display:flex;align-items:center;justify-content:center;flex:none">' + esc(String(w).charAt(0)) + '</div>' +
       '<div style="flex:1;min-width:0"><div style="font-weight:900;font-size:16px">📇 ' + (S.data.me.name === w ? '내' : esc(w) + '님') + ' 전자명함</div><div class="mute" style="font-size:12px">이번 달 보냄 ' + (d.sent || 0) + ' · 열어 봄 ' + (d.views || 0) + '</div></div></div>' +
       '<button class="btn pri" id="hcSend" style="width:100%;min-height:48px;margin-top:10px;font-size:15px">📇 명함 보내기</button>' +
