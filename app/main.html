@@ -10072,7 +10072,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '1216192929f9d8';
+  var BUILD = '12162039ec771a';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -13307,9 +13307,36 @@ document.addEventListener('click', function (e) {
     if (q) S.ttHist.push({ role: 'user', text: q });
     S.ttHist.push({ role: 'ai', text: MK + '\n증권 사진·PDF를 올리면 분석표가 자동으로 만들어져요 😊\n\n① 분석 맡기기 → 증권 올리기\n② 다 되면 「완성된 분석표」나 「내 분석 목록」에서 확인' });
     try { render(); } catch (e) { }
+    /* v362 · 앱 톡으로 이미 받은 보장분석(실장님·매니저님·내가 올린 것)도 자동으로 불러와 같이 보여 줌 */
+    var nm = String(q || '').replace(/톡톡이|AI|지점|자동|보장\s*분석|불러\s*오기|불러\s*줘|열어\s*줘|맡기기|할래|하기|고객|님|\s/g, '');
+    if (!/^[가-힣]{2,5}$/.test(nm)) nm = '';
+    call('apiDocList', KEY, S.as || '', nm).then(function (l) {
+      l = (l || []).filter(function (x) { return String(x.kind || '보장분석') !== '가입제안서'; });
+      window.__gaDocs = l;
+      S.ttHist.push({ role: 'ai', text: l.length ? DK + ' ' + l.length + '건' + (nm ? ' (' + nm + ')' : '') + '\n앱 톡으로 받은 분석표예요 · 누르면 바로 열려요' : '📂 ' + (nm ? nm + ' 고객님은 ' : '') + '앱 톡으로 받은 보장분석은 아직 없어요' });
+      try { render(); } catch (e) { }
+    }).catch(function () { });
     return true;
   };
+  var DK = '📂 받은 보장분석';
+  var dbtn = function () {
+    var box = document.getElementById('ttAns'); if (!box) return;
+    var L = window.__gaDocs || [];
+    box.querySelectorAll('.a').forEach(function (a) {
+      if (a.textContent.indexOf(DK) !== 0 || a.querySelector('[data-gadoc]')) return;
+      var w = document.createElement('div'); w.setAttribute('data-gadoc', '1'); w.style.cssText = 'display:flex;flex-direction:column;gap:6px;margin-top:8px';
+      w.innerHTML = L.slice(0, 5).map(function (x, i) {
+        return '<div style="display:flex;align-items:center;gap:6px;background:#fff;border:1px solid #E2EAE7;border-radius:12px;padding:6px 8px"><div style="flex:1;min-width:0"><b>' + esc(x.cust || '이름모름') + '</b><div class="mute" style="font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc([String(x.at).slice(5, 10).replace('-', '/'), x.by, x.co].filter(Boolean).join(' · ')) + '</div></div>' +
+          '<a href="' + esc(x.url) + '" target="' + EXT + '" rel="noopener" style="flex:none;border:0;background:#0F6B55;color:#fff;border-radius:99px;padding:6px 11px;font-weight:800;font-size:12.5px;text-decoration:none">📊 열기</a>' +
+          (x.custId ? '<button data-gadc="' + esc(x.custId) + '" style="flex:none;border:1.5px solid #0F6B55;background:#fff;color:#0F6B55;border-radius:99px;padding:5px 10px;font-weight:800;font-size:12.5px;margin:0">👤</button>' : '') + '</div>';
+      }).join('') + (L.length > 5 ? '<button data-gadall="1" style="border:1.5px solid #0F6B55;background:#fff;color:#0F6B55;border-radius:99px;padding:6px 12px;font-weight:800;font-size:13px;margin:0">전체 ' + L.length + '건 보기 ›</button>' : '');
+      a.appendChild(w);
+      w.querySelectorAll('[data-gadc]').forEach(function (b) { b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); try { callSheet(b.dataset.gadc); } catch (x) { } }; });
+      var al = w.querySelector('[data-gadall]'); if (al) al.onclick = function (e) { e.preventDefault(); e.stopPropagation(); if (window.docAllSheet) window.docAllSheet(); };
+    });
+  };
   var btn = function () {
+    try { dbtn(); } catch (e) { }
     var box = document.getElementById('ttAns'); if (!box || !S.data || !S.data.ga) return;
     var g = S.data.ga;
     box.querySelectorAll('.a').forEach(function (a) {
