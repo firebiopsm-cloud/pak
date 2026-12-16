@@ -1379,7 +1379,7 @@ function custDraw(c) {
   var live = c.contracts.filter(function (x) { return x.live === '유지'; });
   var sum = live.reduce(function (s, x) { return s + x.prem; }, 0);
   var html = grpChip(c).replace('</span>', (c.stage ? ' · ' + esc(c.stage) : '') + '</span>') +
-    '<h4 style="margin-top:6px">' + esc(c.name) + ' 고객님</h4><div class="sub">' + esc([c.birth, c.phone, c.src ? '경로 ' + c.src : ''].filter(Boolean).join(' · ')) + '</div>' +
+    '<h4 style="margin-top:6px">' + esc(c.name) + ' 고객님</h4><div class="sub">' + esc([c.rrnFull || c.birth, c.phone, c.src ? '경로 ' + c.src : ''].filter(Boolean).join(' · ')) + '</div>' +
     (c.addr ? '<div class="sub">' + esc(c.addr) + '</div>' : '') +
     (c.addr ? navBtns(c.addr, c.name + ' 고객') : '') +
     '<div class="g2" style="margin-top:12px">' + (c.phone ? '<a class="btn pri" href="tel:' + digits(c.phone) + '" target="_top">전화</a><a class="btn soft" href="' + smsUrl(c.phone, '') + '" target="_top">문자</a>' : '<div class="btn" style="grid-column:1/3;color:var(--mute)">연락처 없음</div>') + '</div>' +
@@ -3164,7 +3164,7 @@ function drawSupDetail(r) {
       (a.hasPw ? kv('비밀번호', '<span data-pwv="' + i + '|pw">●●●●●●●●</span>', '<button class="btn" style="min-height:32px;font-size:12px" data-pwshow="' + i + '|pw">👁 보기</button><button class="btn pri" style="min-height:32px;font-size:12px" data-pwcp="' + i + '|pw">복사</button>') : '') +
       (a.hasPin ? kv('핀번호', '<span data-pwv="' + i + '|pin">●●●●●●</span>', '<button class="btn" style="min-height:32px;font-size:12px" data-pwshow="' + i + '|pin">👁 보기</button><button class="btn pri" style="min-height:32px;font-size:12px" data-pwcp="' + i + '|pin">복사</button>') : '') + '</div>';
   }).join('') + '<div class="note">보기는 30초 뒤 다시 가려져요 · 열람 기록이 남아요</div>' : '<div class="note">이 보험사 로그인 정보가 아직 없어요</div>');
-  var all = [c.name, c.birth, c.phone, c.addr].filter(Boolean).join('\n');
+  var all = [c.name, c.rrnFull || c.birth, c.phone, c.addr].filter(Boolean).join('\n');
   h += '<div class="row" style="margin-top:12px"><span class="lbl" style="margin:0">③ 고객 정보</span>' + cpBtn(all, '전체 복사') + '</div><div class="card" style="margin:6px 0 0;padding:4px 12px">' +
     kv('이름', esc(c.name), cpBtn(c.name)) + kv('생년월일', esc(c.birth || '-'), c.birth ? cpBtn(c.birth) : '') +
     (q.rrn ? kv('주민번호', '<span id="rrnV">불러오는 중…</span>', '<button class="btn pri" style="min-height:32px;font-size:12px" id="rrnCp">복사</button>') : '') + kv('연락처', esc(c.phone || '-'), c.phone ? cpBtn(c.phone) : '') + kv('주소', esc(c.addr || '-'), c.addr ? cpBtn(c.addr) : '') + kv('직업', esc(c.job || '-'), c.job ? cpBtn(c.job) : '') +
@@ -10059,7 +10059,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12161532bda669';
+  var BUILD = '12161543599710';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
