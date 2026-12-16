@@ -10059,7 +10059,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12161452289644';
+  var BUILD = '12161532bda669';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -15627,6 +15627,89 @@ document.addEventListener('click', function (e) {
       }; });
     }
   }, true);
+})();
+</script>
+<script>
+/* v347: ① 톡톡이 「보장분석 열어줘」 · ② 카톡 캡처로 원수사 연락처 넣기·고치기 */
+(function () {
+  /* ① 보장분석 열기 */
+  var showDocs = function (q, name) {
+    S.ttChat = 1; S.ttHist = S.ttHist || []; S.ttHist.push({ role: 'user', text: q, t: Date.now() });
+    try { render(); } catch (x) { }
+    call('apiDocList', KEY, S.as || '', name || '').then(function (l) {
+      if (!l.length) { S.ttHist.push({ role: 'ai', text: name ? '📊 ' + name + ' 고객님 보장분석 파일이 아직 없어요.\n받으면 바로 알려 드릴게요.' : '📊 아직 받은 보장분석 파일이 없어요.' }); try { render(); } catch (x) { } return; }
+      S.ttHist.push({ role: 'ai', text: '📊 받은 보장분석 ' + l.length + '건 · 목록을 열었어요' + (name ? ' (' + name + ')' : '') });
+      try { render(); } catch (x) { }
+      if (l.length === 1 && name) { window.open(l[0].url, '_blank'); }
+      openSheet('<h4>📊 받은 보장분석 ' + l.length + '건</h4><div class="sub">최근 순 · 누르면 파일이 열려요</div>' + l.map(function (x) {
+        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line2)"><div style="min-width:0"><b>' + esc(x.cust) + '</b>' + (String(x.at).slice(0, 10) === S.data.today ? ' <span class="chip" style="background:#FDE8E4;color:#B4361E;font-size:11px">NEW</span>' : '') + '<div class="mute" style="font-size:12px">' + esc([String(x.at).slice(5, 10).replace('-', '/'), x.by, x.co].filter(Boolean).join(' · ')) + '</div></div>' +
+          '<div style="display:flex;gap:6px;flex-shrink:0"><a class="btn pri" style="min-height:36px;font-size:13px;display:inline-flex;align-items:center" href="' + esc(x.url) + '" target="_blank" rel="noopener">📊 열기</a>' + (x.custId ? '<button class="btn" style="min-height:36px;font-size:13px" data-dlcust="' + esc(x.custId) + '">👤 고객</button>' : '') + '</div></div>';
+      }).join('') + '<button class="btn" style="width:100%;margin-top:10px" onclick="closeSheet()">닫기</button>');
+      document.querySelectorAll('[data-dlcust]').forEach(function (b) { b.onclick = function () { closeSheet(); try { callSheet(b.dataset.dlcust); } catch (x) { } }; });
+    }).catch(function (m) { S.ttHist.push({ role: 'ai', text: '보장분석 목록을 못 불러왔어요 · ' + m }); try { render(); } catch (x) { } });
+  };
+  window.ttDocs = showDocs;
+  var p0 = window.tkPre;
+  window.tkPre = function (e) {
+    var b = e.target.closest && e.target.closest('#tkSend'), inp = document.getElementById('tkIn');
+    if (b && inp && S.data && S.tab === 'talk' && S.tkRoom !== '@지점' && (!S.tkSup || S.tkSup === '*' || S.tkRoom === '@ai')) {
+      var v = String(inp.value || '').trim(), m;
+      if (!/요청|부탁|해\s*줘요|드려요|주세요/.test(v)) {
+        var go = function (name) { e.preventDefault(); e.stopImmediatePropagation(); inp.value = ''; S.tkDraft = ''; showDocs(v, name); };
+        if (/^(받은\s*)?보장\s*분석\s*(파일|목록|결과)?\s*(열어\s*줘?|보여\s*줘?|열기|보기)?\s*[?？]?$/.test(v)) return go('');
+        if ((m = v.match(/^([가-힣]{2,5})\s*(?:고객)?\s*님?\s*(?:의)?\s*(?:보장\s*)?분석\s*(?:파일|결과)?\s*(?:열어\s*줘?|보여\s*줘?|열기)?\s*[?？]?$/))) return go(m[1]);
+      }
+    }
+    if (p0) return p0(e);
+  };
+
+  /* ② 원수사 연락처 · 카톡 캡처 */
+  var shrink = function (file) {
+    return new Promise(function (ok, bad) {
+      var fr = new FileReader(); fr.onerror = bad;
+      fr.onload = function () { var im = new Image(); im.onerror = bad; im.onload = function () {
+        var k = Math.min(1, 1400 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', 0.82).split(',')[1]);
+      }; im.src = fr.result; };
+      fr.readAsDataURL(file);
+    });
+  };
+  var run = function (file) {
+    if (!file || !/^image\//.test(file.type)) { toast('사진(캡처)만 넣을 수 있어요'); return; }
+    openSheet('<div class="loading" style="padding:40px 0">📷 캡처에서 연락처를 읽는 중… (10초쯤)</div>');
+    shrink(file).then(function (b64) { return call('apiInsShot', KEY, S.as || '', b64, 'image/jpeg'); }).then(function (r) {
+      var L = r.items || [];
+      if (!L.length) { openSheet('<h4>📷 연락처를 못 찾았어요</h4><div class="sub">이름·전화번호가 보이게 다시 캡처해 주세요.</div><button class="btn" style="width:100%;margin-top:10px" onclick="closeSheet()">닫기</button>'); return; }
+      var col = { '새로': ['#E7F4EE', '#0F6B55'], '바뀜': ['#FFF1D6', '#8A5A00'], '같음': ['#F1F1EE', '#6B7A76'] };
+      openSheet('<h4>📷 캡처에서 ' + L.length + '명 찾았어요</h4><div class="sub">고칠 것만 체크 · 보험사·이름·직책은 눌러서 바로 고쳐요</div>' + L.map(function (x, i) {
+        var c = col[x.st] || col['새로'];
+        return '<div style="border:1.5px solid var(--line2);border-radius:12px;padding:9px 10px;margin-top:8px"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-ish="' + i + '"' + (x.st === '같음' ? '' : ' checked') + ' style="width:20px;height:20px"><span class="chip" style="background:' + c[0] + ';color:' + c[1] + ';font-weight:900">' + x.st + '</span><b>' + esc(x.phone) + '</b></label>' +
+          '<div style="display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:6px;margin-top:6px"><input class="fld" data-isf="co" data-i="' + i + '" value="' + esc(x.co) + '" style="min-height:36px;font-size:13px"><input class="fld" data-isf="name" data-i="' + i + '" value="' + esc(x.name) + '" style="min-height:36px;font-size:13px"><input class="fld" data-isf="title" data-i="' + i + '" value="' + esc(x.title) + '" style="min-height:36px;font-size:13px"></div>' +
+          (x.memo ? '<div class="mute" style="font-size:12px;margin-top:4px">📝 ' + esc(x.memo) + '</div>' : '') + (x.old && x.st === '바뀜' ? '<div class="mute" style="font-size:12px;margin-top:2px">지금: ' + esc(x.old) + '</div>' : '') + '</div>';
+      }).join('') + '<div class="g2" style="margin-top:12px"><button class="btn" onclick="closeSheet()">닫기</button><button class="btn pri" id="isGo">체크한 것 저장</button></div>');
+      document.querySelectorAll('[data-isf]').forEach(function (f) { f.oninput = function () { L[Number(f.dataset.i)][f.dataset.isf] = f.value.trim(); }; });
+      document.getElementById('isGo').onclick = function () {
+        var pick = L.filter(function (x, i) { var cb = document.querySelector('[data-ish="' + i + '"]'); return cb && cb.checked; });
+        if (!pick.length) { toast('저장할 것을 체크해 주세요'); return; }
+        this.disabled = true; this.textContent = '저장 중…';
+        call('apiInsUpsert', KEY, S.as || '', pick).then(function (o) { if (o.ins) S.data.ins = o.ins; closeSheet(); toast('원수사 연락처 · 새로 ' + o.add + ' · 고침 ' + o.upd + ' · 고마워요'); try { renderBehind(); } catch (x) { } })
+          .catch(function (m) { toast(m); closeSheet(); });
+      };
+    }).catch(function (m) { closeSheet(); toast(m); });
+  };
+  window.insRun = run;
+  window.insShot = function () { var i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = function () { run(i.files[0]); }; i.click(); };
+  var ih = insHtml;
+  insHtml = function () {
+    var h = ih.apply(this, arguments);
+    var card = '<div class="card" id="insShotCard" style="width:calc(100% - 40px);margin-top:10px;display:flex;align-items:center;gap:10px;border:1.5px dashed #0F6B55;background:#F3FAF6"><div style="flex:1"><b style="font-size:14.5px">📷 카톡으로 받은 담당자 연락처</b><div class="mute" style="font-size:12.5px">캡처를 올리면 새 담당자는 넣고, 바뀐 번호·직책은 고쳐요' + (isWide() ? ' · PC는 Ctrl+V 붙여넣기도 돼요' : '') + '</div></div><button class="btn pri" style="min-height:40px;flex-shrink:0" onclick="insShot()">캡처 올리기</button></div>';
+    var i = h.indexOf('</div></div>'); return i > 0 ? h.slice(0, i + 12) + card + h.slice(i + 12) : card + h;
+  };
+  document.addEventListener('paste', function (e) {
+    if (!S.data || S.tab !== 'ins' || document.querySelector('#layer .sheet')) return;
+    var it = [].slice.call((e.clipboardData || {}).items || []).filter(function (x) { return /^image\//.test(x.type); })[0];
+    if (it) { e.preventDefault(); run(it.getAsFile()); }
+  });
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
