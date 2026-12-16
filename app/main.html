@@ -1935,8 +1935,11 @@ function rejFbSheet(x, r) {
 function boardHtml() {
   if (isPartner()) return '';
   var nt = S.data && S.data.nt;
-  if (!nt) return '';
+  if (!nt) { if (S.data && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) < 0 && !S.asRole) return '<div id="hCardSlot"></div>'; return ''; }
   var un = nt.unread.length, mm = Number(S.data.today.slice(5, 7));
+  /* v357: 구성원(서포터즈 빼고) 홈은 공지·시책 큰 칸 대신 「📇 명함 보내기」 · 공지·시책은 작은 버튼으로 */
+  if (['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) < 0 && !S.asRole)
+    return '<div id="hCardSlot"></div><div style="display:flex;gap:8px;margin:0 0 10px"><button id="bdNt" class="btn" style="flex:1;min-height:38px;font-size:13px">📢 공지' + (un ? ' <b style="color:#C0392B">' + un + '</b>' : '') + '</button><button id="bdPr" class="btn" style="flex:1;min-height:38px;font-size:13px">📑 ' + mm + '월 시책·상품</button></div>';
   return '<div class="board"><button id="bdNt"><span class="bi" style="background:#FDECEC">📢</span><span style="min-width:0"><b>공지사항</b><small>' + (nt.boss && !mirror() ? '쓰기 · 읽음 확인' : un ? '안 읽은 공지 ' + un + '건' : '모두 읽었어요') + '</small></span>' + (un ? '<span class="badge">' + un + '</span>' : '') + '</button>' +
     '<button id="bdPr"><span class="bi" style="background:#E8F0FB">📑</span><span style="min-width:0"><b>' + mm + '월 시책·상품</b><small>원수사 시책 · 상품 정리</small></span></button>' +
     '</div>';
@@ -10061,7 +10064,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121617329f3b6f';
+  var BUILD = '121617419e1dd2';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -15766,14 +15769,14 @@ document.addEventListener('click', function (e) {
 })();
 </script>
 <script>
-/* v354 · 홈 「📇 내 전자명함」: 단순 방식 · 고객 찾기 또는 누구에게나 번호로 · 카톡·문자 바로 열기 · 지점장이 지점원 홈에서도 그대로 사용 */
+/* v357 · 🏠 홈 「📇 내 전자명함」: 단순 방식 · 고객 찾기 또는 누구에게나 번호로 · 카톡·문자 바로 열기 · 지점장이 지점원 홈에서도 그대로 사용 */
 (function () {
   S.cardHome = S.cardHome || {};
   var whoNow = function () { return S.data && S.data.who; };
   var show = function () {
     if (!S.data || S.tab !== 'home') return false;
     var r = S.data.me.role, w = whoNow();
-    if (!w || w === '박세민') return false;
+    if (!w) return false;
     if (['서포트 실장', '콜 매니저', '서포트 매니저', '파트너'].indexOf(r) >= 0) return false;
     return true;
   };
@@ -15781,7 +15784,7 @@ document.addEventListener('click', function (e) {
     var c = S.cardHome[w];
     if (c && !force && (c.loading || Date.now() - c.t < 300000)) return;
     S.cardHome[w] = { loading: true, t: Date.now(), d: c && c.d };
-    call('apiCardHome', KEY, S.as || '', 3).then(function (d) { S.cardHome[w] = { t: Date.now(), d: d }; paint(); })
+    call('apiCardHome', KEY, S.as || '', 0).then(function (d) { S.cardHome[w] = { t: Date.now(), d: d }; paint(); })
       .catch(function () { S.cardHome[w] = { t: Date.now(), d: c && c.d, err: 1 }; });
   };
   var html = function (w, d) {
@@ -15829,21 +15832,22 @@ document.addEventListener('click', function (e) {
     draw(null, '');
   };
   var paint = function () {
-    var old = document.getElementById('hCard'); if (old) old.remove();
-    if (!show()) return;
-    var w = whoNow(), c = S.cardHome[w];
+    var slot = document.getElementById('hCardSlot');
+    if (!slot || !S.data) return;
+    var w = whoNow(); if (!w) return;
+    var c = S.cardHome[w];
+    var CODE = { '박세민': '', '장규삼': 'jang', '김형선': 'khs', '이성관': 'lee', '한수길': 'han', '김다은': 'kde', '박종선': 'pjs', '유성호': 'ysh', '강승희': 'ksh', '김재현': 'kjh', '방지영': 'bjy', '한창완': 'hcw' };
+    if ((!c || !c.d) && (w in CODE)) { load(w); c = S.cardHome[w]; c.d = { url: 'https://psm5777.netlify.app/' + (CODE[w] ? 't/' + CODE[w] + '/' : ''), sent: '…', views: '…' }; }
     if (!c || !c.d) { load(w); return; }
     load(w);
-    if (!c.d.url) return;
-    var app = document.getElementById('app'); if (!app) return;
-    var box = document.createElement('div'); box.innerHTML = html(w, c.d);
-    var d = Array.prototype.slice.call(app.querySelectorAll('details')).filter(function (x) { return x.offsetHeight > 0 && /더 보기/.test((x.querySelector('summary') || {}).textContent || ''); })[0];
-    if (d) d.before(box.firstChild); else app.appendChild(box.firstChild);
+    if (!c.d.url) { slot.innerHTML = '<i hidden></i>'; return; }
+    slot.innerHTML = html(w, c.d);
     var u = c.d.url;
     document.getElementById('hcOpen').onclick = function () { window.open(u, '_blank'); };
     document.getElementById('hcLink').onclick = function () { if (!IS_PC && navigator.share) navigator.share({ url: u }).catch(function () { }); else toast(copy(u) ? '명함 링크를 복사했어요' : '복사가 안 돼요'); };
     document.getElementById('hcSend').onclick = function () { sendSheet(w); };
   };
+  try { new MutationObserver(function () { var sl = document.getElementById('hCardSlot'); if (sl && !sl.firstChild) { try { paint(); } catch (e) { } } }).observe(document.getElementById('app') || document.body, { childList: true, subtree: true }); } catch (e) { }
   var r0 = render; render = function () { var x = r0.apply(this, arguments); try { paint(); } catch (e) { } return x; };
 })();
 </script>
