@@ -886,6 +886,7 @@ function fixSheet(r) {
     '<div class="lbl">이 결과로 바꾸기</div><div class="g3">' + opts.map(function (x) {
       return '<button class="btn" data-fixres="' + x + '">' + ({ 'AP확보': 'AP 확보' }[x] || x) + '</button>';
     }).join('') + '</div>' +
+    (cmEff() ? '<button class="btn pri" style="width:100%;margin-top:10px" id="fixCall">📞 다시 전화하기 (기록은 그대로)</button>' : '') +
     '<button class="btn" style="width:100%;margin-top:10px;color:var(--warn)" id="fixDel">기록 지우기 (통화 안 한 걸로)</button>' +
     '<button class="btn" style="width:100%;margin-top:10px;border-style:dashed;color:var(--mute)" id="closeBtn">닫기</button>';
   openSheet(html);
@@ -906,6 +907,7 @@ function fixSheet(r) {
   };
   document.querySelectorAll('[data-fixres]').forEach(function (b) { b.onclick = function () { run(b, b.dataset.fixres); }; });
   document.getElementById('fixDel').onclick = function () { run(this, ''); };
+  var fc = document.getElementById('fixCall'); if (fc) fc.onclick = function () { closeSheet(); window.cmPinAny(r.who, r.id, r.name); };
 }
 
 /* ---------- 홈 화면에 추가 ---------- */
@@ -3803,6 +3805,14 @@ function talkOwner() { return !talkStaff() && !talkBossView(); }
 function ini(n) { return String(n || '').charAt(0); }
 function talkHtml() {
   var room = talkRoom();
+  /* v334: 실장님·매니저님 PC는 늘 3칸 화면 — 방을 안 골랐으면 마지막 방(없으면 맨 위 방)을 자동으로 엶 */
+  if (!room && talkStaff() && isWide()) {
+    S.tkRooms = S.tkRooms || [];
+    var lastR = ''; try { lastR = localStorage.getItem('tkLastRoom') || ''; } catch (e) { }
+    var pick = lastR === '@ai' || S.tkRooms.some(function (x) { return x.room === lastR; }) ? lastR : '@ai';
+    S.tkRoom = pick; S.tk = null; room = pick; setTimeout(function () { try { loadTalk(); } catch (e) { } }, 0);
+  }
+  if (room && talkStaff()) { try { localStorage.setItem('tkLastRoom', room); } catch (e) { } }
   if (!room) {
     var l = S.tkRooms;
     var html = '<div class="top"><div><small>지점원별 톡톡방</small><h1>💬 톡톡</h1></div></div>';
@@ -10044,7 +10054,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12161253ea63a5';
+  var BUILD = '121613230ac924';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -13659,6 +13669,7 @@ function cmEff() { var r = S.data && S.data.me ? (S.data.me.role === '지점장'
     });
     var tn = document.getElementById('cmQN'), tot = S.data.home ? S.data.home.callTotal : all;
     if (tn) tn.textContent = q ? n + '명 찾음 (먼저 불러온 ' + all + '명 안에서)' : all + '명 · 전체 ' + tot + '명';
+    try { if (window.cmQX) window.cmQX(q); } catch (e) { }
   };
   /* 목록에서 누르면 → 위 「다음 전화」 카드로 올리기 (오른쪽 스크립트도 그 고객으로) */
   document.addEventListener('click', function (e) {
@@ -13750,7 +13761,7 @@ function cmEff() { var r = S.data && S.data.me ? (S.data.me.role === '지점장'
         nx.parentNode.insertBefore(w, nx);
         w.querySelectorAll('[data-cmrc]').forEach(function (bt) { bt.onclick = function () {
           var r = l[Number(bt.dataset.cmrc)].r; S.cmPin = S.cmPin || {}; S.cmPin[r.who] = r.id;
-          if (S.data.who === r.who) { render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+          if (S.data.who === r.who) { window.cmPinAny(r.who, r.id, r.name); return; }
           var c = document.querySelector('[data-cm="' + r.who + '"]'); if (c) c.click(); else toast(r.who + ' 매니저님을 지원할 사람에서 골라 주세요');
         }; });
       }
@@ -15489,6 +15500,43 @@ document.addEventListener('click', function (e) {
     var id = b.dataset.tkreq; b.disabled = true; var t0 = b.textContent; b.textContent = '정리하는 중…';
     call('apiTalkReq', KEY, id, false).then(function (p) { b.disabled = false; b.textContent = t0; sheetFor(id, p); })
       .catch(function (m) { b.disabled = false; b.textContent = t0; toast(m); });
+  }, true);
+})();
+</script>
+<script>
+/* v334: 오늘 이미 기록한 고객(재컨택 등)도 다시 「다음 전화」로 올리기 + 검색이 오늘 기록까지 찾기 */
+(function () {
+  window.cmPinAny = function (who, id, name) {
+    if (who && S.data.who && who !== S.data.who) {
+      S.cmPin = S.cmPin || {}; S.cmPin[who] = id;
+      var c = document.querySelector('[data-cm="' + who + '"]'); if (c) { c.click(); } else { toast(who + '님을 「지원할 사람」에서 먼저 골라 주세요'); return; }
+    }
+    var h = S.data.home || {}; h.calls = h.calls || [];
+    var go = function () { S.cmPin = S.cmPin || {}; S.cmPin[S.data.who] = id; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); toast((name || '고객') + '님을 다음 전화로 올렸어요'); };
+    if (h.calls.some(function (c) { return c.id === id && c.phone; })) { go(); return; }
+    call('apiCustDetail', KEY, S.as, id).then(function (d) {
+      var ph = d.phone || d.tel || d.mobile || '';
+      if (!ph) { toast('연락처가 없어요'); return; }
+      var r = (S.data.cm && S.data.cm.recent || []).filter(function (x) { return x.id === id; })[0] || {};
+      h.calls = h.calls.filter(function (c) { return c.id !== id; });
+      h.calls.unshift({ id: id, name: d.name || name, phone: ph, status: r.res || '재컨택', last: r.res || '', lastDate: S.data.today, co: (d.contracts && d.contracts[0] && d.contracts[0].co) || '', memo: r.memo || '' });
+      go();
+    }).catch(toast);
+  };
+  /* 검색: 목록에 없으면 오늘 내 기록에서 찾아 보여 주기 (검색칸이 다시 그려질 때마다 같이) */
+  window.cmQX = function (q) {
+    var w = document.getElementById('cmQW'); if (!w) return;
+    var box = document.getElementById('cmQX');
+    if (!box) { box = document.createElement('div'); box.id = 'cmQX'; box.style.cssText = 'margin:0 20px 8px'; w.after(box); }
+    if (String(q || '').length < 2) { box.innerHTML = ''; return; }
+    var qd = digits(q), rec = (S.data.cm && S.data.cm.recent || []).filter(function (r) { return String(r.name || '').indexOf(q) >= 0 || (qd.length >= 3 && digits(r.phone || '').indexOf(qd) >= 0); });
+    box.innerHTML = rec.slice(0, 5).map(function (r) {
+      return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#FFF8E6;border:1.5px solid #F0C36A;border-radius:12px;padding:9px 12px;margin-top:6px;font-size:14px"><span>오늘 기록에 있어요 · <b>' + esc(r.name) + '</b> <span class="mute">(' + esc(r.res) + ' · ' + esc(r.who) + ')</span></span><button data-cmagain="' + esc(r.id) + '" data-w="' + esc(r.who) + '" data-n="' + esc(r.name) + '" style="border:0;background:#0F6B55;color:#fff;border-radius:9px;padding:7px 11px;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap">📞 다시 전화</button></div>';
+    }).join('');
+  };
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-cmagain]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation(); window.cmPinAny(b.dataset.w, b.dataset.cmagain, b.dataset.n);
   }, true);
 })();
 </script>
