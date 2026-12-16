@@ -3794,7 +3794,7 @@ function staffSheet(name) {
     '<div class="g2" style="margin-top:14px"><button class="btn" id="stTalk">💬 톡톡</button><button class="btn pri" id="stView">👀 화면 그대로</button></div>' +
     '<button class="btn" style="width:100%;margin-top:8px;border-style:dashed;color:var(--mute)" id="stClose">닫기</button>');
   document.getElementById('stClose').onclick = closeSheet;
-  document.getElementById('stTalk').onclick = function () { closeSheet(); S.tkRoom = name; S.tk = null; S.tab = 'talk'; render(); };
+  document.getElementById('stTalk').onclick = function () { closeSheet(); if (window.bossStaffTalk && window.bossStaffTalk(name)) return; S.tkRoom = name; S.tk = null; S.tab = 'talk'; render(); };
   document.getElementById('stView').onclick = function () { closeSheet(); S.asRole = ''; S.asSupName = ''; S.cmView = false; S.as = name; S.tab = 'main'; S.srList = null; S.myCusts = null; S.showAll = false; document.getElementById('app').innerHTML = '<div class="loading">' + esc(name) + '님 화면 불러오는 중…</div>'; load(); };
 }
 
@@ -8557,14 +8557,14 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
   window.pcGuide = function () { show(-1); };
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.getElementById('pgCard')) close(); });
   /* 왼쪽 아래 ❓ 사용법 (PC만) */
-  var btn = function () { if (document.getElementById('pgHelp') || !document.body) return; var b = document.createElement('button'); b.id = 'pgHelp'; b.textContent = '❓ 사용법 · 마스터하기'; b.onclick = function () { show(-1); }; document.body.appendChild(b); };
+  var btn = function () { return; /* v339: 사용법·마스터하기 버튼 없앰 (지점장 12/16) */ if (document.getElementById('pgHelp') || !document.body) return; var b = document.createElement('button'); b.id = 'pgHelp'; b.textContent = '❓ 사용법 · 마스터하기'; b.onclick = function () { show(-1); }; document.body.appendChild(b); };
   /* PC로 처음 열면 자동으로 (지점장은 제외 · 다른 팝업이 떠 있으면 기다렸다가) */
   var tries = 0;
   var auto = function () {
     tries++;
     if (!S.data || !me()) { if (tries < 40) setTimeout(auto, 3000); return; }
     btn();
-    if (!isWide() || role() === 'boss' || role() === 'cm' || mirror()) return;   // 콜 매니저는 v163 따라하기
+    return; /* v339: 자동 안내도 끔 */
     try { if (localStorage.getItem(doneKey())) return; } catch (e) { return; }
     if (document.querySelector('#layer .sheet') || document.getElementById('pgCard')) { if (tries < 40) setTimeout(auto, 3000); return; }
     show(-1);
@@ -10055,7 +10055,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12161406cd1a01';
+  var BUILD = '12161409255f6a';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -15539,6 +15539,31 @@ document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-cmagain]'); if (!b) return;
     e.preventDefault(); e.stopPropagation(); window.cmPinAny(b.dataset.w, b.dataset.cmagain, b.dataset.n);
   }, true);
+})();
+</script>
+<script>
+/* v339: 지점장이 지점원 톡방을 누르면 → 그 지점원 실제 화면(톡톡)으로 · 톡톡이 대화도 사람별로 따로 */
+(function () {
+  var lastWho = null;
+  var r0 = render; render = function () {
+    try {
+      var w = S.data ? (S.data.who || S.data.me.name) : null;
+      if (w && w !== lastWho) { S.ttHB = S.ttHB || {}; if (lastWho) S.ttHB[lastWho] = { h: S.ttHist, c: S.ttChat }; var o = S.ttHB[w]; S.ttHist = o ? o.h : []; S.ttChat = o ? o.c : 0; lastWho = w; }
+    } catch (e) { }
+    return r0.apply(this, arguments);
+  };
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-tkroom]'); if (!b || !S.data) return;
+    var d = S.data, room = b.dataset.tkroom;
+    if (d.me.role !== '지점장' || mirror() || S.asRole || !room || room.charAt(0) === '@' || room === d.me.name) return;
+    if (['윤혜정', '방은미'].indexOf(room) >= 0 || /전체|지점/.test(room)) return;
+    e.preventDefault(); e.stopImmediatePropagation(); window.bossStaffTalk(room);
+  }, true);
+  window.bossStaffTalk = function (room) {
+    var d = S.data; if (!d || d.me.role !== '지점장' || mirror() || S.asRole || !room || room.charAt(0) === '@' || room === d.me.name || ['윤혜정', '방은미'].indexOf(room) >= 0) return false;
+    S.asRole = ''; S.asSupName = ''; S.cmView = false; S.as = room; S.tab = 'talk'; S.tkRoom = null; S.tk = null; S.srList = null; S.myCusts = null; S.showAll = false;
+    document.getElementById('app').innerHTML = '<div class="loading">' + esc(room) + '님 톡톡 화면 불러오는 중…</div>'; load(); return true;
+  };
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
