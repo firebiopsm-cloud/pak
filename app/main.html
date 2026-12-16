@@ -3891,7 +3891,7 @@ function talkCards(m, room) {
     out.push('<b>🧾 서포트 요청 · ' + esc(ty) + (cust ? ' · ' + esc(cust.name) : '') + '</b><br>' + btn('data-tksup="' + esc(ty) + '"', '요청 열기', 1));
   }
   /* v333: 실장님 톡방 — 지점원이 글로 쓴 요청을 요청함으로 */
-  if (isSec() && m.id && !/^(tmp|live)/.test(m.id) && /등록|분석|동의|청구|배서|요청|부탁/.test(t) && !/^\[|요청을 보냈|접수했|완료했/.test(t)) {
+  if ((isSec() || ['콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0) && m.id && !/^(tmp|live)/.test(m.id) && /등록|분석|동의|청구|배서|요청|부탁/.test(t) && !/^\[|요청을 보냈|접수했|완료했/.test(t)) {
     var done = (S.tkReqDone || {})[m.id];
     out.unshift('<b>📥 요청함에 넣을까요?</b> <span class="mute">고객·종류·보험사를 자동으로 정리해요</span><br>' + (done ? '<b style="color:#1E8E5A">✓ 요청함에 넣었어요</b>' : btn('data-tkreq="' + esc(m.id) + '"', '📥 요청으로 접수', 1)));
   }
@@ -10054,7 +10054,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121613230ac924';
+  var BUILD = '121613469c2f1b';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -14983,7 +14983,7 @@ document.addEventListener('click', function (e) {
 
 /* v322 · 톡톡 화면에 예전 글의 주민번호 뒷자리가 그대로 보이던 것 가림 (방 목록 미리보기 · 대화) */
 (function () {
-  var RR = /(\d{6})\s*-?\s*([1-8])\d{6}(?!\d)/g, mask = function (h) { return typeof h === 'string' ? h.replace(RR, '$1-$2●●●●●●') : h; };
+  var RR = /(\d{6})\s*-?\s*([1-8])\d{6}(?!\d)/g, mask = function (h) { /* v335: 지점장·실장·매니저는 주민번호 그대로 */ if (S.data && ['지점장', '서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0) return h; return typeof h === 'string' ? h.replace(RR, '$1-$2●●●●●●') : h; };
   var th = talkHtml; talkHtml = function () { return mask(th.apply(this, arguments)); };
   var tl = talkListHtml; talkListHtml = function () { return mask(tl.apply(this, arguments)); };
 })();
