@@ -10054,7 +10054,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121613469c2f1b';
+  var BUILD = '121613482e3a05';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -14983,7 +14983,7 @@ document.addEventListener('click', function (e) {
 
 /* v322 · 톡톡 화면에 예전 글의 주민번호 뒷자리가 그대로 보이던 것 가림 (방 목록 미리보기 · 대화) */
 (function () {
-  var RR = /(\d{6})\s*-?\s*([1-8])\d{6}(?!\d)/g, mask = function (h) { /* v335: 지점장·실장·매니저는 주민번호 그대로 */ if (S.data && ['지점장', '서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0) return h; return typeof h === 'string' ? h.replace(RR, '$1-$2●●●●●●') : h; };
+  var RR = /(\d{6})\s*-?\s*([1-8])\d{6}(?!\d)/g, mask = function (h) { /* v336: 모두 주민번호 그대로 (지점장 결정 12/16) */ return h; return typeof h === 'string' ? h.replace(RR, '$1-$2●●●●●●') : h; };
   var th = talkHtml; talkHtml = function () { return mask(th.apply(this, arguments)); };
   var tl = talkListHtml; talkListHtml = function () { return mask(tl.apply(this, arguments)); };
 })();
