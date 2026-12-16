@@ -7777,7 +7777,7 @@ function cardSend(c, b) {
       if (on) on.onclick = function () { on.disabled = true; call('apiCardLive', KEY, true).then(function () { closeSheet(); toast('명함 보내기를 열었어요'); }).catch(function (m) { on.disabled = false; toast(m); }); };
       return;
     }
-    if (mirror()) { toast(S.data.who + '님 화면 미리보기라 보내기는 본인 휴대폰에서 해요'); return; }
+    /* v353: 지점장이 지점원 화면에서도 명함 보내기 가능 */
     S.myCusts = null;
     openSheet('<span class="chip c-teal">📇 명함 보내기</span><h4 style="margin-top:6px">' + esc(c.name) + ' 고객님께</h4><div class="preview" style="font-size:13px;white-space:pre-wrap;margin-top:8px">' + esc(r.text) + '</div>' +
       '<div class="g2" style="margin-top:12px"><button class="btn pri" id="cdSms" style="min-height:50px">💬 문자로 보내기</button><button class="btn" id="cdKko" style="min-height:50px;background:#FEE500;border-color:#FEE500;color:#3A1D1D;font-weight:900">🟡 카톡으로 보내기</button></div>' +
@@ -10061,7 +10061,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121616437e5d45';
+  var BUILD = '12161653fdfcbb';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -15748,6 +15748,72 @@ document.addEventListener('click', function (e) {
     var it = [].slice.call((e.clipboardData || {}).items || []).filter(function (x) { return /^image\//.test(x.type); })[0];
     if (it) { e.preventDefault(); run(it.getAsFile()); }
   });
+})();
+</script>
+<script>
+/* v353 · 홈 「📇 내 전자명함」: 오늘 보낼 고객(기계약 → 가망) · 카톡·문자 바로 열기 · 지점장이 지점원 홈에서도 그대로 사용 */
+(function () {
+  S.cardHome = S.cardHome || {};
+  var whoNow = function () { return S.data && S.data.who; };
+  var show = function () {
+    if (!S.data || S.tab !== 'home') return false;
+    var r = S.data.me.role, w = whoNow();
+    if (!w || w === '박세민') return false;
+    if (['서포트 실장', '콜 매니저', '서포트 매니저', '파트너'].indexOf(r) >= 0) return false;
+    return true;
+  };
+  var load = function (w, force) {
+    var c = S.cardHome[w];
+    if (c && !force && (c.loading || Date.now() - c.t < 300000)) return;
+    S.cardHome[w] = { loading: true, t: Date.now(), d: c && c.d };
+    call('apiCardHome', KEY, S.as || '', 3).then(function (d) { S.cardHome[w] = { t: Date.now(), d: d }; paint(); })
+      .catch(function () { S.cardHome[w] = { t: Date.now(), d: c && c.d, err: 1 }; });
+  };
+  var html = function (w, d) {
+    var li = (d.list || []).map(function (x, i) {
+      return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line2,#E3EAE7)"><div style="min-width:0"><b>' + esc(x.name) + '</b>' + (x.kind === '가망' ? ' <span class="chip" style="background:#FFF4D6;color:#8A5A00;font-size:11px">가망</span>' : '') + ' <span class="mute" style="font-size:12px">' + esc(x.sub || '') + '</span></div>' +
+        '<div style="display:flex;gap:6px;flex-shrink:0"><button class="btn" data-hck="' + i + '" style="min-height:34px;font-size:12.5px;padding:0 10px;background:#FEE500;border-color:#FEE500;color:#191919;font-weight:800">💬 카톡</button><button class="btn" data-hcs="' + i + '" style="min-height:34px;font-size:12.5px;padding:0 10px">✉️ 문자</button></div></div>';
+    }).join('');
+    return '<div class="card" id="hCard" style="margin:10px 0;padding:14px;border:2px solid #0F6B55;background:linear-gradient(135deg,#F3FAF7,#fff)">' +
+      '<div style="display:flex;gap:12px;align-items:center"><div style="width:48px;height:48px;border-radius:15px;background:#14263F;color:#F3D48A;font-weight:900;font-size:22px;display:flex;align-items:center;justify-content:center;flex:none">' + esc(String(w).charAt(0)) + '</div>' +
+      '<div style="flex:1;min-width:0"><div style="font-weight:900;font-size:16px">📇 ' + (S.data.me.name === w ? '내' : esc(w) + '님') + ' 전자명함</div><div class="mute" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(String(d.url).replace(/^https?:\/\//, '')) + '</div></div></div>' +
+      '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="hcOpen" style="flex:1;min-height:40px;font-size:13.5px">👀 명함 열기</button><button class="btn" id="hcLink" style="flex:1;min-height:40px;font-size:13.5px">🔗 링크 복사·공유</button></div>' +
+      '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><span class="chip" style="background:#E6F2EE;color:#0F6B55">이번 달 보냄 ' + (d.sent || 0) + '</span><span class="chip" style="background:#FFF4D6;color:#8A5A00">열어 봄 ' + (d.views || 0) + '</span><span class="chip" style="background:#EEF3FB;color:#1F4E96">남은 고객 ' + (d.left || 0) + '</span></div>' +
+      (li ? '<div style="font-weight:900;font-size:14px;margin-top:12px">오늘 보낼 고객 <span class="mute" style="font-weight:600;font-size:12px">아직 명함 안 받은 분 · 기계약 먼저, 그다음 가망</span></div>' + li +
+        '<div class="mute" style="font-size:11.5px;margin-top:6px">누르면 고객 전용 명함 링크가 담긴 카톡·문자가 열려요 · 보내기는 직접 눌러 주세요</div>'
+        : '<div class="note" style="margin-top:10px">' + (d.left === 0 ? '🎉 연락처 있는 고객에게 모두 보냈어요' : '불러오는 중…') + '</div>') + '</div>';
+  };
+  var send = function (w, i, how, b) {
+    var c = S.cardHome[w], x = c && c.d && c.d.list[i]; if (!x) return;
+    b.disabled = true; var t0 = b.textContent; b.textContent = '…';
+    call('apiCardSend', KEY, S.as || '', x.id).then(function (r) {
+      b.disabled = false; b.textContent = t0;
+      if (!r.live) { toast('명함 보내기가 아직 닫혀 있어요 · 지점장님이 열어야 해요'); return; }
+      if (how === 'sms') { location.href = smsUrl(r.phone, r.text); toast('문자 앱에서 [보내기]를 눌러 주세요'); }
+      else if (!IS_PC && navigator.share) navigator.share({ text: r.text }).catch(function () { });
+      else toast(copy(r.text) ? '복사했어요 · 카톡에서 ' + x.name + '님 채팅방에 붙여 넣으세요 (Ctrl+V)' : '복사가 안 돼요');
+      c.d.list.splice(i, 1); c.d.sent = (c.d.sent || 0) + 1; c.d.left = Math.max(0, (c.d.left || 1) - 1); S.myCusts = null;
+      setTimeout(function () { paint(); load(w, true); }, 1500);
+    }).catch(function (m) { b.disabled = false; b.textContent = t0; toast(m); });
+  };
+  var paint = function () {
+    var old = document.getElementById('hCard'); if (old) old.remove();
+    if (!show()) return;
+    var w = whoNow(), c = S.cardHome[w];
+    if (!c || !c.d) { load(w); return; }
+    load(w);
+    if (!c.d.url) return;
+    var app = document.getElementById('app'); if (!app) return;
+    var box = document.createElement('div'); box.innerHTML = html(w, c.d);
+    var d = Array.prototype.slice.call(app.querySelectorAll('details')).filter(function (x) { return x.offsetHeight > 0 && /더 보기/.test((x.querySelector('summary') || {}).textContent || ''); })[0];
+    if (d) d.before(box.firstChild); else app.appendChild(box.firstChild);
+    var u = c.d.url;
+    document.getElementById('hcOpen').onclick = function () { window.open(u, '_blank'); };
+    document.getElementById('hcLink').onclick = function () { if (!IS_PC && navigator.share) navigator.share({ url: u }).catch(function () { }); else toast(copy(u) ? '명함 링크를 복사했어요' : '복사가 안 돼요'); };
+    document.querySelectorAll('#hCard [data-hck]').forEach(function (b) { b.onclick = function () { send(w, +b.dataset.hck, 'kko', b); }; });
+    document.querySelectorAll('#hCard [data-hcs]').forEach(function (b) { b.onclick = function () { send(w, +b.dataset.hcs, 'sms', b); }; });
+  };
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { paint(); } catch (e) { } return x; };
 })();
 </script>
 <script type="text/plain" id="h2cSrc">/*!
