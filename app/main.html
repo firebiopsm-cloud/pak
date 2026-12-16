@@ -10072,7 +10072,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121706435a7606';
+  var BUILD = '121707046eadab';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -15678,12 +15678,23 @@ document.addEventListener('click', function (e) {
     '.lu .now{background:#F3FAF6;box-shadow:inset 4px 0 0 #0F6B55}.lu .dn{opacity:.5}.lu .sp{padding:9px 14px;font-size:12.5px;font-weight:800;color:#5B6B66;background:#F8FAF9;border-top:1px solid #EEF2F0;cursor:pointer}';
   document.head.appendChild(css);
   var stc = function (st) { return st === '보완 요청' ? 's3' : st === '진행 중' ? 's2' : st === '완료' ? 's2' : 's1'; };
+  /* v365 · 이전 정보동의·보장분석 기록 + 연락처 다름 경고 (윤혜정 실장님 의견) */
+  var hShort = function (h) { return String(h.at).slice(5).replace('-', '/') + ' ' + (h.t === '정보동의' ? '동의' : '분석') + (h.who ? '·' + h.who : '') + (h.where && h.where !== '전체 조회' ? '·' + h.where.split(/\s*,\s*/).slice(0, 2).join(',') + (h.where.split(',').length > 2 ? '외' : '') : ''); };
+  var recent = function (x) { var d0 = new Date(S.data.today + 'T00:00:00'); return (x.hist || []).filter(function (h) { return h.t === x.type && (d0 - new Date(h.at + 'T00:00:00')) <= 30 * 86400000; })[0]; };
+  var histHtml = function (x) {
+    var o = '';
+    if (x.phoneWarn) o += '<span class="tk" style="background:#FDE7E4;color:#B0331F">⚠ 연락처 다름</span> ';
+    var r = recent(x); if (r) o += '<span class="tk" style="background:#FFF1D6;color:#8A5A00">⚠ ' + esc(String(r.at).slice(5).replace('-', '/')) + ' ' + esc(r.t === '정보동의' ? '동의' : '분석') + ' 있음</span> ';
+    if (x.hist && x.hist.length) o += '<span style="color:#0F6B55;font-weight:800">🕘 ' + esc(x.hist.slice(0, 2).map(hShort).join(' · ')) + '</span> ';
+    return o;
+  };
+  var histFull = function (x) { return [(x.phoneWarn ? '연락처 다름: ' + x.phoneWarn : ''), (x.hist || []).map(hShort).join('\n')].filter(Boolean).join('\n'); };
   var row = function (x, i, now) {
     var done = x.st === '완료', talk = /^\[톡에서 접수\]/.test(String(x.text || '')), memo = String(x.text || '').replace(/^\[톡에서 접수\]\s*/, '').replace(/\n/g, ' · ');
     var bt = done ? '<span class="mute" style="font-size:12px">' + esc(String(x.res || '').slice(0, 24)) + '</span>'
       : '<button class="ok" data-srdone="' + esc(x.id) + '">✓ 완료</button><button class="fx" data-lufix="' + esc(x.id) + '">보완 요청</button>' +
         (x.type === '보험금 청구' ? '<button data-bk="' + esc(x.id) + '">🩺 보케어</button>' : '<button data-lumv="' + esc(x.id) + '">넘기기</button>') + '<button class="dl" data-ludel="' + esc(x.id) + '">🗑</button>';
-    return '<div class="r' + (now ? ' now' : '') + (done ? ' dn' : '') + '" data-srgo="' + esc(x.id) + '"><span class="n">' + (done ? '✓' : i) + '</span><span class="t">' + esc(String(x.at || '').slice(0, 10) === S.data.today ? String(x.at || '').slice(11, 16) : String(x.at || '').slice(5, 10).replace('-', '/')) + '</span><span>' + esc(x.by || '') + '</span><span class="c">' + esc(x.cust || '') + '</span><span style="font-weight:800;font-size:12.5px">' + esc(srLabel(x.type)) + '</span><span style="font-size:12px">' + esc(x.where || '') + '</span><span class="m">' + esc(memo || '') + (talk ? '<span class="tk">톡</span>' : '') + '</span><span class="st ' + stc(x.st) + '">' + esc(x.st) + '</span><span class="bt">' + bt + '</span></div>';
+    return '<div class="r' + (now ? ' now' : '') + (done ? ' dn' : '') + '" data-srgo="' + esc(x.id) + '"><span class="n">' + (done ? '✓' : i) + '</span><span class="t">' + esc(String(x.at || '').slice(0, 10) === S.data.today ? String(x.at || '').slice(11, 16) : String(x.at || '').slice(5, 10).replace('-', '/')) + '</span><span>' + esc(x.by || '') + '</span><span class="c">' + esc(x.cust || '') + '</span><span style="font-weight:800;font-size:12.5px">' + esc(srLabel(x.type)) + '</span><span style="font-size:12px">' + esc(x.where || '') + '</span><span class="m" title="' + esc(histFull(x)) + '">' + histHtml(x) + esc(memo || '') + (talk ? '<span class="tk">톡</span>' : '') + '</span><span class="st ' + stc(x.st) + '">' + esc(x.st) + '</span><span class="bt">' + bt + '</span></div>';
   };
   var s0 = supTabHtml;
   supTabHtml = function () {
