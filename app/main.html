@@ -10061,7 +10061,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '1216161621e860';
+  var BUILD = '12161634fc06d1';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -14831,6 +14831,7 @@ document.addEventListener('click', function (e) {
   window.addEventListener('click', function (e) {
     var sd = e.target && e.target.closest && e.target.closest('#tkSend'); if (!sd || S.ttBypass || !aiRoom()) return;
     var inp = document.getElementById('tkIn'), v = inp ? String(inp.value || '').trim() : ''; if (!v) return;
+    if (/불러|열어|열기|보여|목록|찾아/.test(v) && !/요청|부탁|드려요|주세요|해\s*줘요/.test(v)) return;
     var sec = tkSecName(), mgr = tkMgrName();
     var toM = new RegExp(mgr + '|매니저').test(v), toS = new RegExp(sec + '|실장').test(v);
     var w = toM && !toS ? 'mgr' : toS && !toM ? 'sec' : (who(v) || 'sec'); if (!cmSupOk()) w = 'sec'; var nm = w === 'mgr' ? mgr : sec;
@@ -15665,8 +15666,9 @@ document.addEventListener('click', function (e) {
       var v = String(inp.value || '').trim(), m;
       if (!/요청|부탁|해\s*줘요|드려요|주세요/.test(v)) {
         var go = function (name) { e.preventDefault(); e.stopImmediatePropagation(); inp.value = ''; S.tkDraft = ''; showDocs(v, name); };
-        if (/^(받은\s*)?보장\s*분석\s*(파일|목록|결과)?\s*(열어\s*줘?|보여\s*줘?|열기|보기)?\s*[?？]?$/.test(v)) return go('');
-        if ((m = v.match(/^([가-힣]{2,5})\s*(?:고객)?\s*님?\s*(?:의)?\s*(?:보장\s*)?분석\s*(?:파일|결과)?\s*(?:열어\s*줘?|보여\s*줘?|열기)?\s*[?？]?$/))) return go(m[1]);
+        var ga = S.data && S.data.ga && /불러/.test(v) && !/파일|목록|받은/.test(v);
+        if (!ga && /^(톡톡이\s*)?(받은\s*)?보장\s*분석\s*(파일|목록|결과)?\s*(?:열어\s*줘?|보여\s*줘?|열기|보기|불러\s*(?:와|오기|와\s*줘|줘)|찾아\s*줘?)?\s*[?？]?$/.test(v)) return go('');
+        if ((m = v.match(/^([가-힣]{2,5})\s*(?:고객)?\s*님?\s*(?:의)?\s*(?:보장\s*)?분석\s*(?:파일|결과)?\s*(?:열어\s*줘?|보여\s*줘?|열기|보기|불러\s*(?:와|오기|와\s*줘|줘)|찾아\s*줘?)?\s*[?？]?$/)) && !/^(톡톡이|받은|보장)$/.test(m[1])) return go(m[1].replace(/님$/, ''));
       }
     }
     if (p0) return p0(e);
