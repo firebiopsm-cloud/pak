@@ -273,8 +273,8 @@ function callBase_(fn) {
   /* v309: 톡톡에 주민번호 13자리를 쓰면 뒷자리 가림 · 파이어베이스로 바로 전달 */
   if (fn === 'apiTalkSend' && typeof args[2] === 'string') {
     var mk = args[2].replace(/(\d{6})\s*-?\s*([1-8])\d{6}(?!\d)/g, '$1-$2●●●●●●');
-    if (mk !== args[2]) { args[2] = mk; try { toast('🔒 주민번호 뒷자리는 가려서 보냈어요 · 주민번호는 업무요청의 🔒 칸으로 보내 주세요'); } catch (e) { } }
-    try { if (window.tkLiveSend) window.tkLiveSend(args[1], args[2]); } catch (e) { }
+    /* v337: 서버에는 전체 번호로 보냄(서버가 따로 보관 · 화면엔 그대로) · 파이어베이스 바로 전달만 가림 */
+    try { if (window.tkLiveSend) window.tkLiveSend(args[1], mk); } catch (e) { }
   }
   if (!IN_GAS) {
     return fetch(APP_URL, { method: 'POST', body: JSON.stringify({ fn: fn, args: args, mode: S.cmView ? 'cm' : '', cmf: S.cmF || '' }) })
@@ -10054,7 +10054,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121613482e3a05';
+  var BUILD = '12161352e1b9e0';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
