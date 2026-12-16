@@ -10064,7 +10064,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12161757eb5d83';
+  var BUILD = '12161807c9b67e';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -15790,7 +15790,8 @@ document.addEventListener('click', function (e) {
   var html = function (w, d) {
     return '<div class="card" id="hCard" style="width:auto;margin:10px 20px 8px;padding:14px;border:2px solid #0F6B55;background:linear-gradient(135deg,#F3FAF7,#fff)">' +
       '<div style="display:flex;gap:12px;align-items:center"><div style="width:44px;height:44px;border-radius:14px;background:#14263F;color:#F3D48A;font-weight:900;font-size:20px;display:flex;align-items:center;justify-content:center;flex:none">' + esc(String(w).charAt(0)) + '</div>' +
-      '<div style="flex:1;min-width:0"><div style="font-weight:900;font-size:16px">📇 ' + (S.data.me.name === w ? '내' : esc(w) + '님') + ' 전자명함</div><div class="mute" style="font-size:12px">이번 달 보냄 ' + (d.sent || 0) + ' · 열어 봄 ' + (d.views || 0) + '</div></div></div>' +
+      '<div style="flex:1;min-width:0"><div style="font-weight:900;font-size:16px">📇 ' + (S.data.me.name === w ? '내' : esc(w) + '님') + ' 전자명함</div><div class="mute" style="font-size:12px">이번 달 보낸 명함 ' + (d.sent || 0) + '</div></div></div>' +
+      '<div style="display:flex;gap:8px;margin-top:10px"><div style="flex:1;text-align:center;padding:8px 0;border-radius:12px;background:#fff;border:1px solid #D7E6E0"><div class="mute" style="font-size:11.5px">오늘 방문</div><b style="font-size:20px;color:#0F6B55">' + (d.vToday == null ? '…' : d.vToday) + '</b></div><div style="flex:1;text-align:center;padding:8px 0;border-radius:12px;background:#fff;border:1px solid #D7E6E0"><div class="mute" style="font-size:11.5px">누적 방문</div><b style="font-size:20px;color:#14263F">' + (d.vAll == null ? '…' : d.vAll) + '</b></div></div>' +
       '<button class="btn pri" id="hcSend" style="width:100%;min-height:48px;margin-top:10px;font-size:15px">📇 명함 보내기</button>' +
       '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="hcOpen" style="flex:1;min-height:40px;font-size:13.5px">👀 명함 열기</button><button class="btn" id="hcLink" style="flex:1;min-height:40px;font-size:13.5px">🔗 링크 복사·공유</button></div></div>';
   };
@@ -15801,7 +15802,7 @@ document.addEventListener('click', function (e) {
     else toast(copy(text) ? '복사했어요 · 카톡 채팅방에 붙여 넣으세요 (Ctrl+V)' : '복사가 안 돼요');
   };
   var sendSheet = function (w) {
-    var c = S.cardHome[w], u = c && c.d && c.d.url; if (!u) return;
+    var c = S.cardHome[w], u = c && c.d && c.d.url; if (!u) return; u = u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=3';   /* v359: 카톡 미리보기 새로 읽게 */
     var draw = function (hits, q) {
       openSheet('<h4>📇 명함 보내기</h4><div class="sub">고객을 찾거나, 처음 만난 분은 번호만 넣어도 돼요 · 보내기는 직접 눌러요</div>' +
         '<input class="fld" id="hcQ" type="search" style="margin-top:10px" placeholder="🔎 고객 이름 또는 전화 뒷자리" value="' + esc(q || '') + '">' +
@@ -15842,7 +15843,7 @@ document.addEventListener('click', function (e) {
     load(w);
     if (!c.d.url) { slot.innerHTML = '<i hidden></i>'; return; }
     slot.innerHTML = html(w, c.d);
-    var u = c.d.url;
+    var u = c.d.url + (c.d.url.indexOf('?') < 0 ? '?' : '&') + 'v=3';
     document.getElementById('hcOpen').onclick = function () { window.open(u, '_blank'); };
     document.getElementById('hcLink').onclick = function () { if (!IS_PC && navigator.share) navigator.share({ url: u }).catch(function () { }); else toast(copy(u) ? '명함 링크를 복사했어요' : '복사가 안 돼요'); };
     document.getElementById('hcSend').onclick = function () { sendSheet(w); };
