@@ -6247,7 +6247,7 @@ function tkStaffNames() { return (S.data.me.sups || []).map(function (x) { retur
 function tkRooms2(tk) {
   var sec = tkSecName(), mgr = tkMgrName(), l = [sec];
   var used = (tk && tk.list || []).some(function (m) { return m.who === mgr || (m.to || '').indexOf(mgr) >= 0 || m.text.indexOf('→ ' + mgr) >= 0; });
-  if (cmSupOk() || used) l.push(mgr);
+  if (cmSupOk() || (used && S.data.me.role === '지점장')) l.push(mgr);
   return l;
 }
 function tkSel() {
@@ -9949,6 +9949,8 @@ document.addEventListener('click', function (e) {
     var g = window.tk2IsG(), rr = window.tk2Rooms(), sec = tkSecName(), mgr = tkMgrName(), boss = S.data.me.role === '지점장', cur = g ? 'G' : boss && S.tkStat ? 'ST' : (S.tkSup && S.tkSup !== '*' && [sec, mgr].indexOf(S.tkSup) >= 0 ? S.tkSup : '*');
     var AV = function (n, d) { try { var c = avaMap_()[n]; return c != null && AVA_SET[c] ? AVA_SET[c] : d; } catch (e) { return d; } }, as = AV(sec, ['🧾', '#E7F4EE']), am = AV(mgr, ['🙋', '#FFF0E6']), un = window.tkTabUn || function () { return 0; };
     var L = [['G', '📢', '#FFF4DE', '지점 톡', rr[1][5]], ['*', '🤖', '#EEF3FB', '톡톡이<br><small style="font-size:10.5px;color:#0F6B55">AI 비서</small>', rr[0][5]], [sec, as[0], as[1], sec + '<br>실장', un(sec)], [mgr, am[0], am[1], mgr + '<br>매니저', un(mgr)]];
+    /* v328: 매니저 지원 대상이 아니면 매니저 방을 안 보여 줌 (지점장·파트너 제외) */
+    if (!boss && !cmSupOk()) { L = L.filter(function (r) { return r[0] !== mgr; }); if (cur === mgr) { cur = '*'; S.tkSup = '*'; S.tkTo = null; } }
     /* v314: 지점장님 내 톡방도 실장·매니저 방 따로 */
     if (boss) L.push(['ST', '📋', '#EEF3FB', '톡톡<br>현황', S.rqb ? S.rqb.people.filter(function (p) { return p.wait; }).length : 0]);
     sd.innerHTML = L.map(function (r) {
@@ -10036,7 +10038,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12161005ca5b68';
+  var BUILD = '12161048d05a1b';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -11038,7 +11040,7 @@ document.addEventListener('click', function (e) {
     var sd = e.target && e.target.closest && e.target.closest('#tkSend'); if (!sd || !mine()) return;
     var v = (document.getElementById('tkIn') || {}).value || '', sec = tkSecName(), mgr = tkMgrName();
     var toM = new RegExp(mgr + '|매니저').test(v), toS = new RegExp(sec + '|실장').test(v);
-    S.tkTo = toM && !toS ? [mgr] : toS && !toM ? [sec] : null;
+    S.tkTo = toM && !toS ? [mgr] : toS && !toM ? [sec] : null; if (!cmSupOk() && S.tkTo && S.tkTo[0] === mgr) S.tkTo = [sec];
   }, true);
   /* 요청 현황 (톡톡이 안에서) */
   var ST = { '접수': ['#FFE9D6', '#B4561E'], '진행 중': ['#E3EAF7', '#1F4E96'], '보완 요청': ['#FFF1B8', '#8A5A00'], '완료': ['#E7F4EE', '#0F6B55'] };
@@ -14782,7 +14784,7 @@ document.addEventListener('click', function (e) {
   /* ① 톡톡이 답 아래: 실장님·매니저님 일일 때만 담당자 버튼 하나 */
   window.ttRouteBtn = function (hist) {
     var q = (hist || []).filter(function (m) { return m.role === 'user'; }).pop(); if (!q) return '';
-    var w = who(String(q.text || '')); if (!w) return '';
+    var w = who(String(q.text || '')); if (!w) return ''; if (!cmSupOk()) w = 'sec';
     return w === 'sec' ? '<button data-ttx="send" data-to="sec">🧾 ' + esc(tkSecName()) + ' 실장님께 요청하기</button>' : '<button data-ttx="send" data-to="mgr">🙋 ' + esc(tkMgrName()) + ' 매니저님께 요청하기</button>';
   };
   /* ① 톡톡이 방에서 사람에게 가는 글은 두 분 다가 아니라 한 분 방으로 */
@@ -14791,7 +14793,7 @@ document.addEventListener('click', function (e) {
     var inp = document.getElementById('tkIn'), v = inp ? String(inp.value || '').trim() : ''; if (!v) return;
     var sec = tkSecName(), mgr = tkMgrName();
     var toM = new RegExp(mgr + '|매니저').test(v), toS = new RegExp(sec + '|실장').test(v);
-    var w = toM && !toS ? 'mgr' : toS && !toM ? 'sec' : (who(v) || 'sec'), nm = w === 'mgr' ? mgr : sec;
+    var w = toM && !toS ? 'mgr' : toS && !toM ? 'sec' : (who(v) || 'sec'); if (!cmSupOk()) w = 'sec'; var nm = w === 'mgr' ? mgr : sec;
     S.tkSup = nm; S.tkTo = [nm];
     setTimeout(function () { try { render(); } catch (x) { } toast((w === 'mgr' ? '🙋 ' + nm + ' 매니저님' : '🧾 ' + nm + ' 실장님') + ' 방으로 보냈어요'); }, 400);
   }, true);
