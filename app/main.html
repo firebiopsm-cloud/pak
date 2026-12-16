@@ -8764,7 +8764,8 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
         (isWide() ? '<button class="callb" style="width:100%;border:0;font:inherit;font-weight:900;font-size:16px;cursor:pointer" data-cmcopy="' + esc(nxt.phone) + '">📋 번호 복사 · ' + esc(nxt.phone) + '</button>'
           : '<a class="callb" data-tid="' + esc(nxt.id) + '" href="tel:' + digits(nxt.phone) + '" target="_top">📞 전화</a>') +
         '<input id="cmMemo" data-mid="' + esc(nxt.id) + '" placeholder="📝 메모 (먼저 적고 결과를 누르면 같이 저장)" value="' + esc((function () { try { return localStorage.getItem('tamemo|' + nxt.id) || ''; } catch (e) { return ''; } })()) + '" style="width:100%;box-sizing:border-box;margin-top:8px;border:0;border-radius:10px;padding:10px 12px;font:inherit;font-size:13.5px;color:#1B2421;background:#fff">' +
-        '<div class="rs" id="cmRes">' + RES.map(function (r) { return '<button data-cmres="' + esc(nxt.id) + '|' + r[0] + '">' + r[1] + '</button>'; }).join('') + '</div>' +
+        '<div style="font-size:12.5px;font-weight:800;margin-top:9px;opacity:.95">▼ ' + esc(nxt.name) + '님 통화 결과</div>' +
+        '<div class="rs" id="cmRes" style="margin-top:5px">' + RES.map(function (r) { return '<button data-cmres="' + esc(nxt.id) + '|' + r[0] + '">' + r[1] + '</button>'; }).join('') + '</div>' +
         '</div>';
     }
     var tab = S.cmTab || 'ta', rjn = S.rjN && S.rjN[d.who];
@@ -8822,13 +8823,43 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
     var c = findCall(id); if (!c) return;
     var mi = document.getElementById('cmMemo'), memo = mi && mi.dataset.mid === id ? mi.value.trim() : '';
     if (res === 'AP확보') { S.apBackFn = null; apSheet(c, memo); return; }
-    document.querySelectorAll('[data-cmres]').forEach(function (x) { x.disabled = true; });
-    btn.textContent = '저장…';
-    call('apiLogTA', KEY, S.as, c.id, res, memo).then(function (home) {
-      S.data.home = home; if (S.cmPin) delete S.cmPin[S.data.who]; if (S.data.cm) { S.data.cm.today++; S.data.cm.month++; S.data.cm.byTfa[S.as] = (S.data.cm.byTfa[S.as] || 0) + 1; }
-      render(); toast(c.name + ' 고객님 · ' + res + ' 기록 · 다음 고객이에요' + (res === '번호상이' ? ' (연락처 찾기로 넘어가요)' : ''));
-    }).catch(function (m) { toast(m); render(); });
+    /* v327 · 누르는 즉시 다음 고객 · 5초 안에 되돌리기 · 저장은 뒤에서 */
+    if (window.cmFlush) window.cmFlush();
+    var hh = S.data.home, idx = hh.calls.indexOf(c), who0 = S.data.who, as0 = S.as;
+    if (idx < 0) return;
+    hh.calls.splice(idx, 1); if (S.cmPin) delete S.cmPin[who0];
+    var nx = hh.calls.filter(function (x) { return x.phone; })[0], lb = (RES.filter(function (r) { return r[0] === res; })[0] || [0, res])[1];
+    render();
+    var done = false, tm = 0;
+    var bar = function (on) {
+      var u = document.getElementById('cmUndo'); if (u) u.remove(); if (!on) return;
+      u = document.createElement('div'); u.id = 'cmUndo';
+      u.style.cssText = 'position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:9999;background:#1b2440;color:#fff;border-radius:12px;padding:11px 16px;font-size:14px;box-shadow:0 8px 24px #0004;display:flex;gap:14px;align-items:center;white-space:nowrap';
+      u.innerHTML = '✅ ' + esc(c.name) + '님 「' + esc(lb) + '」 저장 → 다음 ' + (nx ? '<b>' + esc(nx.name) + '님</b>' : '고객 없음') + '<button id="cmUndoB" style="border:0;background:#FEE500;color:#191919;border-radius:8px;padding:5px 10px;font-weight:900;cursor:pointer">되돌리기 <span id="cmUndoS">5</span></button>';
+      document.body.appendChild(u);
+      var n = 5, iv = setInterval(function () { n--; var s = document.getElementById('cmUndoS'); if (!s || n <= 0) { clearInterval(iv); return; } s.textContent = n; }, 1000);
+      document.getElementById('cmUndoB').onclick = undo;
+    };
+    var go = function () {
+      if (done) return; done = true; clearTimeout(tm); window.cmFlush = null; bar(false);
+      call('apiLogTA', KEY, as0, c.id, res, memo).then(function (home) {
+        if (S.data.who !== who0) return;
+        var cur = document.querySelector('#cmNext [data-cmhist]'), cid = cur && cur.dataset.cmhist;
+        S.data.home = home;
+        if (cid && home.calls.some(function (x) { return x.id === cid; })) { S.cmPin = S.cmPin || {}; S.cmPin[who0] = cid; }
+        if (S.data.cm) { S.data.cm.today++; S.data.cm.month++; S.data.cm.byTfa[as0] = (S.data.cm.byTfa[as0] || 0) + 1; }
+        try { localStorage.removeItem('tamemo|' + c.id); } catch (x) { }
+        renderBehind();
+      }).catch(function (m) { toast('⚠ ' + c.name + '님 기록이 저장되지 않았어요 · ' + (m && m.message || m)); if (S.data.home === hh && hh.calls.indexOf(c) < 0) { hh.calls.splice(Math.min(idx, hh.calls.length), 0, c); renderBehind(); } });
+    };
+    var undo = function () {
+      if (done) return; done = true; clearTimeout(tm); window.cmFlush = null; bar(false);
+      if (hh.calls.indexOf(c) < 0) hh.calls.splice(Math.min(idx, hh.calls.length), 0, c);
+      S.cmPin = S.cmPin || {}; S.cmPin[who0] = c.id; render(); toast('되돌렸어요 · ' + c.name + '님이 다시 초록 카드에 있어요');
+    };
+    window.cmFlush = go; tm = setTimeout(go, 5000); bar(true);
   };
+  if (!window.__cmFl) { window.__cmFl = 1; var fl = function () { if (window.cmFlush) window.cmFlush(); }; window.addEventListener('pagehide', fl); document.addEventListener('visibilitychange', function () { if (document.hidden) fl(); }); }
 
   /* 목록 고객 → 초록 카드로 올리기 · 다음 고객(건너뛰기) · 메모 임시 저장 */
   var pinTo = function (id) { S.cmPin = S.cmPin || {}; S.cmPin[S.data.who] = id; renderBehind(); var n = document.getElementById('cmNext'); if (n) n.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
@@ -9294,6 +9325,8 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
       ph.classList.add('cmPane');
       if (st.open === false) { if (ph.dataset.id !== 'closed') { ph.dataset.id = 'closed'; ph.innerHTML = '<div style="padding:20px 14px"><button class="scrTg" id="scrOpenP" style="width:100%;margin:0">📜 스크립트 · 계약 정보 열기</button></div>'; document.getElementById('scrOpenP').onclick = function () { st.open = true; try { localStorage.setItem('scr_open', '1'); } catch (e) { } ph.dataset.id = ''; mount(); }; } return; }
       if (ph.dataset.id !== id || !cache[id] || !ph.querySelector('.scr')) { ph.dataset.id = id; draw(ph, id); if (!cache[id]) call('apiCustDetail', KEY, S.as, id).then(function (c) { cache[id] = c; if (ph.dataset.id === id) draw(ph, id); }).catch(function () { }); }
+      /* v327: 다음 고객 2명 미리 불러오기 */
+      try { var cl = ((S.data.home || {}).calls || []).filter(function (x) { return x.phone; }), ci = cl.map(function (x) { return x.id; }).indexOf(id); [cl[ci + 1], cl[ci + 2]].forEach(function (x) { if (x && !cache[x.id] && !cache['@' + x.id]) { cache['@' + x.id] = 1; call('apiCustDetail', KEY, S.as, x.id).then(function (c) { cache[x.id] = c; }).catch(function () { }); } }); } catch (e) { }
       return;
     }
     unPane();
@@ -10003,7 +10036,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121609450d7e89';
+  var BUILD = '12161005ca5b68';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -15207,6 +15240,36 @@ document.addEventListener('click', function (e) {
     }
     if (p0) return p0(e);
   };
+})();
+
+
+/* v327 · 방은미 매니저님: 초록 카드(가운데)와 오른쪽 창이 늘 같은 고객 · 오른쪽 맨 위 「지금 보는 고객」 띠 */
+(function () {
+  var cmOn = function () { return S.data && ['콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0 && S.tab === 'home' && typeof isWide === 'function' && isWide(); };
+  var curId = function () { var b = document.querySelector('#cmNext [data-cmhist]'); return b ? b.dataset.cmhist : ''; };
+  var nameOf = function (id) { try { var c = (S.data.home.calls || []).filter(function (x) { return x.id === id; })[0]; return c ? c.name : ''; } catch (e) { return ''; } };
+  var cs0 = callSheet; callSheet = function (id) { S.shCid = id; S.shName = nameOf(id); return cs0.apply(this, arguments); };
+  var cl0 = closeSheet; closeSheet = function () { S.shCid = ''; return cl0.apply(this, arguments); };
+  var band = function (box, id) {
+    if (!box || !id) return; var nm = nameOf(id); if (!nm) return;
+    var b = box.querySelector(':scope > .cmBand');
+    if (b && b.dataset.id === id) return; if (b) b.remove();
+    b = document.createElement('div'); b.className = 'cmBand'; b.dataset.id = id;
+    b.style.cssText = 'display:flex;justify-content:space-between;align-items:center;background:#0F6B55;color:#fff;border-radius:12px;padding:10px 14px;margin:0 0 10px;font-size:13px;position:sticky;top:0;z-index:3';
+    b.innerHTML = '<span>지금 보는 고객</span><b style="font-size:17px">' + esc(nm) + ' 고객님</b>';
+    box.insertBefore(b, box.firstChild);
+  };
+  var busy = 0;
+  var sync = function () {
+    if (busy || !cmOn()) return; var id = curId(); if (!id) return;
+    var lay = document.getElementById('layer'), sh = lay && lay.querySelector('.sheet');
+    if (sh && S.shCid && S.shCid !== id && S.shName && S.shName !== nameOf(id) && sh.querySelector('[data-res]') && sh.textContent.indexOf(S.shName) >= 0) { busy = 1; try { callSheet(id); } catch (e) { } busy = 0; return; }
+    if (sh && S.shCid === id) band(sh, id);
+    var ph = document.getElementById('paneHint'); if (ph && ph.classList.contains('cmPane')) band(ph, id);
+  };
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); try { sync(); } catch (e) { } return x; };
+  var rb0 = renderBehind; renderBehind = function () { var x = rb0.apply(this, arguments); try { sync(); } catch (e) { } return x; };
+  setInterval(function () { try { sync(); } catch (e) { } }, 800);
 })();
 
 </script>
