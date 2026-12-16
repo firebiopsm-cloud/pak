@@ -1933,7 +1933,7 @@ function rejFbSheet(x, r) {
 }
 /* ---------- 공지사항 · 월간 시책·상품 ---------- */
 function boardHtml() {
-  if (isPartner()) return '';
+  if (isPartner()) return S.asRole ? '' : '<div id="hCardSlot"></div>';   /* v358: 파트너(한창완 팀장 등)도 구성원 · 명함 카드만 */
   var nt = S.data && S.data.nt;
   if (!nt) { if (S.data && ['서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) < 0 && !S.asRole) return '<div id="hCardSlot"></div>'; return ''; }
   var un = nt.unread.length, mm = Number(S.data.today.slice(5, 7));
@@ -10064,7 +10064,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12161745bba71b';
+  var BUILD = '12161757eb5d83';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
