@@ -10061,7 +10061,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '1216170920d154';
+  var BUILD = '121617329f3b6f';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -10331,7 +10331,20 @@ document.addEventListener('click', function (e) {
   };
   var search = function (q) {
     C.q = q; if (q.length < 2) { C.hits = null; draw(); return; }
-    call('apiSupFind', KEY, S.as, q).then(function (l) { C.hits = (l || []).filter(function (x) { return !x.card; }); if (C.hits.length === 1 && C.hits[0].name === q) { pick(C.hits[0]); return; }
+    call('apiSupFind', KEY, S.as, q).then(function (l) { C.hits = (l || []).filter(function (x) { return !x.card; });
+      /* v356: 서류 생년월일로 대조 (동명이인 막기) */
+      var ab = C.fromAI === q ? digits(C.aiBirth || '').slice(0, 6) : '';
+      if (ab.length === 6) {
+        var same = C.hits.filter(function (x) { return x.name === q && digits(x.birth || '').slice(0, 6) === ab; });
+        if (same.length === 1) { pick(same[0]); return; }
+        if (!same.length) {
+          var other = C.hits.filter(function (x) { return x.name === q; }).length;
+          C.hits = []; C.newOpen = true; C.nc = { name: q, rrn: ab }; C.newAuto = q; C.newWhy = other ? '같은 이름 고객은 있지만 생년월일(' + ab + ')이 달라요' : '';
+          call('apiSjFind', KEY, S.as, q, C.aiBirth).then(function (o) { if (!o || !C.newOpen) return; C.nc = { name: o.name, rrn: o.rrn || ab, phone: o.phone, addr: o.addr }; C.newWhy = (C.newWhy ? C.newWhy + ' · ' : '') + '실장님 시트에서 인적사항을 찾아 채웠어요'; draw(); }).catch(function () { });
+          draw(); return;
+        }
+      } else if (C.fromAI === q && C.hits.length === 1 && C.hits[0].name === q) C.nameOnly = true;
+      if (C.hits.length === 1 && C.hits[0].name === q) { pick(C.hits[0]); return; }
       /* v352: 서류의 환자가 내 고객에 없으면 → 신규 고객 칸 자동으로 열기 */
       if (!C.hits.length && C.fromAI === q && !C.newOpen) { C.newOpen = true; C.nc = { name: q }; C.newAuto = q; setTimeout(function () { try { toast('🆕 ' + q + '님은 내 고객에 없어요 · 신규 고객 인적사항을 넣어 주세요'); var e = document.getElementById('clNR'); if (e) { e.scrollIntoView({ block: 'center' }); e.focus(); } } catch (x) { } }, 80); }
       draw(); }).catch(function () { C.hits = []; draw(); });
@@ -10360,7 +10373,7 @@ document.addEventListener('click', function (e) {
         (r.kinds || []).forEach(function (k) { if (KINDS.indexOf(k) >= 0 && C.kinds.indexOf(k) < 0) C.kinds.push(k); });
         if (r.account && r.account.number && !C.acct) C.acct = [r.account.bank, r.account.number, r.account.holder].filter(Boolean).join(' ');
         if (r.note && C.memo.indexOf(r.note) < 0) C.memo = (C.memo ? C.memo + '\n' : '') + '고객 요청: ' + r.note;
-        if (!C.cust && !C.q) { var pt = (r.docs || []).map(function (d) { return d.patient; }).filter(Boolean)[0]; if (pt) { C.fromAI = pt; search(pt); } }
+        if (!C.cust && !C.q) { var pd = (r.docs || []).filter(function (d) { return d.patient; })[0]; var pt = pd && pd.patient; if (pt) { C.fromAI = pt; C.aiBirth = String((r.docs || []).map(function (d) { return d.birth; }).filter(Boolean)[0] || '').replace(/[^\d-]/g, ''); search(pt); } }
         if (C.cust) guide(); else draw();
       }).catch(function (e) { C.aiLoad = false; C.aiErr = String(e.message || e); draw(); });
     }
@@ -10377,7 +10390,7 @@ document.addEventListener('click', function (e) {
     var g = C.guide, h = '<h4>💊 보험금 청구 <span class="mute" style="font-size:13px">→ 윤혜정 실장님</span></h4>';
     // ① 고객
     h += '<div class="lbl" style="margin-top:8px">① 고객</div>';
-    if (C.cust) h += '<div class="card" style="margin:0;padding:9px 12px;display:flex;justify-content:space-between;align-items:center"><span><b>' + esc(C.cust.name) + '</b> <span class="mute" style="font-size:12px">' + esc([C.cust.birth, C.cust.grp].filter(Boolean).join(' · ')) + '</span></span><button class="btn" id="clCx" style="min-height:32px;font-size:12px">바꾸기</button></div>' + (C.cust.isNew ? '<div class="mute" style="font-size:12px;margin-top:3px">🆕 처음 보는 고객 · 보낼 때 가망고객으로 저장되고, 실장님께 인적사항이 같이 가요</div>' : '');
+    if (C.cust) h += '<div class="card" style="margin:0;padding:9px 12px;display:flex;justify-content:space-between;align-items:center"><span><b>' + esc(C.cust.name) + '</b> <span class="mute" style="font-size:12px">' + esc([C.cust.birth, C.cust.grp].filter(Boolean).join(' · ')) + '</span></span><button class="btn" id="clCx" style="min-height:32px;font-size:12px">바꾸기</button></div>' + (C.nameOnly && !C.cust.isNew ? '<div style="margin-top:4px;padding:6px 8px;border-radius:8px;background:#FFF8E1;font-size:12.5px">⚠️ 서류에서 생년월일을 못 읽어 이름으로만 골랐어요 · 생년월일이 맞는지 꼭 확인해 주세요</div>' : '') + (C.cust.isNew ? '<div class="mute" style="font-size:12px;margin-top:3px">🆕 처음 보는 고객 · 보낼 때 가망고객으로 저장되고, 실장님께 인적사항이 같이 가요</div>' : '');
     if (C.cust) {
       var aiPt = C.ai && (C.ai.docs || []).map(function (d) { return d.patient; }).filter(Boolean)[0];
       if (C.ins == null && aiPt && String(aiPt).replace(/\s/g, '') !== String(C.cust.name).replace(/\s/g, '')) { C.ins = 'other'; if (!C.insN) C.insN = aiPt; }
@@ -10391,7 +10404,7 @@ document.addEventListener('click', function (e) {
         '<div class="picks" style="margin-top:6px">' + ['자녀', '배우자', '부모', '기타'].map(function (r) { return '<button data-clrel="' + r + '"' + (C.insR === r ? ' class="on"' : '') + '>' + r + '</button>'; }).join('') + '</div></div>';
     }
     else h += '<input class="fld" id="clQ" placeholder="고객 이름 (내 고객)" value="' + esc(C.q) + '">' + (C.hits ? (C.hits.length ? '<div class="list" style="margin:6px 0 0">' + C.hits.slice(0, 8).map(function (c, i) { return '<button class="item" data-clpick="' + i + '"><span class="t"><span class="l1"><span class="nm">' + esc(c.name) + '</span></span><span class="l2">' + esc([c.birth, c.phone4 ? '…' + c.phone4 : '', c.grp].filter(Boolean).join(' · ')) + '</span></span></button>'; }).join('') + '</div>' : '<div class="note">내 고객에서 찾지 못했어요 · 처음 보는 고객이면 아래에서 직접 넣어 주세요</div>') : '') +
-      (C.newOpen ? '<div class="card" style="margin:8px 0 0;padding:10px 12px;border:2px solid #0F6B55"><b>🆕 처음 보는 고객 · 인적사항</b>' + (C.newAuto ? '<div style="margin-top:4px;padding:6px 8px;border-radius:8px;background:#FFF8E1;font-size:12.5px">📋 서류의 환자 <b>' + esc(C.newAuto) + '</b>님이 내 고객에 없어서 신규 고객으로 분리했어요</div>' : '') +
+      (C.newOpen ? '<div class="card" style="margin:8px 0 0;padding:10px 12px;border:2px solid #0F6B55"><b>🆕 처음 보는 고객 · 인적사항</b>' + (C.newAuto ? '<div style="margin-top:4px;padding:6px 8px;border-radius:8px;background:#FFF8E1;font-size:12.5px">📋 서류의 환자 <b>' + esc(C.newAuto) + '</b>님이 내 고객에 없어서 신규 고객으로 분리했어요' + (C.newWhy ? '<br>' + esc(C.newWhy) : '') + '</div>' : '') +
         '<textarea id="clNPaste" style="min-height:52px;margin-top:6px;border:2px dashed var(--g)" placeholder="📋 카톡·메모를 그대로 붙여넣으면 아래 칸이 저절로 채워져요"></textarea>' +
         '<input class="fld" id="clNN" style="margin-top:6px" placeholder="이름" value="' + esc((C.nc || {}).name || C.q || '') + '">' +
         '<input class="fld" id="clNR" style="margin-top:6px" inputmode="numeric" autocomplete="off" placeholder="주민번호 (예: 850315-1234567)" value="' + esc((C.nc || {}).rrn || '') + '">' +
@@ -10465,7 +10478,7 @@ document.addEventListener('click', function (e) {
     var $ = function (x) { return document.getElementById(x); };
     var q = $('clQ'); if (q) { q.oninput = function () { clearTimeout(C.tm); var v = q.value.trim(); C.tm = setTimeout(function () { keep(); search(v); setTimeout(function () { var e = $('clQ'); if (e) { e.focus(); e.selectionStart = e.selectionEnd = e.value.length; } }, 30); }, 400); }; }
     document.querySelectorAll('[data-clpick]').forEach(function (b) { b.onclick = function () { keep(); pick(C.hits[+b.dataset.clpick]); }; });
-    var cx = $('clCx'); if (cx) cx.onclick = function () { keep(); C.cust = null; C.guide = null; C.q = ''; draw(); };
+    var cx = $('clCx'); if (cx) cx.onclick = function () { keep(); C.cust = null; C.guide = null; C.q = ''; C.nameOnly = false; draw(); };
     var nkeep = function () { var v = function (id) { var e = $(id); return e ? e.value.trim() : ''; }; C.nc = { name: v('clNN'), rrn: v('clNR'), phone: v('clNP'), addr: v('clNA') }; };
     var no = $('clNOpen'); if (no) no.onclick = function () { keep(); C.newOpen = true; draw(); };
     var nx = $('clNX'); if (nx) nx.onclick = function () { C.newOpen = false; draw(); };
@@ -10474,9 +10487,9 @@ document.addEventListener('click', function (e) {
       nkeep(); var n = C.nc, rd = digits(n.rrn), pd = digits(n.phone);
       if (!n.name) { toast('이름을 넣어 주세요'); return; }
       if (pd.length < 10) { toast('휴대폰 번호를 넣어 주세요'); return; }
-      if (rd && rd.length !== 13 && rd.length !== 7) { toast('주민번호 13자리를 확인해 주세요'); return; }
+      if (rd && rd.length !== 13 && rd.length !== 7 && rd.length !== 6) { toast('주민번호 13자리를 확인해 주세요'); return; }
       keep(); C.newOpen = false; C.hits = null;
-      C.cust = { id: '', name: n.name, birth: rd.length >= 7 ? rd.slice(0, 6) + '-' + rd.slice(6, 7) : '', isNew: true };
+      C.cust = { id: '', name: n.name, birth: rd.length >= 7 ? rd.slice(0, 6) + '-' + rd.slice(6, 7) : rd.slice(0, 6), isNew: true };
       if (rd.length === 13) C.rrn = rd.slice(0, 6) + '-' + rd.slice(6);
       if (n.addr) C.addr = n.addr;
       C.claimed = false; C.guide = { silson: [], groups: [], live: [], hasCov: true, hasRrn: false, claimed: false, basis: '처음 보는 고객', cust: { addr: n.addr } };
