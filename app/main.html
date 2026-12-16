@@ -8492,6 +8492,7 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
     '#pgCard .bar{display:flex;gap:5px;margin-top:12px}#pgCard .bar i{flex:1;height:5px;border-radius:9px;background:#E3E8E6}#pgCard .bar i.on{background:#1D9E75}' +
     '#pgHelp{display:none}@media (min-width:1100px){#pgHelp{display:block;position:fixed;left:12px;bottom:14px;width:188px;z-index:15;border:1.5px solid #2F6BC0;color:#2F6BC0;background:#fff;border-radius:12px;padding:10px 0;font-weight:900;font-size:13.5px;cursor:pointer}}';
   document.head.appendChild(css);
+  try { var hx = document.createElement('style'); hx.textContent = '#pgHelp,#ttLvBar{display:none!important}'; document.head.appendChild(hx); } catch (e) { }
   var me = function () { return S.data && S.data.me; };
   var doneKey = function () { return 'pcg_' + NID + '_' + (me() ? me().name : ''); };
   var role = function () { var r = me() ? me().role : ''; return r === '지점장' ? 'boss' : (r === '서포트 실장' ? 'sec' : (['콜 매니저', '서포트 매니저'].indexOf(r) >= 0 ? 'cm' : (r === '파트너' ? 'pt' : 'tfa'))); };
@@ -10055,7 +10056,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12161409255f6a';
+  var BUILD = '121614169a9978';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -12552,8 +12553,7 @@ window.supFilesDl = function (id) {
     ask: ['🔎 애스크나우', '애스크나우를 바로 열어요.', null],
     pf: ['📈 내 성과', '', '이번 달 내 성과 어때?'],
     si: ['💰 시책 분석', '', null],
-    insf: ['🏢 원수사 바로가기', '', null],
-    how: ['🏆 레벨업', '', null]
+    insf: ['🏢 원수사 바로가기', '', null]
   };
   var row = function () { return '<div id="ttHelp">' + (S.data && S.data.ga ? '<button data-tth="aiga">🤖 톡톡이 보장분석</button>' : '') + Object.keys(T).map(function (k) { return '<button data-tth="' + k + '">' + T[k][0] + '</button>'; }).join('') + '</div>'; };
   var paint = function () {
@@ -13011,7 +13011,7 @@ window.openAsk = function () {   /* v296: 애스크나우는 바로 열면 「�
     d[id] = 1; try { localStorage.setItem(key(), JSON.stringify(d)); } catch (e) { }
     try { window.ttLvSync && window.ttLvSync(); } catch (e) { }
     var n = M.filter(function (m) { return d[m[0]]; }).length, nm = (M.filter(function (m) { return m[0] === id; })[0] || [])[1] || '';
-    setTimeout(function () {
+    if (0) setTimeout(function () { /* v340: 레벨업 알림 끔 */
       toast('🎉 레벨업! Lv.' + n + ' ' + TITLE[n] + ' · ' + nm + ' 완료');
       if (S.tab === 'talk' && S.ttChat) { S.ttHist = S.ttHist || []; S.ttHist.push({ role: 'ai', text: '🎉 레벨업! 이제 Lv.' + n + ' ' + TITLE[n] + ' 단계예요!\n「' + nm + '」 완료 👏' + (n < M.length ? '\n남은 미션은 🏆 레벨업 버튼에서 볼 수 있어요.' : '\n모든 미션 완료! 이제 톡톡이 마스터예요 👑') }); try { render(); } catch (e) { } }
     }, 600);
@@ -13026,6 +13026,7 @@ window.openAsk = function () {   /* v296: 애스크나우는 바로 열면 「�
     try { render(); } catch (e) { }
   };
   var btn = function () {
+    var ob = document.getElementById('ttLvBar'); if (ob) ob.remove(); return; /* v340: 레벨업 줄·미션 버튼 없앰 */
     var box = document.getElementById('ttAns'); if (!box) return;
     var list = box.querySelectorAll('.a'), d = get();
     /* 레벨 현황 줄: 톡톡이 화면 맨 위에 늘 보이게 · 못 한 미션 바로 하기 */
@@ -13576,7 +13577,7 @@ document.addEventListener('click', function (e) { var b = e.target.closest && e.
   };
   /* ⑤ 지점장: 지점원 탭에 톡톡이 레벨 */
   var lv = function () {
-    if (!S.data || S.data.me.role !== '지점장' || mirror() || S.tab !== 'staff' || !window.ttLvM) { var o = document.getElementById('lvBoss'); if (o) o.remove(); return; }
+    { var o = document.getElementById('lvBoss'); if (o) o.remove(); return; } /* v340: 지점원 탭 톡톡이 레벨도 없앰 */
     if (!S.lvAll && !S.lvAllL) { S.lvAllL = 1; call('apiTtLvAll', KEY).then(function (l) { S.lvAll = l || []; S.lvAllL = 0; lv(); }).catch(function () { S.lvAllL = 0; S.lvAll = []; }); }
     var M = window.ttLvM, T = window.ttLvT, L = (S.lvAll || []).slice().sort(function (a, b) { return b.done.length - a.done.length; });
     var html = '<details class="card" id="lvBoss" style="width:calc(100% - 40px);margin-top:10px"' + (S.lvOpen ? ' open' : '') + '><summary style="font-weight:900;font-size:14.5px;cursor:pointer">🏆 지점원 톡톡이 레벨' + (S.lvAll ? ' <span class="mute" style="font-weight:600;font-size:12px">' + L.filter(function (x) { return x.done.length; }).length + '/' + L.length + '명 시작</span>' : '') + '</summary>' +
