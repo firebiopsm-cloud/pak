@@ -10072,7 +10072,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '1217080185edef';
+  var BUILD = '12170835edfac6';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -14080,11 +14080,12 @@ function supSlim() { var d = S.data; if (!d || !d.me) return false; var r = d.me
   var guess = function (f) {
     var n = f.name;
     if (isX(f) && /신계약/.test(n)) return '신계약';
+    if (isX(f) && /이관|수금/.test(n)) return '이관';   /* v369 */
     if (/^image\//.test(f.type) && /일보|성과표/.test(n)) return '지점일보';
     if (/시책|프로모션|이벤트|promo/i.test(n)) return '시책';
     return '기타';
   };
-  var KINDS = [['신계약', '📊 신계약 엑셀'], ['지점일보', '📷 지점일보'], ['시책', '💰 시책 자료'], ['기타', '📁 기타 자료']];
+  var KINDS = [['신계약', '📊 신계약 엑셀'], ['이관', '🤝 이관 리스트'], ['지점일보', '📷 지점일보'], ['시책', '💰 시책 자료'], ['기타', '📁 기타 자료']];
   var F = null;
   var inject = function (inputId, file) { var i = document.getElementById(inputId); if (!i) return false; try { var dt = new DataTransfer(); dt.items.add(file); i.files = dt.files; } catch (e) { return false; } return true; };
   window.bossFileSheet = function (files) {
@@ -14095,7 +14096,7 @@ function supSlim() { var d = S.data; if (!d || !d.me) return false; var r = d.me
     openSheet('<h4>📎 파일 올리기 · ' + F.length + '개</h4><div class="sub">종류를 알아서 골라 뒀어요. 틀리면 눌러서 바꿔 주세요.<br>저장: 지점관리 › 03_지점장 업로드 · 엑셀·PDF·사진은 AI가 요약해요</div>' +
       F.map(function (x, i) {
         return '<div class="card" style="margin:8px 0 0;padding:10px 12px"><div style="font-weight:800;font-size:14px;word-break:break-all">' + esc(x.f.name) + ' <span class="mute" style="font-size:12px;font-weight:600">' + Math.max(1, Math.round(x.f.size / 1024)) + 'KB</span></div><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px">' +
-          KINDS.filter(function (k) { return k[0] !== '신계약' || isX(x.f); }).filter(function (k) { return k[0] !== '지점일보' || /^image\//.test(x.f.type); }).map(function (k) {
+          KINDS.filter(function (k) { return (k[0] !== '신계약' && k[0] !== '이관') || isX(x.f); }).filter(function (k) { return k[0] !== '지점일보' || /^image\//.test(x.f.type); }).map(function (k) {
             var o = x.k === k[0]; return '<button data-bfk="' + i + '|' + k[0] + '" style="border:1.5px solid ' + (o ? 'var(--g)' : '#C9D6D1') + ';background:' + (o ? 'var(--g)' : '#fff') + ';color:' + (o ? '#fff' : '#3A4A46') + ';border-radius:99px;padding:5px 11px;font-size:12.5px;font-weight:800">' + k[1] + '</button>';
           }).join('') + '<a href="#" data-bfx="' + i + '" style="margin-left:auto;font-size:12px;color:var(--mute);align-self:center">빼기</a></div></div>';
       }).join('') +
@@ -14106,8 +14107,8 @@ function supSlim() { var d = S.data; if (!d || !d.me) return false; var r = d.me
     document.getElementById('bfGo').onclick = go;
   };
   var go = function () {
-    var special = F.filter(function (x) { return x.k === '신계약' || x.k === '지점일보'; })[0];
-    var rest = F.filter(function (x) { return x !== special; }).map(function (x) { if (x.k === '신계약' || x.k === '지점일보') { x.extra = 1; x.k = '기타'; } return x; });  /* v301: 신계약·지점일보는 한 번에 하나만 반영 · 나머지는 저장+요약 */
+    var special = F.filter(function (x) { return x.k === '신계약' || x.k === '지점일보' || x.k === '이관'; })[0];
+    var rest = F.filter(function (x) { return x !== special; }).map(function (x) { if (x.k === '신계약' || x.k === '지점일보' || x.k === '이관') { x.extra = 1; x.k = '기타'; } return x; });  /* v301: 신계약·지점일보는 한 번에 하나만 반영 · 나머지는 저장+요약 */
     var out = [], i = 0;
     var box = function () {
       openSheet('<h4>📎 올린 파일 정리</h4><div id="bfOut">' + out.map(function (r) {
@@ -14118,13 +14119,23 @@ function supSlim() { var d = S.data; if (!d || !d.me) return false; var r = d.me
           (s && s.todo && s.todo.length ? '<div style="font-size:13px;margin-top:6px;color:#8A5A00;font-weight:700">✔ ' + s.todo.map(esc).join('<br>✔ ') + '</div>' : '') +
           (r.err ? '<div class="note" style="color:#B4361E">' + esc(r.err) + '</div>' : r.why ? '<div class="mute" style="font-size:12.5px;margin-top:6px">' + esc(r.why) + '</div>' : '') + '</div>';
       }).join('') + (i < rest.length ? '<div class="loading" style="padding:18px">' + (i + 1) + ' / ' + rest.length + ' · ' + esc(rest[i].f.name) + ' 올리고 읽는 중…</div>' : '') + '</div>' +
-        (special && i >= rest.length ? '<button class="btn pri" id="bfSp" style="width:100%;margin-top:12px">다음: ' + (special.k === '신계약' ? '📊 신계약 엑셀 미리 보기' : '📷 지점일보 읽기') + ' ›</button>' : '') +
+        (special && i >= rest.length ? '<button class="btn pri" id="bfSp" style="width:100%;margin-top:12px">다음: ' + (special.k === '신계약' ? '📊 신계약 엑셀 미리 보기' : special.k === '이관' ? '🤝 이관 리스트 앱에 반영하기' : '📷 지점일보 읽기') + ' ›</button>' : '') +
         '<button class="btn" id="bfX2" style="width:100%;margin-top:8px">닫기</button>');
       document.getElementById('bfX2').onclick = closeSheet;
       var sp = document.getElementById('bfSp'); if (sp) sp.onclick = runSpecial;
     };
     var runSpecial = function () {
       if (special.k === '신계약') { newCtSheet(); if (inject('ncF', special.f)) document.getElementById('ncChk').click(); }
+      else if (special.k === '이관') {
+        partnerSheet(); var tries = 0;
+        var wait = function () {
+          if (!document.getElementById('ptFile')) { if (++tries < 40) setTimeout(wait, 250); return; }
+          inject('ptFile', special.f);
+          var pb = [].slice.call(document.querySelectorAll('[data-ptw]')).filter(function (b) { return special.f.name.indexOf(b.dataset.ptw) >= 0; })[0]; if (pb) pb.click();
+          toast('파일을 넣어 뒀어요 · 파트너 확인 후 「반영하기」를 눌러 주세요');
+        };
+        wait();
+      }
       else { perfUpSheet(); if (inject('puF', special.f)) document.getElementById('puF').dispatchEvent(new Event('change')); }
     };
     var next = function () {
