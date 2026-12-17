@@ -10120,7 +10120,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12180752413110';
+  var BUILD = '12180817c84522';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -16661,6 +16661,45 @@ document.addEventListener('click', function (e) {
   };
   var r0 = render;
   render = function () { var o = r0.apply(this, arguments); setTimeout(function () { try { load(S.as || ''); } catch (e) { } }, 1200); return o; };
+})();
+
+/* v385 · 활동량 순위: 이름 누르면 이번 달 인정된 활동 (고객명 · AP/PT/PC/C · 주소는 구까지) 펼쳐 보기 */
+(function () {
+  var C = {};
+  var TC = { AP: 'c-teal', PT: 'c-or', PC: 'c-or', C: 'c-gray' };
+  var draw = function (box, l) {
+    if (!l.length) { box.innerHTML = '<div class="mute" style="font-size:12.5px;padding:6px 4px">이번 달 인정된 AP·PT·PC·C 활동이 아직 없어요</div>'; return; }
+    box.innerHTML = l.map(function (a) {
+      return '<div style="display:flex;gap:8px;align-items:center;padding:6px 4px;border-top:1px solid var(--line2);font-size:13px">' +
+        '<span class="mute" style="width:38px;flex-shrink:0">' + esc(a.date.slice(5).replace('-', '/')) + '</span>' +
+        '<span class="chip ' + (TC[a.type] || 'c-gray') + '" style="flex-shrink:0">' + esc(a.type) + '</span>' +
+        '<b style="flex-shrink:0">' + esc(a.name) + '</b>' +
+        '<span class="mute" style="flex:1;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(a.gu || '-') + '</span></div>';
+    }).join('');
+  };
+  var bindRank = function () {
+    var sh = document.querySelector('#layer .sheet'); if (!sh || !document.getElementById('scRe')) return;
+    sh.querySelectorAll('.list .item').forEach(function (it) {
+      if (it.dataset.v385) return; it.dataset.v385 = 1;
+      var nm = (it.querySelector('.nm') || {}).textContent; if (!nm) return;
+      it.style.cursor = 'pointer';
+      var hint = document.createElement('span'); hint.className = 'mute'; hint.style.cssText = 'font-size:11px;margin-left:6px'; hint.textContent = '▾ 활동 보기';
+      var l1 = it.querySelector('.l1'); if (l1) l1.appendChild(hint);
+      it.addEventListener('click', function () {
+        var nx = it.nextElementSibling;
+        if (nx && nx.classList.contains('rk385')) { nx.remove(); hint.textContent = '▾ 활동 보기'; return; }
+        var box = document.createElement('div'); box.className = 'rk385';
+        box.style.cssText = 'margin:-2px 0 8px;padding:4px 10px 6px;background:#F7FAF9;border-radius:10px';
+        box.innerHTML = '<div class="mute" style="font-size:12.5px;padding:6px 4px">불러오는 중…</div>';
+        it.after(box); hint.textContent = '▴ 접기';
+        if (C[nm] && Date.now() - C[nm].t < 120000) { draw(box, C[nm].l); return; }
+        call('apiActPub', KEY, nm).then(function (l) { C[nm] = { t: Date.now(), l: l || [] }; draw(box, C[nm].l); })
+          .catch(function (m) { box.innerHTML = '<div class="mute" style="font-size:12.5px;padding:6px 4px">' + esc(String(m && m.message || m)) + '</div>'; });
+      });
+    });
+  };
+  var s0 = scoreSheet;
+  scoreSheet = function () { var r = s0.apply(this, arguments); try { bindRank(); } catch (e) { } return r; };
 })();
 
 </script>
