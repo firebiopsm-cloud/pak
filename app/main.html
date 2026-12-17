@@ -1674,7 +1674,8 @@ function callSheet(id, mode) {
   if (c.late) pts.push('⏰ 30일+');
   var sm = (c.sms || [])[0]; if (sm) pts.push('💬 ' + sm.d.slice(5, 10).replace('-', '/') + ' ' + sm.k);
 
-  var banner = mode === 'after' ? '<div class="card" style="margin:0 0 10px;background:var(--gl);color:var(--g);font-weight:800;font-size:13.5px">📞 통화 결과를 눌러 주세요</div>' :
+  var dur = S.lastDur && S.lastDur.id === c.id ? S.lastDur.sec : 0;
+  var banner = mode === 'after' ? '<div class="card" style="margin:0 0 10px;background:var(--gl);color:var(--g);font-weight:800;font-size:13.5px">📞 통화 결과를 눌러 주세요' + (dur ? '<div style="font-size:12.5px;font-weight:700;margin-top:3px;color:' + (dur >= 60 ? 'var(--g)' : 'var(--warn)') + '">통화 ' + (dur >= 60 ? Math.floor(dur / 60) + '분 ' : '') + (dur % 60) + '초 · ' + (dur >= 60 ? 'TA 점수 인정 ✅' : '1분이 안 돼서 TA 점수는 없어요') + '</div>' : '') + '</div>' :
     mode === 'next' ? '<div class="card" style="margin:0 0 10px;background:#EEF3FB;color:#1F4E96;font-weight:800;font-size:13.5px">➡ 다음 고객 · 전화 걸기</div>' : '';
   var html = banner + '<span class="chip c-teal">' + esc(c.status) + '</span>' + visitChip(c) + '<h4 style="margin-top:6px">' + esc(c.name) + ' 고객님</h4>' +
     '<div class="sub" style="white-space:pre-line">' + esc(info) + '</div><div class="sub">' + esc(last) + '</div>' +
@@ -1705,6 +1706,15 @@ function callSheet(id, mode) {
   document.querySelectorAll('[data-res]').forEach(function (b) {
     b.onclick = function () {
       var memo = document.getElementById('memo').value;
+      var need = { '거절': ['보험 충분해요', '보험료 부담', '관심 없음', '다른 설계사 있음', '통화 곤란'], '재컨택': ['내일 다시', '이번 주 다시', '다음 주 다시', '다음 달 다시'], '보류': ['가족과 상의', '생각할 시간 필요', '다음 달 다시'] }[b.dataset.res];
+      if (need && memo.trim().length < 2 && S.data.me.name === (S.data.who || S.data.me.name) && !cmMode()) {   /* v371: 결과 자세히 → 점수 */
+        var mEl = document.getElementById('memo'), box = document.getElementById('resNeed');
+        if (!box) { box = document.createElement('div'); box.id = 'resNeed'; mEl.parentNode.insertBefore(box, mEl); }
+        box.innerHTML = '<div class="note" style="margin:8px 0 6px;background:var(--warnbg);font-weight:700">' + esc(b.dataset.res) + ' 이유를 골라 주세요 · 이유가 있어야 TA 점수가 들어가요</div><div class="chips" style="flex-wrap:wrap;margin-bottom:6px">' +
+          need.map(function (x) { return '<button data-why="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div>';
+        box.querySelectorAll('[data-why]').forEach(function (e) { e.onclick = function () { mEl.value = e.dataset.why; b.click(); }; });
+        box.scrollIntoView({ block: 'center' }); return;
+      }
       if (b.dataset.res === 'AP확보') { S.apBackFn = null; apSheet(c, memo); return; }
       document.querySelectorAll('[data-res]').forEach(function (x) { x.disabled = true; });
       b.textContent = '저장 중…';
@@ -2412,7 +2422,7 @@ function mvpSheet() {
   document.getElementById('mvpOk').onclick = function () { closeSheet(); setTimeout(ntCheck, 300); };
 }
 var ACT_RULE = '<div class="card" style="margin:12px 0 0;font-size:13px;line-height:1.75"><b>점수 기준</b> <span class="mute">(하루 최대 30점)</span><br>' +
-  '📞 <b>TA 1점</b> · 고객 조회 → 통화 결과 입력 (통화된 결과만, 부재·번호상이 제외)<br>' +
+  '📞 <b>TA 1점</b> · 앱의 📞로 걸어서 <b>1분 이상</b> 통화 → 결과 입력 (같은 고객은 하루 1번 · 거절·재컨택·보류는 이유까지 · 12/18부터)<br>' +
   '📍 <b>AP 3점</b> · AP 일정(주소) 등록 → 그 장소에서 현장 인증<br>' +
   '💬 <b>비대면 AP·PT 2점</b> · 제안 내용 캡처 → AI 확인 후 자동 점수<br>' +
   '🏁 <b>클로징 5점</b> · 지점장 실적 업데이트에서 자동 반영 (계약자 기준)<br><span class="mute">12/11부터 집계 · 그 전 활동은 \'밀린 활동 입력\'으로 승인받아 넣어요</span></div>';
@@ -3644,6 +3654,10 @@ document.addEventListener('click', function (e) {
 document.addEventListener('visibilitychange', function () {
   if (document.hidden || !S.pendCall) return;
   var p = S.pendCall, dt = Date.now() - p.t; S.pendCall = null;
+  if (dt >= 2500 && dt <= 40 * 60000 && S.data) {   /* v371: 앱 📞 통화 시간 → TA 점수 기준 */
+    var sec = Math.round(dt / 1000); S.lastDur = { id: p.id, sec: sec };
+    call('apiCallDur', KEY, S.as, p.id, sec).catch(function () { });
+  }
   if (dt < 2500 || dt > 40 * 60000 || !S.data || !S.data.home || !findCall(p.id)) return;
   setTimeout(function () { callSheet(p.id, 'after'); }, 300);
 });
@@ -10072,7 +10086,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121708391722a1';
+  var BUILD = '121709005f9555';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
