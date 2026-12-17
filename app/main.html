@@ -10037,6 +10037,7 @@ document.addEventListener('click', function (e) {
   var c0 = call;
   call = function (fn, a1, a2, body) {
     if (fn === 'apiSupReq' && body && body.type === '보험금 청구' && body.custId && body.where) LS('clmco|' + body.custId, body.where);
+    if (fn === 'apiSupReq' && body && body.type === '보험금 청구' && S.srR && S.srR.insured && S.srR.cust && S.srR.insured !== S.srR.cust.name && String(body.text || '').indexOf('[피보험자') < 0) body.text = '[피보험자: ' + S.srR.insured + '] ' + (body.text || '');
     return c0.apply(this, arguments);
   };
   var sr1 = supReqSheet;
@@ -10051,18 +10052,30 @@ document.addEventListener('click', function (e) {
     var anchor = document.getElementById('srHist') || document.getElementById('srRrn') || document.getElementById('srText');
     if (!anchor) return x;
     var lbl = anchor.id === 'srRrn' ? anchor.previousElementSibling : anchor;
+    /* v377: 피보험자(환자) 대조 → 그 사람이 피보험자인 유지 계약의 보험사만 '보상 확인' */
+    var live = ((R.histC && R.histC.contracts) || []).filter(function (c) { return c.live === '유지'; });
+    var me0 = (R.cust && R.cust.name) || '';
+    var insL = []; live.forEach(function (c) { var n = String(c.ins || me0).trim() || me0; if (n && insL.indexOf(n) < 0) insL.push(n); });
+    if (me0 && insL.indexOf(me0) < 0) insL.unshift(me0);
+    if (!R.insured || insL.indexOf(R.insured) < 0) R.insured = me0;
+    var mine = live.filter(function (c) { return (String(c.ins || me0).trim() || me0) === R.insured; });
+    var okCo = {}; mine.forEach(function (c) { var w = shortCo(c.co); (okCo[w] = okCo[w] || []).push(/실손|실비|의료비/.test(c.prod || '') ? '실손' : String(c.prod || '').replace(/^무배당\s*/, '').slice(0, 10)); });
     var cos = [];
+    Object.keys(okCo).forEach(function (w) { if (cos.indexOf(w) < 0) cos.push(w); });
     (R.where || []).forEach(function (w) { if (cos.indexOf(w) < 0) cos.push(w); });
-    ((R.histC && R.histC.contracts) || []).filter(function (c) { return c.live === '유지'; }).forEach(function (c) { var w = shortCo(c.co); if (cos.indexOf(w) < 0) cos.push(w); });
+    live.forEach(function (c) { var w = shortCo(c.co); if (cos.indexOf(w) < 0) cos.push(w); });
+    var insHtml = insL.length > 1 || mine.length !== live.length ? '<div class="lbl" style="margin-top:4px">피보험자 (진료받은 분)</div><div class="picks">' + insL.map(function (n) { return '<button data-clins="' + esc(n) + '"' + (n === R.insured ? ' class="on"' : '') + '>' + esc(n === me0 ? n + ' (계약자 본인)' : n) + '</button>'; }).join('') + '</div>' : '';
     var claimed = String(R.text || '').indexOf(CL.trim()) >= 0;
     var box = document.createElement('div');
-    box.innerHTML = '<div class="lbl" style="margin-top:4px">청구할 보험사' + (LS('clmco|' + (R.cust && R.cust.id)) ? ' <small class="mute">· 지난번 고른 곳 자동</small>' : '') + '</div>' +
-      '<div class="picks">' + cos.map(function (w) { var on = R.where.indexOf(w) >= 0; return '<button data-clco="' + esc(w) + '"' + (on ? ' class="on"' : '') + '>' + esc(w) + (on ? ' ✓' : '') + '</button>'; }).join('') +
+    box.innerHTML = insHtml + '<div class="lbl" style="margin-top:4px">청구할 보험사 <small class="mute">· 여러 곳 고를 수 있어요</small>' + (LS('clmco|' + (R.cust && R.cust.id)) ? ' <small class="mute">· 지난번 고른 곳 자동</small>' : '') + '</div>' +
+      '<div class="picks">' + cos.map(function (w) { var on = R.where.indexOf(w) >= 0, k = okCo[w]; return '<button data-clco="' + esc(w) + '"' + (on ? ' class="on"' : '') + '>' + esc(w) + (on ? ' ✓' : '') + (live.length ? '<small style="display:block;font-size:11px;opacity:.85">' + (k ? '✅ ' + esc(k.slice(0, 2).join('·')) : '⚠ 피보험자 아님') + '</small>' : '') + '</button>'; }).join('') +
       '<button data-clpre="1"' + (claimed ? ' class="on"' : '') + '>🔁 기청구 대상' + (claimed ? ' ✓' : '') + '</button></div>' +
       '<div style="display:flex;gap:6px;margin-top:6px"><input class="fld" id="clCoAdd" list="srCoList2" placeholder="다른 보험사 직접 입력" style="flex:1"><button class="btn" id="clCoBtn" style="min-height:40px">추가</button></div><datalist id="srCoList2">' + supCoNames().map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist>';
     lbl.parentNode.insertBefore(box, lbl);
     var save = function () { var t = document.getElementById('srText'); if (t) R.text = t.value; var rr = document.getElementById('srRrn'); if (rr) R.rrn = rr.value; var du = document.getElementById('srDue'); if (du) R.due = du.value; };
     var again = function () { save(); var sh = document.querySelector('#layer .sheet'), sc = sh ? sh.scrollTop : 0; supReqSheet(); sh = document.querySelector('#layer .sheet'); if (sh) sh.scrollTop = sc; };
+    box.querySelectorAll('[data-clins]').forEach(function (b) { b.onclick = function () { R.insured = b.dataset.clins; R.where = []; R.coAuto2 = 0; again(); }; });
+    if (live.length && !R.where.length && !R.coAuto2) { R.coAuto2 = 1; Object.keys(okCo).forEach(function (w) { R.where.push(w); }); if (R.where.length) { setTimeout(again, 0); } }
     box.querySelectorAll('[data-clco]').forEach(function (b) { b.onclick = function () { var w = b.dataset.clco, i = R.where.indexOf(w); if (i >= 0) R.where.splice(i, 1); else R.where.push(w); again(); }; });
     box.querySelector('[data-clpre]').onclick = function () { save(); R.text = String(R.text || '').indexOf(CL.trim()) >= 0 ? String(R.text).replace(CL, '').replace(CL.trim(), '') : CL + (R.text || ''); var sh = document.querySelector('#layer .sheet'), sc = sh ? sh.scrollTop : 0; supReqSheet(); sh = document.querySelector('#layer .sheet'); if (sh) sh.scrollTop = sc; };
     document.getElementById('clCoBtn').onclick = function () { var v = document.getElementById('clCoAdd').value.trim(); if (v && R.where.indexOf(v) < 0) R.where.push(v); again(); };
@@ -10100,7 +10113,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12171319667960';
+  var BUILD = '121713277815d2';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -15025,7 +15038,7 @@ document.addEventListener('click', function (e) {
   var DEF = [
     ['🤖 톡톡이에게 묻기', [['💰', '수수료', /수수료/], ['📑', '시책', /시책/], ['📈', '내 성과', /성과/], ['📢', '밀린 공지', /공지/]]],
     ['🧾 실장님·매니저님께 요청', [['💊', '보험금 청구', /보험금\s*청구/], ['👤', '신규 등록', /신규|고객\s*등록/], ['📊', '보장분석', /보장\s*분석/], ['📎', '서류·사진', 'clip']]],
-    ['📂 자료 · 톡톡이가 알아서', [['📎', '자료 올리기 · 톡톡이가 알아서', 'docup'], ['📊', '받은 보장분석', 'docs'], ['📲', '지점원 앱 링크·안내 보내기', 'links']]],   /* v360 · v367 */
+    ['📂 자료 · 톡톡이가 알아서', [['📎', '자료 올리기 · 톡톡이가 알아서', 'docup'], ['📊', '받은 보장분석', 'docs'], ['📲', '지점원 앱 링크·안내 보내기', 'links'], ['💳', '지점원 명함 발송 현황', 'cards']]],   /* v360 · v367 */
     ['📍 고객·바로가기', [['📍', '내 주변 고객', 'near'], ['🏢', '원수사', /원수사/], ['🗂', '요청 현황', /요청\s*현황/], ['⋯', '더 보기', 'more']]]
   ];
   var used = function () { try { return JSON.parse(localStorage.getItem('tkQ') || '{}') || {}; } catch (x) { return {}; } };
@@ -15047,6 +15060,7 @@ document.addEventListener('click', function (e) {
         else if (f === 'near') go = function () { try { nearSheet(); } catch (x) { } };
         else if (f === 'docup') { if (window.ttDocUp) go = window.ttDocUp; }
         else if (f === 'docs') { if (window.docAllSheet) go = window.docAllSheet; }
+        else if (f === 'cards') { if (window.cardBoardSheet && S.data && S.data.me.role === '지점장' && !mirror()) go = window.cardBoardSheet; }
         else if (f === 'links') { if (window.staffLinkSheet && S.data && S.data.me.role === '지점장' && !mirror()) go = window.staffLinkSheet; }
         else if (f === 'more') go = more;
         else if (findBtn(f)) go = function () { var b = findBtn(f); if (b) b.click(); };
@@ -16336,6 +16350,33 @@ document.addEventListener('click', function (e) {
       srConfirm({ custId: c.id, type: (f.t || []).join('·'), where: (f.cos || []).join(', ') || '전체 조회' }, function () { c.__ok = 1; q0.apply(self, args); delete c.__ok; }, function (id) { c.id = id; });
     };
   }
+})();
+
+/* ===== v377 · 지점장: 지점원별 전자명함 발송 현황 ===== */
+(function () {
+  var D = null, sel = '';
+  var draw = function () {
+    if (!D) { openSheet('<h4>💳 지점원 명함 발송 현황</h4><div class="loading" style="padding:30px 0">불러오는 중…</div>'); return; }
+    var P = D.people || [], tot = P.reduce(function (a, p) { a.s += p.sent; a.o += (p.cardViews || 0); return a; }, { s: 0, o: 0 });
+    var h = '<h4>💳 지점원 명함 발송 현황</h4><div class="sub">' + esc(D.ym) + ' · 앱에서 보낸 ' + tot.s + '건 · 명함 열람 ' + tot.o + '회</div><div class="mute" style="font-size:12px;margin-top:2px">열람은 고객별이 아니라 지점원 명함 단위로 세요 · 카톡에서 링크만 복사해 보낸 건은 「보냄」에 안 잡혀요</div>';
+    h += '<div class="chips" style="flex-wrap:wrap;margin-top:8px"><button data-cbw=""' + (!sel ? ' class="on"' : '') + '>전체</button>' + P.map(function (p) { return '<button data-cbw="' + esc(p.name) + '"' + (sel === p.name ? ' class="on"' : '') + '>' + esc(p.name) + '</button>'; }).join('') + '</div>';
+    if (!sel) {
+      h += P.length ? '<table style="width:100%;border-collapse:collapse;font-size:13.5px;margin-top:10px"><tr style="color:var(--mute)"><td>지점원</td><td>앱에서 보냄</td><td>명함 열람</td></tr>' + P.map(function (p) { return '<tr style="border-top:1px solid var(--line2)" data-cbw="' + esc(p.name) + '"><td style="padding:8px 0"><b>' + esc(p.name) + '</b></td><td>' + p.sent + '건</td><td>' + (p.cardViews || 0) + '회</td></tr>'; }).join('') + '</table>' : '<div class="note">이번 달 보낸 명함이 없어요</div>';
+    } else {
+      var p = P.filter(function (x) { return x.name === sel; })[0] || { sent: 0, opened: 0 }, L = (D.rows || {})[sel] || [];
+      h += '<div class="card" style="margin:10px 0 0;font-size:14px"><div class="row"><span>앱에서 보낸 명함</span><b>' + p.sent + '건</b></div><div class="row"><span>명함 열람 (이번 달)</span><b>' + (p.cardViews || 0) + '회</b></div></div>';
+      h += '<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:8px"><tr style="color:var(--mute)"><td>보낸 날</td><td>고객</td></tr>' + L.map(function (r) { return '<tr style="border-top:1px solid var(--line2)"><td style="padding:7px 0">' + esc(r.at.slice(5, 16)) + '</td><td>' + esc(r.cust) + '</td></tr>'; }).join('') + '</table>';
+    }
+    h += '<button class="btn" id="cbX" style="width:100%;margin-top:12px">닫기</button>';
+    openSheet(h);
+    document.getElementById('cbX').onclick = closeSheet;
+    document.querySelectorAll('[data-cbw]').forEach(function (b) { b.onclick = function () { sel = b.dataset.cbw; draw(); }; });
+  };
+  window.cardBoardSheet = function (who) {
+    if (!S.data || S.data.me.role !== '지점장') return;
+    sel = typeof who === 'string' ? who : ''; D = null; draw();
+    call('apiCardBoard', KEY, '').then(function (r) { D = r; draw(); }).catch(function (m) { closeSheet(); toast(m); });
+  };
 })();
 </script>
 <script>
