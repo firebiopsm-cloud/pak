@@ -10120,7 +10120,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12180720df82e9';
+  var BUILD = '12180752413110';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -16622,6 +16622,47 @@ document.addEventListener('click', function (e) {
     if (go) { var tabs = (typeof navTabs === 'function' ? navTabs() : []).map(function (x) { return x[0]; }); if (tabs.indexOf(go) < 0 && go === 'sup' && tabs.indexOf('main') < 0) go = tabs[0]; S.tab = go; render(); window.scrollTo(0, 0); }
   }, true);
 })();
+/* v384 · 고객 카드 바로 열기: 담당자별 고객 카드 묶음(주민번호·계약·동의 포함)을 한 번 받아 두고(메모리만), 열면 즉시 보여 준 뒤 서버 최신값으로 바꿔 끼움 */
+(function () {
+  var B = {}, ING = {};
+  var W = /Edit|Memo|Save|Add|Set|Del|Revert|Done|Upd|Rrn|Crrn|Consent|Agree/;
+  var dec = function (z) {
+    if (!window.DecompressionStream || !z) return Promise.resolve(null);
+    var bin = atob(z), u = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    var st = new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return new Response(st).text().then(function (t) { return JSON.parse(t); });
+  };
+  var c0 = call;
+  var load = function (as) {
+    as = as || '';
+    if (B[as] || ING[as] || typeof KEY === 'undefined' || !KEY) return;
+    ING[as] = 1;
+    c0('apiCustBundle', KEY, as).then(function (r) { return r && r.z ? dec(r.z) : null; })
+      .then(function (j) { if (j && j.d) B[as] = { d: j.d, at: j.t }; })
+      .catch(function () { }).then(function () { setTimeout(function () { ING[as] = 0; }, B[as] ? 0 : 10 * 60000); });
+  };
+  window.cbState = function () { var o = {}; Object.keys(B).forEach(function (k) { o[k || '(나)'] = Object.keys(B[k].d).length; }); return o; };
+  var typing = function () { var a = document.activeElement; return a && /INPUT|TEXTAREA|SELECT/.test(a.tagName); };
+  call = function (fn, key, as, id) {
+    if (key === KEY && fn !== 'apiCustDetail' && W.test(fn)) {
+      try { var bb = B[(typeof as === 'string' && as.length < 20) ? as : (S.as || '')]; if (bb) Array.prototype.slice.call(arguments, 2).forEach(function (x) { if (typeof x === 'string' && bb.d[x]) delete bb.d[x]; }); } catch (e) { }
+    }
+    if (fn !== 'apiCustDetail' || key !== KEY || !id) return c0.apply(this, arguments);
+    var b = B[as || ''], hit = b && b.d[id];
+    if (!hit) { load(as); return c0.apply(this, arguments); }
+    var sj = JSON.stringify(hit);
+    c0.apply(this, arguments).then(function (d) {
+      b.d[id] = d;
+      try { if (JSON.stringify(d) === sj) return; } catch (e) { }
+      if (S.cur && String(S.cur.id) === String(id) && document.querySelector('#layer .sheet') && !typing()) { try { custDraw(d); } catch (e) { } }
+    }).catch(function () { });
+    return Promise.resolve(JSON.parse(sj));
+  };
+  var r0 = render;
+  render = function () { var o = r0.apply(this, arguments); setTimeout(function () { try { load(S.as || ''); } catch (e) { } }, 1200); return o; };
+})();
+
 </script>
 <script>
 /* v367 · 지점장: 지점원 개인 앱 링크 + 「공유 목록 설정」 안내를 카톡으로 한 명씩 보내기 (지점장님이 직접 카톡에서 보내요) */
