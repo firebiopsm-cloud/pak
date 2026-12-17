@@ -4187,10 +4187,17 @@ function apNowList() {
 function apNowCard() {
   var l = apNowList(); if (!l.length) return '';
   return l.map(function (v) {
-    return '<div class="card" style="width:calc(100% - 40px);margin-top:10px;display:flex;align-items:center;gap:10px;border:1.5px solid var(--g);background:#F0F8F5"><span style="font-size:22px">📍</span><div style="flex:1;min-width:0"><b>' + esc(v.time) + ' ' + esc(v.name) + ' 고객님 방문</b><div class="mute" style="font-size:12.5px">' + esc(v.place || '도착하면 눌러 주세요') + '</div></div><button class="btn pri" style="min-height:40px;padding:0 12px" data-apnow="' + esc(v.id) + '">도착 · 인증</button></div>';
+    return '<div class="card" style="width:calc(100% - 40px);margin-top:10px;display:flex;align-items:center;gap:10px;border:1.5px solid var(--g);background:#F0F8F5"><span style="font-size:22px">📍</span><div style="flex:1;min-width:0"><b>' + esc(v.time) + ' ' + esc(v.name) + ' 고객님 방문</b><div class="mute" style="font-size:12.5px">' + esc(v.place || '도착하면 눌러 주세요') + '</div></div><div style="display:flex;flex-direction:column;gap:6px"><button class="btn pri" style="min-height:40px;padding:0 12px" data-apnow="' + esc(v.id) + '">도착 · 인증</button><button class="btn" style="min-height:32px;padding:0 8px;font-size:12px" data-applace="' + esc(v.id) + '">📍 장소 바꾸기</button></div></div>';
   }).join('');
 }
 function apNowBind() {
+  document.querySelectorAll('[data-applace]').forEach(function (b) {   /* v379: 약속 장소가 바뀌면 여기서 바꾸고 그 장소에서 도착 인증 */
+    b.onclick = function () {
+      var id = b.dataset.applace, v = ((S.data.home.brief || {}).visits || []).filter(function (x) { return x.id === id; })[0] || {};
+      var p = prompt('바뀐 약속 장소 주소를 넣어 주세요 (예: 경기 하남시 미사대로 750 스타필드 하남)', v.place || ''); if (!p || p.trim().length < 4) return;
+      b.disabled = true; call('apiApPlace', KEY, S.as, id, p.trim()).then(function (r) { v.place = r.place; toast('장소를 바꿨어요 · 도착하면 「도착 · 인증」을 눌러 주세요'); renderBehind(); }).catch(function (e) { b.disabled = false; toast(e.message || e); });
+    };
+  });
   document.querySelectorAll('[data-apnow]').forEach(function (b) {
     b.onclick = function () {
       if (!navigator.geolocation) { toast('이 화면에서는 위치를 쓸 수 없어요'); return; }
@@ -10113,7 +10120,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12171349aec371';
+  var BUILD = '1217140418c023';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
