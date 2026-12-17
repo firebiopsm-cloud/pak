@@ -1691,6 +1691,7 @@ function callSheet(id, mode) {
       return '<button class="btn' + (r === '청약' ? ' pri' : '') + '" data-res="' + r + '">' + ({ 'AP확보': 'AP 확보', 'PT완료': 'PT 완료', 'AP취소': 'AP 취소' }[r] || r) + '</button>';
     }).join('') + '</div>' +
     (apMode ? '' : '<div class="note" style="margin-top:8px;font-size:12px;line-height:1.5">📅 AP 확보 → 날짜·시간만 넣으면 캘린더 자동 등록</div>') +
+    (apMode && c.phone ? '<button class="btn" style="width:100%;margin-top:8px;border-color:#9DB6DE;color:#1F4E96" id="etaBtn">🚗 도착 예정 알리기</button><div id="etaBox"></div>' : '') +
     (apMode ? '<button class="btn" style="width:100%;margin-top:8px" id="visitBtn">방문 도착 기록</button>' : '') +
     '<div class="lbl">짧은 메모 (선택)</div><textarea id="memo" placeholder="예: 다음 주 화요일 오후 재통화 요청"></textarea>' +
     '<button class="btn" style="width:100%;margin-top:10px;border-style:dashed;color:var(--mute)" id="closeBtn">닫기</button>';
@@ -1701,6 +1702,15 @@ function callSheet(id, mode) {
   var rb = document.getElementById('rpBtn'); if (rb) rb.onclick = function () { reportSheet(c.id, c.visit); };
   var sb = document.getElementById('schBtn'); if (sb) sb.onclick = function () { S.apBackFn = null; apSheet(c, '', c.status === 'AP확보' ? 'AP확보' : '재방문'); };
   var vb = document.getElementById('visitBtn'); if (vb) vb.onclick = function () { visitSheet(c, function () { callSheet(c.id); }); };
+  var eb = document.getElementById('etaBtn'); if (eb) eb.onclick = function () {   /* v372: AP 가는 길 도착 예정 문자 (직접 보내기) */
+    var who = S.data.who || S.data.me.name, box = document.getElementById('etaBox');
+    var txt = function (m) { return c.name + ' 고객님, 안녕하세요. 에이플러스에셋 서울중앙지점 ' + who + '입니다.\n약 ' + m + '분 뒤 도착 예정입니다. 조금 뒤 뵙겠습니다 🙂'; };
+    box.innerHTML = '<div class="mute" style="font-size:12.5px;margin:8px 0 4px">몇 분 뒤 도착하세요? 누르면 문자가 열려요 · 확인하고 보내 주세요</div><div class="g3">' +
+      [10, 20, 30].map(function (m) { return '<a class="btn" data-eta="' + m + '" href="' + smsUrl(c.phone, txt(m)) + '" target="_top">' + m + '분</a>'; }).join('') + '</div>' +
+      '<a class="btn soft" style="width:100%;margin-top:6px" data-etacall="1" href="tel:' + digits(c.phone) + '" target="_top">📞 전화로 알리기</a>';
+    box.querySelectorAll('[data-eta]').forEach(function (a) { a.addEventListener('click', function () { call('apiEtaLog', KEY, S.as, c.id, Number(a.dataset.eta), '문자').catch(function () { }); }); });
+    var ec = box.querySelector('[data-etacall]'); if (ec) ec.addEventListener('click', function () { S.etaCall = c.id; call('apiEtaLog', KEY, S.as, c.id, 0, '전화').catch(function () { }); });
+  };
   // 네이버지도·T맵: 시트를 여는 순간 방문 주소 좌표를 받아 두고, 누르면 바로 길찾기
   prepNav(dest);
   document.querySelectorAll('[data-res]').forEach(function (b) {
@@ -10086,7 +10096,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121709005f9555';
+  var BUILD = '12170906a7a72b';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
