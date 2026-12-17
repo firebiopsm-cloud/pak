@@ -10120,7 +10120,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12171929c0eb70';
+  var BUILD = '12180513641b63';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -16368,6 +16368,66 @@ document.addEventListener('click', function (e) {
   setInterval(function () { poll(false); }, 15000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(function () { poll(true); }, 300); });
   window.addEventListener('focus', function () { setTimeout(function () { poll(true); }, 300); });
+})();
+/* v381 · 가짜 위치 걸러내기: AP 도착 인증 때 위치를 3번 받아 함께 보냄 · 의심 건은 지점장 확인 대기 */
+(function () {
+  var G = navigator.geolocation; if (!G) return;
+  var gcp = G.getCurrentPosition.bind(G);
+  window.__lastPos = null;
+  try { G.getCurrentPosition = function (ok, bad, opt) { return gcp(function (p) { window.__lastPos = p; ok && ok(p); }, bad, opt); }; } catch (e) { }
+  var one = function () { return new Promise(function (res) { var done = false; setTimeout(function () { if (!done) { done = true; res(null); } }, 5000);
+    gcp(function (p) { if (!done) { done = true; res(p); } }, function () { if (!done) { done = true; res(null); } }, { enableHighAccuracy: true, maximumAge: 0, timeout: 5000 }); }); };
+  var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  var call0 = call;
+  call = function (fn) {
+    if (fn !== 'apiApCheck' || arguments.length > 6) return call0.apply(this, arguments);
+    var args = Array.prototype.slice.call(arguments), p0 = window.__lastPos;
+    toast('📍 위치를 한 번 더 확인하고 있어요…');
+    var smp = []; if (p0) smp.push([p0.coords.latitude, p0.coords.longitude, Math.round(p0.coords.accuracy || 0)]);
+    return wait(1200).then(one).then(function (p) { if (p) smp.push([p.coords.latitude, p.coords.longitude, Math.round(p.coords.accuracy || 0)]); return wait(1200); }).then(one).then(function (p) {
+      if (p) smp.push([p.coords.latitude, p.coords.longitude, Math.round(p.coords.accuracy || 0)]);
+      var meta = { acc: p0 ? Math.round((p0.coords.accuracy || 0) * 10) / 10 : '', alt: p0 && p0.coords.altitude, samples: smp };
+      while (args.length < 6) args.push(undefined);
+      args[6] = meta;
+      return call0.apply(null, args);
+    }).then(function (r) {
+      if (r && r.hold) setTimeout(function () { toast('⚠ 위치 확인이 필요해요 · 지점장님이 확인하면 점수가 들어가요'); }, 1600);
+      return r;
+    });
+  };
+
+  /* 톡톡 현황(지점장): 📍 위치 확인 대기 */
+  var rb1 = window.reqBoardHtml;
+  if (rb1) window.reqBoardHtml = function (who) {
+    var h = rb1.apply(this, arguments);
+    try {
+      if (!S.rqb || !S.rqb.acHold || !S.rqb.acHold.length || !(S.data && S.data.me.role === '지점장')) return h;
+      var L = S.rqb.acHold.filter(function (a) { return !who || a.who === who; }); if (!L.length) return h;
+      var bs = 'border-radius:99px;padding:4px 12px;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap';
+      var box = '<div id="acHoldBox" style="margin:10px 0;padding:10px 12px;border:1.5px solid #E3B34A;background:#FFF9E8;border-radius:14px">' +
+        '<div style="font-weight:900;color:#7A5A00;margin-bottom:6px">📍 위치 확인 대기 ' + L.length + '건 <span class="mute" style="font-weight:600;font-size:11.5px">· 가짜 위치가 의심돼 점수를 멈춰 둔 인증이에요</span></div>' +
+        L.map(function (a) {
+          return '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:7px 0;border-top:1px solid #F0E2B8">' +
+            '<b>' + esc(a.who) + '</b><span>' + esc(a.kind) + ' · ' + esc(a.name || a.cid) + '</span><span class="mute" style="font-size:12px">' + esc(String(a.at).slice(5, 16)) + '</span>' +
+            '<span style="flex-basis:100%;font-size:12px;color:#7A5A00">' + esc((a.why.split('⚠ 위치 확인 필요:')[1] || a.why).trim()) + '</span>' +
+            '<button data-acok="' + a.row + '" style="border:0;background:#0F6B55;color:#fff;' + bs + '">✅ 인정 (+3점)</button>' +
+            '<button data-acno="' + a.row + '" style="border:1.5px solid #B42318;background:#fff;color:#B42318;' + bs + '">❌ 불인정</button></div>';
+        }).join('') + '</div>';
+      var k = h.indexOf('<div class="lbl" style="margin-top:12px">');
+      return k < 0 ? h + box : h.slice(0, k) + box + h.slice(k);
+    } catch (e) { return h; }
+  };
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-acok],[data-acno]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var ok = !!b.dataset.acok, row = b.dataset.acok || b.dataset.acno;
+    b.disabled = true;
+    call('apiAcDecide', KEY, row, ok).then(function (r) {
+      if (S.rqb) S.rqb.acHold = r.hold || [];
+      toast(ok ? '✅ 인정했어요 · 점수가 들어가요' : '❌ 불인정했어요');
+      var line = b.parentNode; if (line) { line.style.opacity = '.45'; line.querySelectorAll('button').forEach(function (x) { x.remove(); }); line.insertAdjacentHTML('beforeend', '<b style="color:' + (ok ? '#0F6B55' : '#B42318') + '">' + (ok ? '인정함' : '불인정함') + '</b>'); }
+    }).catch(function (m) { b.disabled = false; toast(String(m && m.message || m)); });
+  }, true);
 })();
 </script>
 <script>
