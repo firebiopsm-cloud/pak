@@ -274,7 +274,7 @@ function callBase_(fn) {
   if (fn === 'apiTalkSend' && typeof args[2] === 'string') {
     var mk = args[2].replace(/(\d{6})\s*-?\s*([1-8])\d{6}(?!\d)/g, '$1-$2●●●●●●');
     /* v337: 서버에는 전체 번호로 보냄(서버가 따로 보관 · 화면엔 그대로) · 파이어베이스 바로 전달만 가림 */
-    try { if (window.tkLiveSend) window.tkLiveSend(args[1], mk); } catch (e) { }
+    try { if (window.tkLiveSend && mk === args[2]) window.tkLiveSend(args[1], mk); } catch (e) { }   /* v378: 주민번호가 든 글은 파이어베이스로 안 보내고 서버로만 → 화면엔 전체 번호 */
   }
   if (!IN_GAS) {
     return fetch(APP_URL, { method: 'POST', body: JSON.stringify({ fn: fn, args: args, mode: S.cmView ? 'cm' : '', cmf: S.cmF || '' }) })
@@ -10113,7 +10113,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121713277815d2';
+  var BUILD = '12171349aec371';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -10958,7 +10958,7 @@ document.addEventListener('click', function (e) {
     var inp = document.getElementById('tkIn'), v = inp ? inp.value.trim() : '';
     if (!v || v === skip || !looks(v)) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    openSheet('<h4>👤 고객 정보 같아요</h4><div class="sub">가망고객으로 바로 등록할까요?</div><div class="card" style="margin:10px 0 0;padding:10px 12px;font-size:13px;white-space:pre-wrap;max-height:140px;overflow:auto">' + esc(v.replace(/(\d{6})\s*-?\s*([1-8])\d{6}/g, '$1-$2●●●●●●')) + '</div>' +
+    openSheet('<h4>👤 고객 정보 같아요</h4><div class="sub">가망고객으로 바로 등록할까요?</div><div class="card" style="margin:10px 0 0;padding:10px 12px;font-size:13px;white-space:pre-wrap;max-height:140px;overflow:auto">' + esc(v) + '</div>' +
       '<button class="btn pri" id="lkReg" style="width:100%;margin-top:12px;min-height:52px;font-size:16px">👤 가망고객으로 등록</button><button class="btn" id="lkSend" style="width:100%;margin-top:8px">💬 그냥 톡으로 보내기</button>');
     document.getElementById('lkReg').onclick = function () { inp.value = ''; S.tkDraft = ''; readSheet([], v); };
     document.getElementById('lkSend').onclick = function () { closeSheet(); skip = v; var b = document.getElementById('tkSend'); if (b) b.click(); setTimeout(function () { skip = ''; }, 1500); };
@@ -16045,7 +16045,7 @@ document.addEventListener('click', function (e) {
     if (kind === '고객정보') {
       closeSheet(); learn({ kind: kind, name: r.name });
       var t = [r.name, r.rrn ? r.rrn.slice(0, 6) + '-' + r.rrn.slice(6) : (r.birth || ''), r.phone, r.addr, r.job].filter(Boolean).join('\n');
-      say('ai', '👤 고객등록 요청서 채웠어요' + (r.name ? '\n✓ 이름 ' + r.name : '') + (r.rrn || r.birth ? '\n✓ ' + (r.rrn ? r.rrn.slice(0, 6) + '-' + r.rrn.slice(6, 7) + '******' : r.birth) : '') + (r.phone ? '\n✓ ' + r.phone : '') + (r.addr ? '\n✓ ' + r.addr : '') + (r.job ? '\n✓ ' + r.job : '') + '\n보험사만 고르고 「요청」을 눌러 주세요');
+      say('ai', '👤 고객등록 요청서 채웠어요' + (r.name ? '\n✓ 이름 ' + r.name : '') + (r.rrn || r.birth ? '\n✓ ' + (r.rrn ? r.rrn.slice(0, 6) + '-' + r.rrn.slice(6) : r.birth) : '') + (r.phone ? '\n✓ ' + r.phone : '') + (r.addr ? '\n✓ ' + r.addr : '') + (r.job ? '\n✓ ' + r.job : '') + '\n보험사만 고르고 「요청」을 눌러 주세요');
       U = null; tkNewCust(r.name || '');
       setTimeout(function () {
         var np = document.getElementById('ncPaste'); if (np && t) { np.value = t; try { np.dispatchEvent(new Event('input')); } catch (x) { } }
