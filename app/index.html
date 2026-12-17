@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="서울중앙지점">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
+<script>/* v374: 아이폰은 manifest를 빼서 「홈 화면에 추가」가 지금 주소(개인 링크 ?k=)를 그대로 쓰게 */try{if(/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)){var _m=document.querySelector('link[rel="manifest"]');if(_m)_m.parentNode.removeChild(_m);}}catch(e){}</script>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="favicon.png">
 <style>
@@ -60,7 +61,16 @@ h1{margin:18px 0 0;text-align:center;font-size:23px;line-height:1.35}
   if (new URLSearchParams(location.search).get('app') === '2') mainUrl += '&app=2';   /* V2 아이콘(공유 받기 되는 새 설치)으로 열었는지 */   /* 카톡 등에서 「공유」로 보낸 파일 → 톡톡이 */
 
   if (!k) {
-    root.innerHTML = '<img class="ico" src="icon-192.png" alt=""><h1>서울중앙지점</h1><div class="err">개인 링크로 들어와 주세요.<br>지점장님께 받은 카톡 링크를 다시 눌러 주세요.</div>';
+    root.innerHTML = '<img class="ico" src="icon-192.png" alt=""><h1>서울중앙지점</h1><div class="err">개인 링크로 들어와 주세요.<br>지점장님께 받은 카톡 링크를 다시 눌러 주세요.</div>' +
+      '<div style="margin:16px 4px 0;font-size:15px;line-height:1.6;color:#333">홈 화면 아이콘에서 이 화면이 나오면<br>카톡의 개인 링크를 <b>길게 눌러 복사</b>한 뒤 아래에 붙여 넣어 주세요.</div>' +
+      '<input id="kIn" placeholder="https://firebiopsm-cloud.github.io/pak/app/?k=…" style="width:100%;box-sizing:border-box;margin-top:10px;min-height:50px;border:1.5px solid #cfd8d4;border-radius:12px;padding:0 12px;font-size:15px">' +
+      '<button id="kGo" style="width:100%;margin-top:10px;min-height:52px;border:0;border-radius:12px;background:#11695a;color:#fff;font-size:17px;font-weight:800">들어가기</button>';
+    document.getElementById('kGo').onclick = function () {   /* v374: 아이폰 홈 화면 아이콘은 사파리와 저장 공간이 달라서 링크를 한 번 넣어 줘야 함 */
+      var v = document.getElementById('kIn').value, m = /[?&]k=([A-Za-z0-9]{8,64})/.exec(v) || /^\s*([A-Za-z0-9]{8,64})\s*$/.exec(v);
+      if (!m) { alert('개인 링크를 확인해 주세요'); return; }
+      try { localStorage.setItem('k', m[1]); } catch (e) { }
+      location.replace('main.html?k=' + encodeURIComponent(m[1]) + '&nv=' + Date.now() + (standalone ? '&src=home' : ''));
+    };
     return;
   }
   // 홈 화면 아이콘으로 열면 바로 앱으로
