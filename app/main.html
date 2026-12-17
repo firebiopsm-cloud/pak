@@ -10120,7 +10120,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '1217140418c023';
+  var BUILD = '12171929c0eb70';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -16217,6 +16217,157 @@ document.addEventListener('click', function (e) {
     }).catch(function () { });
   };
   go();
+})();
+
+/* v380 · ① PC 오른쪽 보조 칸 닫기(✕) · 열린 창마다 ✕ ② 톡톡 현황 미처리 정리 ③ 고객정보 직업 ④ 요청 목록 15초마다 저절로 */
+(function () {
+  /* ① PC 오른쪽 보조 칸 */
+  var css = document.createElement('style');
+  css.textContent = '#paneX,#paneO{display:none}' +
+    '@media (min-width:1100px){' +
+    'body:not(.wide):not(.paneOff) #paneX{display:flex}' +
+    '#paneX{position:fixed;top:10px;right:14px;z-index:4;align-items:center;gap:4px;border:1.5px solid #C9D6D1;background:#fff;color:#40504B;border-radius:99px;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.08)}' +
+    '#paneX:hover{border-color:#0F6B55;color:#0F6B55}' +
+    'body.railOn #paneX{right:98px}' +
+    'body.paneOff #paneHint{display:none!important}' +
+    'body.paneOff .wrap{margin-right:0!important}' +
+    'body.paneOff.railOn .wrap{margin-right:84px!important}' +
+    'body.paneOff:not(.wide) #paneO{display:block}' +
+    '#paneO{position:fixed;right:0;top:46%;z-index:4;writing-mode:vertical-rl;border:1.5px solid #0F6B55;border-right:0;background:#fff;color:#0F6B55;border-radius:12px 0 0 12px;padding:12px 6px;font:inherit;font-size:12.5px;font-weight:900;cursor:pointer;box-shadow:-2px 1px 6px rgba(0,0,0,.08)}' +
+    'body.railOn #paneO{right:84px}' +
+    '#layer .sheet .shX{position:sticky;top:-8px;float:right;z-index:5;margin:-8px -10px 0 8px;width:34px;height:34px;border-radius:50%;border:1.5px solid #C9D6D1;background:#fff;color:#40504B;font-size:17px;font-weight:900;line-height:1;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.08)}' +
+    '#layer .sheet .shX:hover{border-color:#0F6B55;color:#0F6B55}' +
+    '}' +
+    '@media (max-width:1099px){#layer .sheet .shX{display:none}}';
+  document.head.appendChild(css);
+  var KEYP = 'paneOff_v380';
+  var off = false; try { off = localStorage.getItem(KEYP) === '1'; } catch (e) { }
+  var setOff = function (v) { off = v; try { localStorage.setItem(KEYP, v ? '1' : ''); } catch (e) { } document.body.classList.toggle('paneOff', v); };
+  var x = document.createElement('button'); x.id = 'paneX'; x.type = 'button'; x.title = '오른쪽 칸 닫기'; x.innerHTML = '✕ 오른쪽 칸 닫기';
+  var o = document.createElement('button'); o.id = 'paneO'; o.type = 'button'; o.title = '오른쪽 칸 다시 열기'; o.textContent = '◀ 오른쪽 칸 열기';
+  x.onclick = function () { setOff(true); };
+  o.onclick = function () { setOff(false); };
+  document.body.appendChild(x); document.body.appendChild(o);
+  if (off) document.body.classList.add('paneOff');
+  /* 열린 창(.sheet)마다 오른쪽 위 ✕ */
+  var layer = document.getElementById('layer');
+  var addX = function () {
+    var sh = layer && layer.querySelector('.sheet'); if (!sh || sh.querySelector(':scope > .shX')) return;
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'shX'; b.title = '닫기'; b.textContent = '✕';
+    b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); closeSheet(); };
+    sh.insertBefore(b, sh.firstChild);
+  };
+  if (layer && window.MutationObserver) new MutationObserver(addX).observe(layer, { childList: true });
+
+  /* ② 톡톡 현황: 미처리 요청 정리 (조용히 닫기 · 톡 알림 없음) */
+  var boss = function () { return !!(S.data && S.data.me.role === '지점장' && !S.asRole); };
+  var sty = 'border-radius:99px;padding:3px 10px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap';
+  var bq0 = window.bqBtns;
+  if (bq0) window.bqBtns = function (id) {
+    var h = bq0.apply(this, arguments); if (!boss()) return h;
+    return h + '<button data-rqx="' + esc(id) + '" title="요청한 분께 알림 없이 목록에서 빼요" style="margin-left:4px;border:1px solid #C9D6D1;background:#F6F8F7;color:#5B6B66;' + sty + '">🗑 정리</button>';
+  };
+  var rb0 = window.reqBoardHtml;
+  if (rb0) window.reqBoardHtml = function (who) {
+    var h = rb0.apply(this, arguments);
+    try {
+      if (!h || !boss() || !S.rqb) return h;
+      var L = S.rqb.list.filter(function (x) { return x.st !== '완료' && x.id && (!who || x.by === who); });
+      if (!L.length) return h;
+      var n1 = L.filter(function (x) { return x.age >= 24; }).length, n3 = L.filter(function (x) { return x.age >= 72; }).length;
+      var btn = function (k, n, lab) { return n ? '<button data-rqxall="' + k + '" style="border:1.5px solid #B4561E;background:#fff;color:#B4561E;' + sty + ';padding:5px 12px">' + lab + ' ' + n + '건 정리</button>' : ''; };
+      var bar = '<div id="rqxBar" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 2px;padding:8px 10px;background:#FFF7F0;border-radius:12px;font-size:12.5px">' +
+        '<b style="color:#7A3A12">🗂 미처리 ' + L.length + '건</b>' + btn('72', n3, '3일 넘은') + btn('24', n1, '하루 넘은') + btn('0', L.length, '전부') +
+        '<span class="mute" style="font-size:11.5px;flex-basis:100%">정리하면 「완료(지점장 정리)」로 닫혀 목록에서 빠져요 · 요청한 분께 톡은 안 가요 · 기록은 시트에 남아요</span></div>';
+      var k = h.lastIndexOf('<div class="lbl" style="margin-top:12px">');
+      if (k < 0) return h + bar;
+      var e2 = h.indexOf('</div>', k) + 6;
+      return h.slice(0, e2) + bar + h.slice(e2);
+    } catch (e) { return h; }
+  };
+  var closeIds = function (ids, b) {
+    b.disabled = true; var t0 = b.textContent; b.textContent = '정리 중…';
+    call('apiReqClose', KEY, ids).then(function (r) {
+      if (r && r.board) S.rqb = r.board;
+      toast('🗂 ' + (r ? r.n : ids.length) + '건 정리했어요');
+      S.srList = null;
+      if (b.closest('#layer')) { var row = b.closest('div'); if (row) { row.style.opacity = '.4'; b.outerHTML = '<b style="margin-left:6px;color:#5B6B66">정리됨</b>'; } }
+      else render();
+    }).catch(function (m) { b.disabled = false; b.dataset.armed = ''; b.textContent = t0; toast(String(m && m.message || m)); });
+  };
+  var arm = function (b, lab) {
+    if (b.dataset.armed === '1') return true;
+    var t0 = b.textContent; b.dataset.armed = '1'; b.textContent = lab;
+    setTimeout(function () { if (b.isConnected && !b.disabled && b.dataset.armed === '1') { b.dataset.armed = ''; b.textContent = t0; } }, 4000);
+    return false;
+  };
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest) return;
+    var b = e.target.closest('[data-rqx]'), a = e.target.closest('[data-rqxall]');
+    if (!b && !a) return;
+    e.preventDefault(); e.stopPropagation();
+    if (b) { if (!arm(b, '한 번 더 누르면 정리')) return; closeIds([b.dataset.rqx], b); return; }
+    var hrs = Number(a.dataset.rqxall), who = S.rqWho || '';
+    var ids = ((S.rqb && S.rqb.list) || []).filter(function (x) { return x.st !== '완료' && x.id && x.age >= hrs && (!who || x.by === who); }).map(function (x) { return x.id; });
+    if (!ids.length) { toast('정리할 요청이 없어요'); return; }
+    if (!arm(a, '한 번 더 누르면 ' + ids.length + '건 정리')) return;
+    closeIds(ids, a);
+  }, true);
+
+  /* ③ 고객정보 고치기: 직업 칸 (고객 메모에 「직업: …」로 남김) */
+  S.jobSet = S.jobSet || {};
+  if (typeof drawCustEdit === 'function') {
+    var dce = drawCustEdit;
+    drawCustEdit = function (r, back) {
+      var res = dce.apply(this, arguments);
+      try {
+        var sv = document.getElementById('ceSave'); if (!sv || document.getElementById('ceJ')) return res;
+        var c = r.cust || {}, cur = S.jobSet[c.id] || c.job || '';
+        var w = document.createElement('div');
+        w.innerHTML = '<div class="lbl" style="margin-top:10px">직업</div><input class="fld" id="ceJ" value="' + esc(cur) + '" placeholder="예: 사무직, 자영업, 간호사, 택시기사">';
+        sv.parentNode.insertBefore(w, sv);
+        var o1 = sv.onclick;
+        sv.onclick = function () {
+          var j = document.getElementById('ceJ').value.trim().slice(0, 60);
+          var jobCh = j && j !== cur;
+          var other = (document.getElementById('ceP').value.trim() !== String(c.phone || '')) || (document.getElementById('ceA').value.trim() !== String(c.addr || '')) ||
+            ((document.getElementById('ceR') || {}).value || '').trim() || ((document.getElementById('ceB') || {}).value || '').trim();
+          if (jobCh) call('apiAddMemo', KEY, S.as, c.id, '직업: ' + j).then(function () { S.jobSet[c.id] = j; if (!other) toast('직업을 저장했어요 · 고객 메모에 남아요'); var f = document.getElementById('ceJ'); if (f) f.value = j; }).catch(toast);
+          if (other) return o1 && o1.apply(this, arguments);
+          if (!jobCh) toast('바뀐 내용이 없어요');
+        };
+      } catch (e) { }
+      return res;
+    };
+  }
+
+  /* ④ 실장·매니저: 새 요청이 들어오면 15초 안에 화면에 (새로고침 안 눌러도) */
+  var secLike = function () { return !!(S.data && !mirror() && (isSec() || ['콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0)); };
+  var sig = function (l) { return ((l && l.work) || []).map(function (x) { return x.id + ':' + x.st; }).join(','); };
+  var busy = false, lastSig = '';
+  var poll = function (force) {
+    if (busy || !secLike() || (document.hidden && !force)) return;
+    if (document.querySelector('#layer .sheet')) return;
+    var a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value) return;
+    busy = true;
+    call('apiSupList', KEY, S.asSupName || S.as || '').then(function (l) {
+      busy = false;
+      var s1 = sig(l), s0 = lastSig || sig(S.srList); lastSig = s1;
+      if (!S.srList || s1 !== s0) {
+        var before = {}; ((S.srList && S.srList.work) || []).forEach(function (x) { before[x.id] = 1; });
+        var nw = (l.work || []).filter(function (x) { return !before[x.id] && x.st !== '완료'; }).length;
+        S.srList = l;
+        if (S.srList && nw && s0) toast('🔔 새 요청 ' + nw + '건이 들어왔어요');
+        if (document.querySelector('#layer .sheet')) return;
+        if (S.tab === 'sup') { var ap = document.getElementById('app'); if (ap && typeof supTabHtml === 'function') { var y = window.scrollY; ap.innerHTML = supTabHtml(); bind(); window.scrollTo(0, y); } }
+        else if (S.tab === 'talk') { try { talkDraw(false); } catch (e) { } }
+        else { try { renderBehind(); } catch (e) { } }
+      }
+    }).catch(function () { busy = false; });
+  };
+  setInterval(function () { poll(false); }, 15000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(function () { poll(true); }, 300); });
+  window.addEventListener('focus', function () { setTimeout(function () { poll(true); }, 300); });
 })();
 </script>
 <script>
