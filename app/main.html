@@ -10125,7 +10125,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '1218185348beab';
+  var BUILD = '121820184c5506';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -16982,6 +16982,53 @@ document.addEventListener('click', function (e) {
 /* v391 · 청구 서류 용량: 서포트 요청(보험금 청구)·톡톡 📎 고객 자료도 원본 그대로 · 파일당 20MB · 안내 문구 「사진·PDF 원본 그대로 · 파일당 20MB까지」 (본문 수정: supFiles·srFile 보내기·memFileSheet) */
 
 /* v392 · 보험금 청구 서류(PDF 포함) 파일당 30MB까지 (요청 한 번 50MB 한도 안 · 서버도 30MB) · 30MB 넘는 사진만 고화질로 다시 저장 */
+
+
+/* v393 · 탭 누를 때 「저장본 먼저 보여주기」: 이번에 앱을 켠 뒤 받은 목록은 기억해 두고(휴대폰에 저장 안 함 · 메모리만) 바로 보여 준 뒤, 뒤에서 새로 받아 바뀐 것만 다시 그림 · 위에 「🔄 새 내용 확인 중…」 */
+(function () {
+  if (typeof callBase_ !== 'function' || callBase_.__v393) return;
+  var APPLY = {
+    apiSupList: function (d) { S.srList = d; },
+    apiHomeTop: function (d) { S.top = d; },
+    apiProspects: function (d) { S.pros = d; },
+    apiTransferBoard: function (d) { S.tfb = d; },
+    apiMyCusts: function (d) { S.myCusts = d; }
+  };
+  var READ = { apiSupList: 1, apiHomeTop: 1, apiProspects: 1, apiTransferBoard: 1, apiMyCusts: 1, apiTalkList: 1, apiTalkRooms: 1, apiCmFeed: 1, apiAvatars: 1, apiBadge: 1, apiTalkPing: 1, apiStaffTargets: 1, apiLedgerList: 1, apiNotices: 1, apiReqBoard: 1, apiMyPerf: 1, apiAccList: 1, apiDocList: 1, apiSupDetails2: 1, apiBootstrap: 1 };
+  var M = {}, bg = 0, FRESH = 20000, MAXAGE = 10 * 60000;
+  var chip = function () {
+    var c = document.getElementById('v393chip');
+    if (!bg) { if (c) c.remove(); return; }
+    if (c) return;
+    c = document.createElement('div'); c.id = 'v393chip'; c.textContent = '🔄 새 내용 확인 중…';
+    c.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + 66px);left:50%;transform:translateX(-50%);z-index:9000;background:#0F6B55;color:#fff;font-size:12.5px;font-weight:700;padding:5px 13px;border-radius:20px;box-shadow:0 2px 8px rgba(0,0,0,.22);pointer-events:none;opacity:.95';
+    document.body.appendChild(c);
+  };
+  var cp = function (d) { try { return JSON.parse(JSON.stringify(d)); } catch (e) { return d; } };
+  var o = callBase_;
+  var w = function (fn) {
+    var args = Array.prototype.slice.call(arguments, 1), self = this, raw = arguments;
+    if (!READ[fn]) { M = {}; return o.apply(self, raw); }          /* 저장·수정 요청이 나가면 기억 지움 */
+    if (!APPLY[fn]) return o.apply(self, raw);
+    var k = fn + '|' + JSON.stringify(args), m = M[k], now = Date.now();
+    var fetch = function () {
+      return o.apply(self, raw).then(function (d) { M[k] = { d: cp(d), t: Date.now(), sv: M[k] && M[k].sv }; return d; });
+    };
+    if (!m || now - m.t > MAXAGE || now - (m.sv || 0) < 1500) return fetch();  /* 같은 요청이 1.5초 안에 또 오면(화면이 연달아 다시 그릴 때) 예전처럼 서버로 */
+    m.sv = now; window.__v393n = (window.__v393n || 0) + 1;
+    if (now - m.t > FRESH && !m.bg) {
+      m.bg = 1; bg++; chip();
+      var old = JSON.stringify(m.d);
+      fetch().then(function (d) {
+        if (JSON.stringify(d) !== old) { try { APPLY[fn](d); render(); } catch (e) { } }
+      }, function () { }).then(function () { m.bg = 0; bg = Math.max(0, bg - 1); chip(); });
+    }
+    return Promise.resolve(cp(m.d));
+  };
+  w.__v393 = 1; callBase_ = w; window.callBase_ = w;
+  /* 🔄 새로고침을 누르면 기억을 지우고 진짜로 새로 받음 */
+  document.addEventListener('click', function (e) { var b = e.target && e.target.closest && e.target.closest('#gRf'); if (b) M = {}; }, true);
+})();
 
 </script>
 <script>
