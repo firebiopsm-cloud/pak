@@ -10125,7 +10125,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121820184c5506';
+  var BUILD = '12182105968765';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -17028,6 +17028,171 @@ document.addEventListener('click', function (e) {
   w.__v393 = 1; callBase_ = w; window.callBase_ = w;
   /* 🔄 새로고침을 누르면 기억을 지우고 진짜로 새로 받음 */
   document.addEventListener('click', function (e) { var b = e.target && e.target.closest && e.target.closest('#gRf'); if (b) M = {}; }, true);
+})();
+
+/* v394 · 지점장 홈 정리(화면 전환 칩·출근 카드 → 「오늘 지점」 카드) · 톡톡이 「🏢 지점 리포트」 7가지(복사만, 자동 발송 없음) */
+(function () {
+  var boss = function () { return S.data && S.data.me && S.data.me.role === '지점장' && !mirror() && !S.asRole && !S.cmView && !S.as; };
+  var man = function (n) { n = Math.round(n || 0); return n >= 10000 ? Math.floor(n / 10000) + '억' + (n % 10000 ? ' ' + (n % 10000).toLocaleString() + '만' : '') : n.toLocaleString() + '만'; };
+  var css = document.createElement('style');
+  css.textContent = '.bR{font-size:13px;line-height:1.55}.bR .h{font-weight:800;font-size:15px;margin:2px 0 6px}.bR .mu{color:#7a8580;font-size:11.5px}' +
+    '.bR .cd{background:#fff;border:1px solid #E3E9E6;border-radius:14px;padding:12px 13px;margin:10px 0}.bR .big{font-size:25px;font-weight:900;color:#0F6B55}' +
+    '.bR .bar{height:12px;border-radius:7px;background:#E5ECE9;position:relative;margin:6px 0 4px;overflow:hidden}.bR .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:7px}.bR .bar b{position:absolute;top:-3px;bottom:-3px;border-left:2px dashed #333}' +
+    '.bR .gr{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}.bR .gr div{background:#F4F7F6;border-radius:10px;padding:7px 6px;text-align:center;font-size:11.5px;color:#555}.bR .gr div b{display:block;font-size:15px;color:#1d2b27}' +
+    '.bR table{width:100%;border-collapse:collapse;font-size:12.5px}.bR td,.bR th{padding:5px 3px;border-bottom:1px solid #EEF1EF;text-align:right}.bR th{color:#7a8580;font-size:11px}.bR td:first-child,.bR th:first-child{text-align:left}' +
+    '.bR .pb{display:inline-block;width:54px;height:7px;border-radius:4px;background:#E5ECE9;vertical-align:middle;position:relative;overflow:hidden}.bR .pb i{position:absolute;left:0;top:0;bottom:0}' +
+    '.bR .g{color:#0F6B55}.bR .y{color:#B07A00}.bR .r{color:#C0392B}.bR .tip{background:#FFF6D6;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:12.3px;color:#5c4400}' +
+    '.bR .kk{background:#FEE500;border-radius:12px;padding:10px 12px;white-space:pre-line;font-size:12.5px;margin-top:8px}' +
+    '.bRm{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.bRm button{border:1.5px solid #0F6B55;background:#fff;color:#0F6B55;border-radius:99px;padding:5px 11px;font-size:12.5px;font-weight:800;cursor:pointer}.bRm button.on{background:#0F6B55;color:#fff}' +
+    '#v394today .rw{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;border-bottom:1px dashed #e3e7e5}#v394today .rw:last-of-type{border:0}';
+  document.head.appendChild(css);
+
+  /* ---------- 데이터 ---------- */
+  var R = { d: null, at: 0, busy: 0, st: null };
+  var need = function (cb) {
+    var n = 0, done = function () { if (--n <= 0) cb(); };
+    if (!S.boss && !S.bossLoading) { n++; S.bossLoading = 1; call('apiBoss', KEY).then(function (b) { S.boss = b; S.bossLoading = 0; done(); }, function () { S.bossLoading = 0; done(); }); }
+    if (!R.d || Date.now() - R.at > 300000) { n++; call('apiBranchReport', KEY).then(function (d) { R.d = d; R.at = Date.now(); done(); }, function (e) { R.err = e && e.message || String(e); done(); }); }
+    if (!R.st) { n++; call('apiStaffTargets', KEY).then(function (d) { R.st = d; done(); }, function () { done(); }); }
+    if (!n) cb();
+  };
+  var wdays = function () {
+    var t = S.data.today, y = +t.slice(0, 4), mo = +t.slice(5, 7) - 1, d0 = +t.slice(8, 10), last = new Date(y, mo + 1, 0).getDate(), past = 0, left = 0;
+    for (var i = 1; i <= last; i++) { var w = new Date(y, mo, i).getDay(); if (w === 0 || w === 6) continue; if (i < d0) past++; else left++; }
+    return { past: past, left: Math.max(1, left), all: past + left };
+  };
+  var rowsB = function () { return (S.boss && S.boss.rows || []).filter(Boolean); };
+  var bar = function (p, col) { return '<span class="pb"><i style="width:' + Math.max(0, Math.min(100, p)) + '%;background:' + col + '"></i></span>'; };
+  var col = function (p) { return p >= 90 ? ['g', '#0F6B55'] : p >= 60 ? ['y', '#E0A800'] : ['r', '#C0392B']; };
+  var kk = function (t, id) { return '<div class="kk" id="' + id + '">' + esc(t) + '</div><button class="btn" data-bRcp="' + id + '" style="width:100%;margin-top:6px">📋 카톡 문구 복사</button><div class="mu" style="margin-top:4px">복사만 돼요 · 자동으로 보내지 않아요</div>'; };
+  var md = function () { return Number(S.data.today.slice(5, 7)) + '/' + Number(S.data.today.slice(8, 10)); };
+
+  /* ---------- 리포트 ---------- */
+  var REP = {
+    today: ['📅 오늘 지점', function () {
+      var rs = rowsB(), bk = (S.boss && S.boss.backs) || {}, inN = rs.filter(function (r) { return bk[r.name]; }).length;
+      var c = 0, a = 0; rs.forEach(function (r) { c += r.today.calls; a += r.today.ap; });
+      var no = rs.filter(function (r) { return !bk[r.name]; }).map(function (r) { return r.name; });
+      var L = rs.slice().sort(function (x, y) { return (y.today.ap - x.today.ap) || (y.today.calls - x.today.calls); });
+      var h = '<div class="cd"><div class="h">📅 오늘 지점 <span class="mu">(' + md() + ')</span></div><div class="gr"><div>출근<b>' + inN + ' / ' + rs.length + '명</b></div><div>오늘 통화<b>' + c + '</b></div><div>오늘 AP<b>' + a + '</b></div></div>' +
+        (no.length ? '<div class="mu" style="margin-top:6px">출근 기록 없는 분: ' + no.map(esc).join(' · ') + '</div>' : '') + '</div>' +
+        '<div class="cd"><div class="h">👥 사람별 오늘</div><table><tr><th>이름</th><th>출근</th><th>통화</th><th>AP</th></tr>' + L.map(function (r) { return '<tr><td>' + esc(r.name) + '</td><td>' + (bk[r.name] ? esc(bk[r.name].time || '✓') : '<span class="r">-</span>') + '</td><td>' + r.today.calls + '</td><td>' + r.today.ap + '</td></tr>'; }).join('') + '</table></div>';
+      return h + kk('[서울중앙지점 오늘 · ' + md() + ']\n출근 ' + inN + '/' + rs.length + '명 · 통화 ' + c + ' · AP ' + a + '\n' + (L[0] && L[0].today.ap ? '🔥 오늘 AP 1등 ' + L[0].name + ' (' + L[0].today.ap + '건)\n' : '') + '오늘도 화이팅! 💪', 'kkT');
+    }],
+    week: ['📈 주간 활동 순위', function () {
+      var rs = rowsB().slice().sort(function (x, y) { return (y.week.ap - x.week.ap) || (y.week.calls - x.week.calls); });
+      var avg = rs.length ? rs.reduce(function (s, r) { return s + r.week.calls; }, 0) / rs.length : 0, low = rs.filter(function (r) { return r.week.calls < avg * 0.4; });
+      var open = {}; ((S.boss && S.boss.open) || []).forEach(function (o) { open[o.owner] = (open[o.owner] || 0) + 1; });
+      var h = '<div class="cd"><div class="h">📈 이번 주 활동 순위 <span class="mu">(' + esc((S.boss && S.boss.week || '').slice(5).replace('-', '/')) + '~' + md() + ')</span></div><table><tr><th>순위</th><th>통화</th><th>AP</th><th>PT</th><th>청약</th></tr>' +
+        rs.map(function (r, i) { var lw = low.indexOf(r) >= 0; return '<tr><td' + (lw ? ' class="r"' : '') + '>' + (lw ? '⚠ ' : (i + 1) + '. ') + esc(r.name) + '</td><td>' + r.week.calls + '</td><td>' + r.week.ap + '</td><td>' + r.week.pt + '</td><td>' + r.week.sub + '</td></tr>'; }).join('') + '</table>' +
+        (low.length ? '<div class="tip">💡 ' + low.map(function (r) { return esc(r.name); }).join('·') + '님은 지점 평균 통화(' + Math.round(avg) + ')의 40%가 안 돼요 · 통화부터 같이 챙겨 주세요</div>' : '') + '</div>';
+      var top = rs.slice(0, 3).map(function (r, i) { return ['🥇', '🥈', '🥉'][i] + ' ' + r.name + ' AP ' + r.week.ap; }).join('  ');
+      return h + kk('[서울중앙지점 이번 주 활동 · ' + md() + ']\n' + top + '\n남은 주말 전까지 AP 하나씩 더! 💪', 'kkW');
+    }],
+    goal: ['🎯 실적·목표 진척', function () {
+      var d = R.d; if (!d) return '<div class="cd">' + esc(R.err || '불러오지 못했어요') + '</div>';
+      var P = d.people.filter(function (p) { return p.goal || p.conv; }), goal = 0, conv = 0, cnt = 0; P.forEach(function (p) { goal += p.goal; conv += p.conv; cnt += p.n || 0; });
+      var w = wdays(), pct = goal ? Math.round(conv / goal * 100) : 0, base = goal ? Math.round(w.past / w.all * 100) : 0, behind = goal ? Math.round(goal * w.past / w.all) - conv : 0;
+      var need = goal > conv ? Math.ceil((goal - conv) / w.left) : 0, fc = w.past ? Math.round(conv / w.past * w.all) : conv;
+      var B = rowsB(), A = {}; B.forEach(function (r) { A[r.name] = r.month; });
+      var h = '<div class="cd"><div class="h">' + Number(d.ym.slice(5)) + '월 지점 실적 <span class="mu">(환산월초 · ' + md() + ' 기준)</span></div>' +
+        '<div style="display:flex;align-items:baseline;gap:8px"><span class="big">' + man(conv) + '</span><span class="mu">/ 목표 ' + (goal ? man(goal) : '없음') + (goal ? ' · <b class="' + col(pct)[0] + '">' + pct + '%</b>' : '') + '</span></div>' +
+        (goal ? '<div class="bar"><i style="width:' + Math.min(100, pct) + '%;background:' + col(pct >= base ? 95 : pct / Math.max(1, base) * 100)[1] + '"></i><b style="left:' + Math.min(100, base) + '%"></b></div><div class="mu">점선 = 오늘까지 있어야 할 위치(' + base + '%) · ' + (behind > 0 ? '<b class="r">' + man(behind) + ' 뒤처짐</b>' : '<b class="g">' + man(-behind) + ' 앞섬</b>') + '</div>' : '<div class="mu">지점원 월간 계획에 목표가 없어요</div>') +
+        '<div class="gr"><div>남은 금액<b>' + (goal ? man(Math.max(0, goal - conv)) : '-') + '</b></div><div>남은 영업일<b>' + w.left + '일</b></div><div>하루 필요<b class="' + (need ? 'r' : 'g') + '">' + (goal ? (need ? man(need) : '달성 🎉') : '-') + '</b></div></div>' +
+        '<div class="gr"><div>이번 달 계약<b>' + (Math.round(cnt * 10) / 10) + '건</b></div><div>이 속도면 마감<b>' + man(fc) + '</b></div><div>지난달 전체<b>' + man(d.prev) + '</b></div></div>' +
+        (goal ? '<div class="tip">💡 이 속도면 마감 ' + Math.round(fc / goal * 100) + '%예요' + (need ? ' · 남은 ' + w.left + '일 동안 하루 ' + man(need) + '씩 필요해요' : ' · 목표 달성 페이스예요 👏') + '</div>' : '') + '</div>';
+      var S2 = d.people.filter(function (p) { return p.goal; }).map(function (p) { p.pct = Math.round(p.conv / p.goal * 100); return p; }).sort(function (a, b) { return b.pct - a.pct; });
+      h += '<div class="cd"><div class="h">👥 사람별 달성률</div><table><tr><th>이름</th><th>실적/목표</th><th>달성</th><th></th></tr>' + S2.map(function (p) { var c = col(p.pct); return '<tr><td>' + esc(p.name) + '</td><td>' + p.conv + '/' + p.goal + '</td><td class="' + c[0] + '"><b>' + p.pct + '%</b></td><td>' + bar(p.pct, c[1]) + '</td></tr>'; }).join('') + '</table>' +
+        '<div class="mu" style="margin-top:4px">단위 만원 · 목표 없는 분: ' + (d.people.filter(function (p) { return !p.goal; }).map(function (p) { return esc(p.name); }).join(', ') || '없음') + '</div></div>';
+      var tot = 0, cos = Object.keys(d.co).map(function (k) { tot += d.co[k]; return [k, d.co[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
+      if (tot) {
+        var kt = 0, ks = Object.keys(d.kind).map(function (k) { kt += d.kind[k]; return [k, d.kind[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
+        h += '<div class="cd"><div class="h">📊 어디서 나왔나 <span class="mu">(보험사별 실적 · 이번 달)</span></div>' + cos.slice(0, 5).map(function (c) { var p = Math.round(c[1] / tot * 100); return '<div style="display:flex;gap:6px;align-items:center;font-size:12px;margin-top:4px"><span style="width:70px">' + esc(c[0]) + '</span><span class="pb" style="width:150px"><i style="width:' + p + '%;background:#0F6B55"></i></span> ' + p + '% · ' + man(c[1] / 10000) + '</div>'; }).join('') +
+          '<div class="mu" style="margin-top:6px">상품: ' + ks.slice(0, 4).map(function (k) { return esc(k[0]) + ' ' + Math.round(k[1] / kt * 100) + '%'; }).join(' · ') + '</div></div>';
+      }
+      var weak = S2.filter(function (p) { return p.pct < 60; }).slice(-4);
+      if (weak.length) {
+        h += '<div class="cd"><div class="h">⚠ 부족한 분들 · 활동과 같이 보기</div><table><tr><th>이름</th><th>달성</th><th>통화</th><th>AP</th><th>원인</th></tr>' + weak.map(function (p) { var m = A[p.name] || { calls: 0, ap: 0 }, why = m.ap >= 4 ? '<span class="y">클로징</span>' : '<span class="r">활동 부족</span>'; return '<tr><td>' + esc(p.name) + '</td><td class="r">' + p.pct + '%</td><td>' + m.calls + '</td><td>' + m.ap + '</td><td>' + why + '</td></tr>'; }).join('') + '</table>' +
+          '<div class="tip">💡 AP는 충분한데 계약이 없으면 클로징 동행, AP가 적으면 통화부터 늘리는 게 좋아요</div></div>';
+      }
+      h += '<div class="cd"><div class="h">📌 이번 주</div><div>이번 주 계약 ' + d.wkN + '건 · 환산 ' + man(d.wk) + '</div></div>';
+      var t3 = S2.slice(0, 3).map(function (p, i) { return ['🥇', '🥈', '🥉'][i] + ' ' + p.name + ' ' + p.pct + '%'; }).join('  ');
+      return h + kk('[서울중앙지점 ' + Number(d.ym.slice(5)) + '월 실적 · ' + md() + ']\n🎯 ' + (goal ? pct + '% 달성' : man(conv)) + '\n' + (need ? '남은 ' + w.left + '일 · 하루 ' + man(need) + '씩 가면 달성!\n' : '') + (t3 ? t3 + '\n' : '') + '막판 스퍼트 같이 가요! 💪', 'kkG');
+    }],
+    late: ['⏰ 요청 지연', function () {
+      var d = R.d; if (!d) return '<div class="cd">불러오지 못했어요</div>';
+      if (!d.late.length) return '<div class="cd"><div class="h">⏰ 요청 지연</div>하루 넘은 미처리 요청이 없어요 👏</div>';
+      return '<div class="cd"><div class="h">⏰ 하루 넘은 요청 ' + d.lateN + '건</div><table><tr><th>요청자</th><th>종류</th><th>고객</th><th>상태</th><th>경과</th></tr>' + d.late.map(function (x) { return '<tr><td>' + esc(x.who) + '</td><td>' + esc(x.type) + '</td><td>' + esc(x.cust) + '</td><td>' + esc(x.st) + '</td><td class="' + (x.days >= 3 ? 'r' : 'y') + '">' + x.days + '일</td></tr>'; }).join('') + '</table><div class="mu" style="margin-top:4px">담당: ' + esc(Array.from(new Set(d.late.map(function (x) { return x.by || '서포트'; }))).join(', ')) + '</div></div>';
+    }],
+    consent: ['✍ 정보동의·인증', function () {
+      var rj = (R.st && R.st.rj) || [];
+      if (!rj.length) return '<div class="cd"><div class="h">✍ 이번 달 인증 완료</div>아직 인증 완료 기록이 없어요</div>';
+      var mx = Math.max.apply(null, rj.map(function (x) { return x.ok; }).concat([1]));
+      return '<div class="cd"><div class="h">✍ 이번 달 인증 완료 <span class="mu">(사람별)</span></div><table><tr><th>이름</th><th>완료</th><th></th></tr>' + rj.map(function (x) { return '<tr><td>' + esc(x.name) + '</td><td>' + x.ok + '건</td><td>' + bar(x.ok / mx * 100, '#0F6B55') + '</td></tr>'; }).join('') + '</table><div class="mu" style="margin-top:4px">5분마다 새로 계산해요</div></div>';
+    }],
+    open: ['📵 AP 후 결과 없음', function () {
+      var o = (S.boss && S.boss.open) || [], by = {}; o.forEach(function (x) { by[x.owner] = (by[x.owner] || 0) + 1; });
+      var L = Object.keys(by).map(function (k) { return [k, by[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
+      return '<div class="cd"><div class="h">📵 AP 잡고 결과 없는 고객 ' + ((S.boss && S.boss.openTotal) || 0) + '명</div><div class="mu">60일 안 · 가장 오래된 순 30명까지</div><table><tr><th>담당</th><th>고객 수</th></tr>' + L.map(function (x) { return '<tr><td>' + esc(x[0]) + '</td><td>' + x[1] + '명</td></tr>'; }).join('') + '</table>' +
+        '<div class="tip">💡 오래된 순: ' + o.slice(0, 5).map(function (x) { return esc(x.owner) + '·' + esc(String(x.name || '').charAt(0)) + '*' + ' ' + (x.days || 0) + '일'; }).join(' / ') + '</div></div>';
+    }],
+    prac: ['🎓 연습 완료', function () {
+      var l = (R.d && R.d.prac) || []; if (!l.length) return '<div class="cd">연습 기록이 없어요</div>';
+      var ok = l.filter(function (x) { return x.at; }), no = l.filter(function (x) { return !x.at; });
+      return '<div class="cd"><div class="h">🎓 연습 완료 ' + ok.length + ' / ' + l.length + '명</div><div>✅ ' + (ok.map(function (x) { return esc(x.name); }).join(' · ') || '-') + '</div><div class="r" style="margin-top:6px">⏳ ' + (no.map(function (x) { return esc(x.name); }).join(' · ') || '모두 완료 🎉') + '</div></div>';
+    }]
+  };
+  var cur = 'goal';
+  var sheet = function (k) {
+    if (k) cur = k;
+    var menu = '<div class="bRm">' + Object.keys(REP).map(function (x) { return '<button data-bRk="' + x + '"' + (x === cur ? ' class="on"' : '') + '>' + REP[x][0] + '</button>'; }).join('') + '</div>';
+    openSheet('<div class="bR"><h4>🏢 지점 리포트</h4>' + menu + '<div id="bRb"><div class="loading" style="padding:30px 0">불러오는 중…</div></div><button class="btn" id="bRx" style="width:100%;margin-top:10px">닫기</button></div>');
+    document.getElementById('bRx').onclick = closeSheet;
+    need(function () { var b = document.getElementById('bRb'); if (!b) return; try { b.innerHTML = REP[cur][1](); } catch (e) { b.innerHTML = '<div class="cd">리포트를 만들지 못했어요 · ' + esc(e.message || e) + '</div>'; } });
+  };
+  window.branchReport = sheet;
+  document.addEventListener('click', function (e) {
+    var t = e.target; if (!t.closest) return;
+    var k = t.closest('[data-bRk]'); if (k) { e.preventDefault(); sheet(k.getAttribute('data-bRk')); return; }
+    var c = t.closest('[data-bRcp]'); if (c) { e.preventDefault(); var el = document.getElementById(c.getAttribute('data-bRcp')); if (el) { copy(el.textContent); toast('복사했어요 · 카톡에 붙여넣으세요'); } return; }
+    var o = t.closest('[data-bRopen]'); if (o) { e.preventDefault(); e.stopPropagation(); sheet(o.getAttribute('data-bRopen') || cur); return; }
+    var v = t.closest('#v394views'); if (v) { e.preventDefault(); var h = document.querySelectorAll('.v394hid'); h.forEach(function (x) { x.style.display = x.style.display === 'none' ? '' : 'none'; if (x.style.display !== 'none') x.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); return; }
+  }, true);
+  /* 톡톡이 버튼 줄에 「🏢 지점 리포트」 (지점장만) */
+  var addBtn = function () {
+    if (!boss()) return; var row = document.getElementById('ttHelp'); if (!row || row.querySelector('[data-bRopen]')) return;
+    var b = document.createElement('button'); b.setAttribute('data-bRopen', ''); b.textContent = '🏢 지점 리포트'; row.insertBefore(b, row.firstChild);
+  };
+  /* 홈 정리: 화면 전환 칩·출근 카드 숨기고 「오늘 지점」 */
+  var todayCard = function () {
+    var rs = rowsB(), bk = (S.boss && S.boss.backs) || {}, inN = rs.filter(function (r) { return bk[r.name]; }).length, c = 0, a = 0;
+    rs.forEach(function (r) { c += r.today.calls; a += r.today.ap; });
+    var no = rs.filter(function (r) { return !bk[r.name]; }).map(function (r) { return r.name; }), late = R.d ? R.d.lateN : null;
+    return '<div class="card" id="v394today" style="margin:12px 0 0;padding:13px 14px;border:1.5px solid #CFE3DB"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:15.5px">🏢 오늘 지점</b><span class="mute" style="font-size:11.5px">자동 집계</span></div>' +
+      '<div class="rw"><span>출근 (자동 인증)</span><b>' + (S.boss ? inN + ' / ' + rs.length + '명' : '…') + '</b></div>' +
+      '<div class="rw"><span>오늘 통화 · AP</span><b>' + (S.boss ? c + ' · ' + a : '…') + '</b></div>' +
+      '<div class="rw"><span>하루 넘은 요청</span><b' + (late ? ' style="color:#B4361E"' : '') + '>' + (late == null ? '…' : late + '건') + '</b></div>' +
+      (S.boss && no.length ? '<div class="mute" style="font-size:11.5px;margin-top:6px">출근 기록 없는 분: ' + no.map(esc).join(' · ') + '</div>' : '') +
+      '<div style="display:flex;gap:6px;margin-top:10px"><button class="btn pri" data-bRopen="goal" style="flex:1;min-height:38px">🏢 지점 리포트</button><button class="btn" id="v394views" style="flex:1;min-height:38px">👀 다른 사람 화면</button></div></div>';
+  };
+  var fix = function () {
+    try {
+      addBtn();
+      if (!boss() || S.tab !== 'main') return;
+      var app = document.getElementById('app'); if (!app) return;
+      var ci = document.getElementById('ciBanner'); if (ci) ci.remove();
+      var vb = app.querySelector('[data-view]') || app.querySelector('[data-viewsup]'), ch = vb && vb.closest('.chips');
+      if (ch && !ch.classList.contains('v394hid')) { ch.classList.add('v394hid'); ch.style.display = 'none'; }
+      var old = document.getElementById('v394today'), html = todayCard();
+      if (old) { if (old.outerHTML !== html) old.outerHTML = html; }
+      else { var td = app.querySelector('.td'); td = td && (td.closest('.card') || td); if (td && td.parentNode) td.insertAdjacentHTML('afterend', html); else if (ch) ch.insertAdjacentHTML('beforebegin', html); }
+      if (!R.d && !R.busy) { R.busy = 1; call('apiBranchReport', KEY).then(function (d) { R.d = d; R.at = Date.now(); R.busy = 0; fix(); }, function () { R.busy = 0; }); }
+    } catch (e) { }
+  };
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); fix(); return x; }; window.render = render;
+  if (typeof renderBehind === 'function') { var rb = renderBehind; renderBehind = function () { var x = rb.apply(this, arguments); fix(); return x; }; window.renderBehind = renderBehind; }
+  new MutationObserver(function () { addBtn(); }).observe(document.body, { childList: true, subtree: true });
+  setTimeout(fix, 500);
 })();
 
 </script>
