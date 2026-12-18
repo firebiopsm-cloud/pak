@@ -10125,7 +10125,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12182105968765';
+  var BUILD = '12182108ebbb5e';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -17099,7 +17099,7 @@ document.addEventListener('click', function (e) {
         '<div style="display:flex;align-items:baseline;gap:8px"><span class="big">' + man(conv) + '</span><span class="mu">/ 목표 ' + (goal ? man(goal) : '없음') + (goal ? ' · <b class="' + col(pct)[0] + '">' + pct + '%</b>' : '') + '</span></div>' +
         (goal ? '<div class="bar"><i style="width:' + Math.min(100, pct) + '%;background:' + col(pct >= base ? 95 : pct / Math.max(1, base) * 100)[1] + '"></i><b style="left:' + Math.min(100, base) + '%"></b></div><div class="mu">점선 = 오늘까지 있어야 할 위치(' + base + '%) · ' + (behind > 0 ? '<b class="r">' + man(behind) + ' 뒤처짐</b>' : '<b class="g">' + man(-behind) + ' 앞섬</b>') + '</div>' : '<div class="mu">지점원 월간 계획에 목표가 없어요</div>') +
         '<div class="gr"><div>남은 금액<b>' + (goal ? man(Math.max(0, goal - conv)) : '-') + '</b></div><div>남은 영업일<b>' + w.left + '일</b></div><div>하루 필요<b class="' + (need ? 'r' : 'g') + '">' + (goal ? (need ? man(need) : '달성 🎉') : '-') + '</b></div></div>' +
-        '<div class="gr"><div>이번 달 계약<b>' + (Math.round(cnt * 10) / 10) + '건</b></div><div>이 속도면 마감<b>' + man(fc) + '</b></div><div>지난달 전체<b>' + man(d.prev) + '</b></div></div>' +
+        '<div class="gr"><div>이번 달 계약<b>' + (Math.round(cnt * 10) / 10) + '건</b></div><div>이 속도면 마감<b>' + man(fc) + '</b></div><div>지난달 전체<b>' + (d.prev ? man(d.prev) : '기록 없음') + '</b></div></div>' +
         (goal ? '<div class="tip">💡 이 속도면 마감 ' + Math.round(fc / goal * 100) + '%예요' + (need ? ' · 남은 ' + w.left + '일 동안 하루 ' + man(need) + '씩 필요해요' : ' · 목표 달성 페이스예요 👏') + '</div>' : '') + '</div>';
       var S2 = d.people.filter(function (p) { return p.goal; }).map(function (p) { p.pct = Math.round(p.conv / p.goal * 100); return p; }).sort(function (a, b) { return b.pct - a.pct; });
       h += '<div class="cd"><div class="h">👥 사람별 달성률</div><table><tr><th>이름</th><th>실적/목표</th><th>달성</th><th></th></tr>' + S2.map(function (p) { var c = col(p.pct); return '<tr><td>' + esc(p.name) + '</td><td>' + p.conv + '/' + p.goal + '</td><td class="' + c[0] + '"><b>' + p.pct + '%</b></td><td>' + bar(p.pct, c[1]) + '</td></tr>'; }).join('') + '</table>' +
