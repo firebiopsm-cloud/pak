@@ -10125,7 +10125,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121901012b49b1';
+  var BUILD = '12190541302816';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -16935,7 +16935,7 @@ document.addEventListener('click', function (e) {
     if (S.srList) go(S.srList);
     else if (!S.srListLoading) { S.srListLoading = 1; call('apiSupList', KEY, S.asSupName || S.as).then(function (l) { S.srList = l; S.srListLoading = 0; go(l); }).catch(function () { S.srListLoading = 0; }); }
   };
-  setTimeout(pre, 6000); setInterval(pre, 30000); /* v395: 미리 받기는 첫 화면 뒤 6초 */
+  window.__pre = pre; setTimeout(pre, 6000); setInterval(pre, 30000); /* v395: 미리 받기는 첫 화면 뒤 6초 */
 
   /* ② 🔄 새로고침: 화면 위에 항상 */
   var st = document.createElement('style');
@@ -17340,6 +17340,82 @@ document.addEventListener('click', function (e) {
     ov.onclick = function (x) { if (x.target === ov || x.target.tagName === 'BUTTON') ov.remove(); };
     document.body.appendChild(ov);
   }, true);
+})();
+
+/* v396 · 🔄 새로고침: 화면 흐림 + 가운데 「새로 불러오는 중」 → 다 받으면 바뀐 것(요청 완료·보완·새 요청·새 톡·공지)을 가운데 창으로 · 바뀐 게 없으면 「최신 상태예요」 */
+(function () {
+  var css = document.createElement('style');
+  css.textContent = 'body.rfBusy #app,body.rfBusy nav{filter:blur(3px) grayscale(.5);opacity:.45;pointer-events:none;transition:filter .2s,opacity .2s}' +
+    '#rfMid{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);width:min(320px,86vw);background:#fff;border-radius:18px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.25);text-align:center;z-index:99990;font-size:13.5px;color:#1d2b27}' +
+    '#rfMid .sp{width:34px;height:34px;border-radius:50%;border:4px solid #CFE3DB;border-top-color:#0F6B55;margin:4px auto 10px;animation:gRfS 1s linear infinite}@keyframes gRfS{to{transform:rotate(360deg)}}' +
+    '#rfMid .bar{height:6px;border-radius:4px;background:#E5ECE9;overflow:hidden;margin-top:12px}#rfMid .bar i{display:block;height:100%;width:8%;background:#0F6B55;transition:width .4s}' +
+    '#rfMid .rw{display:flex;justify-content:space-between;align-items:center;padding:9px 2px;border-bottom:1px solid #EEF1EF;text-align:left;cursor:pointer}#rfMid .rw:last-of-type{border:0}' +
+    '#rfMid .n{background:#0F6B55;color:#fff;border-radius:10px;padding:1px 8px;font-weight:800;font-size:12.5px}#rfMid .go{color:#0F6B55;font-weight:800;font-size:12.5px;margin-left:4px}' +
+    '#rfMid .ok{display:block;width:100%;margin-top:12px;border:0;border-radius:12px;padding:11px;background:#0F6B55;color:#fff;font-weight:800;font-size:14px;cursor:pointer}#rfMid .mu{color:#7a8580;font-size:12px}' +
+    '#rfDim{position:fixed;inset:0;z-index:99980}';
+  document.head.appendChild(css);
+  var badge = null;
+  if (typeof callBase_ === 'function') {
+    var o = callBase_;
+    var w = function (fn) { var p = o.apply(this, arguments); if (fn === 'apiBadge') p.then(function (b) { if (b) badge = b; }, function () { }); return p; };
+    for (var k in o) if (o.hasOwnProperty(k)) w[k] = o[k];
+    callBase_ = w; window.callBase_ = w;
+  }
+  var srMap = function () {
+    var m = {}, L = S.srList; if (!L) return null;
+    Object.keys(L).forEach(function (k) { if (Array.isArray(L[k])) L[k].forEach(function (x) { if (x && x.id != null) m[x.id] = String(x.st || ''); }); });
+    return m;
+  };
+  var close = function () { var a = document.getElementById('rfMid'), d = document.getElementById('rfDim'); if (a) a.remove(); if (d) d.remove(); document.body.classList.remove('rfBusy'); };
+  var mid = function (h) { close(); document.body.classList.add('rfBusy'); var d = document.createElement('div'); d.id = 'rfDim'; document.body.appendChild(d); var m = document.createElement('div'); m.id = 'rfMid'; m.innerHTML = h; document.body.appendChild(m); d.onclick = close; return m; };
+  var go = function (tab) { close(); try { if (tab && S.tab !== tab) { S.tab = tab; render(); } } catch (e) { } };
+  var run = function (b) {
+    if (b.classList.contains('spin')) return;
+    var t0 = Date.now(), before = srMap(), bb = badge ? JSON.parse(JSON.stringify(badge)) : (S.data ? { talk: S.data.talk || 0 } : null), ntb = S.data && S.data.nt ? S.data.nt.unread || 0 : null;
+    b.classList.add('spin');
+    var m = mid('<div class="sp"></div><b style="font-size:16px">새로 불러오는 중…</b><div class="mu" style="margin-top:4px">요청 · 톡톡 · 고객 정보</div><div class="bar"><i id="rfBar"></i></div>');
+    var bar = function (p) { var i = document.getElementById('rfBar'); if (i) i.style.width = p + '%'; };
+    S.srList = null; S.srListLoading = 0; S.myCusts = null; S.tkDet = {}; S.tkDetL = {}; S.tkLL = {};
+    var p = load(); bar(25);
+    try { if (S.tab === 'talk') loadTalk(); } catch (e) { }
+    try { var rl = document.getElementById('srReload'); if (rl && S.tab === 'sup') rl.click(); } catch (e) { }
+    setTimeout(function () { try { window.__pre && window.__pre(); } catch (e) { } }, 300);
+    var bdg = call('apiBadge', KEY).then(function (x) { return x; }, function () { return null; });
+    var fin = function () {
+      bar(100);
+      bdg.then(function (ab) {
+        b.classList.remove('spin');
+        var rows = [], after = srMap();
+        if (before && after) {
+          var nw = 0, dn = 0, bo = 0, ch = 0;
+          Object.keys(after).forEach(function (id) {
+            if (!(id in before)) { nw++; return; }
+            if (before[id] === after[id]) return;
+            if (after[id] === '완료') dn++; else if (after[id] === '보완 요청') bo++; else ch++;
+          });
+          if (dn) rows.push(['✅ 요청 완료', dn, 'sup']); if (bo) rows.push(['↩ 보완 요청', bo, 'sup']); if (nw) rows.push(['🧾 새 요청', nw, 'sup']); if (ch) rows.push(['🔁 상태가 바뀐 요청', ch, 'sup']);
+        }
+        if (ab && bb && (ab.talk || 0) > (bb.talk || 0)) rows.push(['💬 새 톡', ab.talk - (bb.talk || 0), 'talk']);
+        var nta = S.data && S.data.nt ? S.data.nt.unread || 0 : null;
+        if (ntb != null && nta != null && nta > ntb) rows.push(['📢 새 공지·알림', nta - ntb, '']);
+        else if (ab && bb && bb.nt != null && (ab.nt || 0) > bb.nt) rows.push(['📢 새 공지·알림', ab.nt - bb.nt, '']);
+        var hm = function () { var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); };
+        if (!rows.length) { mid('<b style="font-size:16px">✓ 최신 상태예요</b><div class="mu" style="margin-top:4px">바뀐 것이 없어요 · ' + hm() + ' 기준</div>'); setTimeout(close, 1500); return; }
+        var tot = rows.reduce(function (s, r) { return s + r[1]; }, 0);
+        var box = mid('<b style="font-size:16px">🔄 새로고침 완료 · 바뀐 것 ' + tot + '개</b><div style="margin-top:10px">' + rows.map(function (r) { return '<div class="rw" data-rfgo="' + r[2] + '"><span>' + r[0] + '</span><span><span class="n">' + r[1] + '</span><span class="go">보기 ›</span></span></div>'; }).join('') + '</div><button class="ok">확인</button><div class="mu" style="margin-top:6px">3초 뒤 저절로 닫혀요 · 아무 데나 눌러도 닫혀요</div>');
+        box.querySelector('.ok').onclick = close;
+        box.querySelectorAll('[data-rfgo]').forEach(function (x) { x.onclick = function () { go(x.getAttribute('data-rfgo')); }; });
+        var tm = setTimeout(close, 3000); box.addEventListener('pointerdown', function () { clearTimeout(tm); }, { once: true });
+      });
+    };
+    var waitSr = function () {
+      var n = 0, t = setInterval(function () { n++; bar(Math.min(90, 50 + n * 5)); if (S.srList || n > 16 || Date.now() - t0 > 20000) { clearInterval(t); fin(); } }, 400);
+    };
+    if (p && p.then) p.then(function () { bar(50); before ? waitSr() : fin(); }, function () { b.classList.remove('spin'); close(); toast('새로고침하지 못했어요 · 잠시 뒤 다시 눌러 주세요'); });
+    else waitSr();
+  };
+  var hook = function () { var b = document.getElementById('gRf'); if (!b || b.__v396) return; b.__v396 = 1; b.onclick = function () { run(b); }; };
+  hook(); var hi = setInterval(function () { hook(); if (document.getElementById('gRf') && document.getElementById('gRf').__v396) clearInterval(hi); }, 500);
 })();
 
 </script>
