@@ -3212,7 +3212,7 @@ function drawSupDetail(r) {
   var rget = function (cb) { if (S.rrnV && S.rrnV.id === q.id) return cb(S.rrnV.v); call('apiSupRrn', KEY, q.id).then(function (v) { S.rrnV = { id: q.id, v: v }; cb(v); }).catch(toast); };
   if (document.getElementById('rrnV')) rget(function (v) { var e = document.getElementById('rrnV'); if (e) e.textContent = v; });
   var rc = document.getElementById('rrnCp'); if (rc) rc.onclick = function () { rget(function (v) { toast(copy(v.replace('-', '')) ? '주민번호를 복사했어요' : v); }); };
-  var reveal = function (k, cb) { var p = k.split('|'), a = accs[Number(p[0])]; if ((p[1] === 'pw' || p[1] === 'pin') && !IS_PC) { toast('🔒 비밀번호·핀번호는 PC에서 앱을 열었을 때만 볼 수 있어요'); return; } call('apiAccReveal', KEY, a.co, a.name, p[1], IS_PC ? 'pc' : '').then(cb).catch(toast); };
+  var reveal = function (k, cb) { var p = k.split('|'), a = accs[Number(p[0])]; call('apiAccReveal', KEY, a.co, a.name, p[1], accDev()).then(cb).catch(toast); };
   sheet.querySelectorAll('[data-pwshow]').forEach(function (b) {
     b.onclick = function () {
       reveal(b.dataset.pwshow, function (v) {
@@ -5945,7 +5945,7 @@ drawAcc = function (r) {
   var h4 = sh.querySelector('h4'); if (h4 && h4.nextSibling) h4.parentNode.insertBefore(b, h4.nextSibling.nextSibling); else sh.appendChild(b);
 };
 /* 요청 처리 화면 보기·복사: 비밀번호는 PC에서만 */
-var accDev = function () { return IS_PC ? 'pc' : ''; };
+var accDev = function () { return IS_PC ? 'pc' : 'mobile'; };  /* v388: 모바일도 본인 비밀번호 보기 */
 /* PC 오른쪽 원수사 아이콘 줄 */
 function railOn() { return isWide() && S.data && ['TFA', '지점장', '파트너', '서포트 실장', '콜 매니저', '서포트 매니저'].indexOf(S.data.me.role) >= 0; }  /* v291: 방은미 매니저 원수사 줄 다시 (쓰는 기능) */
 function railOrder() { try { return JSON.parse(localStorage.getItem('rail_' + S.data.me.name) || '[]'); } catch (e) { return []; } }
@@ -5992,7 +5992,7 @@ function railOpen(x) {
   m.innerHTML = '<div class="row" style="margin-bottom:6px"><b style="font-size:15px">🔑 ' + esc(x.co) + (a && a.name === '기본' ? ' · 지점 공용' : a && a.name !== S.data.me.name ? ' · ' + esc(a.name) : '') + '</b><button id="rmX" style="border:0;background:none;font-size:16px;cursor:pointer">✕</button></div>' +
     (x.site ? '<button id="rmSite" style="width:100%;border:0;border-radius:10px;background:#0F6B55;color:#fff;font-weight:900;font-size:14px;padding:9px 0;margin-bottom:6px;cursor:pointer">🌐 ' + esc(x.co) + ' 사이트 열기 (왼쪽 창)</button>' : '') +
     (a ? '<div class="rmr"><span>아이디</span><b>' + esc(a.id || '-') + '</b>' + (a.id ? '<button data-rmc="id">복사</button>' : '') + '</div>' +
-      (a.hasPw ? '<div class="rmr"><span>비밀번호</span><b id="rmPw">' + (IS_PC ? '불러오는 중…' : '🔒 PC에서만') + '</b>' + (IS_PC ? '<button data-rmc="pw">복사</button>' : '') + '</div>' : '') +
+      (a.hasPw ? '<div class="rmr"><span>비밀번호</span><b id="rmPw">' + '불러오는 중…' + '</b>' + '<button data-rmc="pw">복사</button>' + '</div>' : '') +
       (a.birth ? '<div class="rmr"><span>생년월일</span><b>' + esc(a.birth) + '</b><button data-rmc="birth">복사</button></div>' : '') +
       (a.hasPin ? '<div class="rmr"><span>핀</span><b id="rmPin">●●●●</b><button data-rmv="pin">보기</button><button data-rmc="pin">복사</button></div>' : '') +
       '<div class="mute" style="font-size:11px;margin-top:4px">사이트는 왼쪽 창으로 열려요 · 이 메모를 보면서 복사해 붙여넣기 · 열람 기록이 남아요</div>'
@@ -6004,7 +6004,7 @@ function railOpen(x) {
   var get = function (f, cb) { if (f === 'id') return cb(a.id); if (f === 'birth') return cb(a.birth); if (cache[f] != null) return cb(cache[f]); call('apiAccReveal', KEY, a.co, a.name, f, accDev()).then(function (v) { cache[f] = v; cb(v); }).catch(toast); };
   m.querySelectorAll('[data-rmc]').forEach(function (b) { b.onclick = function () { get(b.dataset.rmc, function (v) { toast(copy(v) ? '복사했어요' : '복사가 안 됐어요'); }); }; });
   m.querySelectorAll('[data-rmv]').forEach(function (b) { b.onclick = function () { get(b.dataset.rmv, function (v) { var s = document.getElementById('rmPin'); if (s) s.textContent = v; }); }; });
-  if (a && a.hasPw && IS_PC) get('pw', function (v) { var s = document.getElementById('rmPw'); if (s && S.railCur === x.co) s.textContent = v; });
+  if (a && a.hasPw) get('pw', function (v) { var s = document.getElementById('rmPw'); if (s && S.railCur === x.co) s.textContent = v; });
   S.railCur = x.co;
 }
 (function () {
@@ -6236,7 +6236,7 @@ function tkDetHtml(id) {
     var pw = (D.pw || {})[a.co];
     return '<div style="border-top:1px dashed #D5E0F2;padding:4px 0"><div style="display:flex;align-items:center;gap:6px"><b style="font-size:13px">' + esc(a.co) + (a.name === '기본' ? ' <span class="mute" style="font-size:11px">지점 공용</span>' : '') + '</b>' + (a.site ? ' <a href="' + esc(a.site) + '" target="_blank" rel="noopener" style="font-size:11.5px;color:#0F6B55;font-weight:800">🌐 사이트</a>' : '') + '</div>' +
       row('아이디', esc(a.id || '-'), cp(a.id)) +
-      (a.hasPw ? row('비밀번호', IS_PC ? (pw ? esc(pw) : '<button data-tdpw="' + esc(id) + '|' + i + '" style="border:0;background:#1F4E96;color:#fff;border-radius:8px;font-size:11.5px;padding:2px 8px;font-weight:800;cursor:pointer">보기</button>') : '🔒 PC에서만', IS_PC && pw ? cp(pw) : '') : '') +
+      (a.hasPw ? row('비밀번호', true ? (pw ? esc(pw) : '<button data-tdpw="' + esc(id) + '|' + i + '" style="border:0;background:#1F4E96;color:#fff;border-radius:8px;font-size:11.5px;padding:2px 8px;font-weight:800;cursor:pointer">보기</button>') : '', pw ? cp(pw) : '') : '') +
       (a.birth ? row('생년월일', esc(a.birth), cp(a.birth)) : '') + '</div>';
   }).join('') : '<div class="mute" style="font-size:12px">' + esc(by) + '님 로그인 정보가 아직 없어요 (공지 붙여넣기로 올리면 여기 떠요)</div>');
   return h;
@@ -6255,7 +6255,7 @@ function tkDetBind() {
   document.querySelectorAll('[data-tdcp]').forEach(function (b) { b.onclick = function () { toast(copy(b.dataset.tdcp) ? '복사했어요' : '복사가 안 됐어요'); }; });
   document.querySelectorAll('[data-tdpw]').forEach(function (b) { b.onclick = function () {
     var p = b.dataset.tdpw.split('|'), D = S.tkDet[p[0]], a = D && D.accs[Number(p[1])]; if (!a) return;
-    call('apiAccReveal', KEY, a.co, a.name, 'pw', IS_PC ? 'pc' : '').then(function (v) { (D.pw = D.pw || {})[a.co] = v; tkDetPaint(p[0]); }).catch(toast);
+    call('apiAccReveal', KEY, a.co, a.name, 'pw', accDev()).then(function (v) { (D.pw = D.pw || {})[a.co] = v; tkDetPaint(p[0]); }).catch(toast);
   }; });
 }
 var talkListHtml112 = talkListHtml;
@@ -10120,7 +10120,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12180923d2a4d0';
+  var BUILD = '1218092515d77f';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
