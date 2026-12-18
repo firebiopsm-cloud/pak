@@ -316,6 +316,8 @@ function load() {
   var first = !S.data, cached = null;
   if (first) {
     try { cached = JSON.parse(localStorage.getItem(bootKey()) || 'null'); } catch (e) { }
+    /* v390: 3분 넘은 예전 화면은 보여 주지 않음 (예전 화면이 떴다가 바뀌는 문제) */
+    try { var bt = +localStorage.getItem('bootT_' + bootKey()) || 0; if (cached && Date.now() - bt > 3 * 60000) cached = null; } catch (e) { cached = null; }
     if (cached && cached.me) {
       if (cached.me.role === '지점장') S.tab = 'boss';
       S.data = cached; S.stale = true; render(); staleBadge(true);
@@ -328,7 +330,7 @@ function load() {
     if (d.me.role === '파트너') try { var ml = document.querySelector('link[rel=manifest]'); if (ml && ml.getAttribute('href').indexOf('partner') < 0) ml.setAttribute('href', 'manifest-partner.webmanifest'); var at = document.querySelector('meta[name=apple-mobile-web-app-title]'); if (at) at.setAttribute('content', '서울중앙지점 파트너'); document.title = '서울중앙지점 파트너'; } catch (e) { }
     if (document.getElementById('layer').innerHTML) renderBehind(); else render();
     staleBadge(false);
-    try { localStorage.setItem(bootKey(), JSON.stringify(d)); } catch (e) { }
+    try { localStorage.setItem(bootKey(), JSON.stringify(d)); localStorage.setItem('bootT_' + bootKey(), String(Date.now())); } catch (e) { }
     if (first) arriveCheck(true);
     if (first) setTimeout(checkinPrompt, 400);
     if (first) setTimeout(ntCheck, 900);
@@ -10120,7 +10122,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121813535748c1';
+  var BUILD = '12181812a64314';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -10612,9 +10614,10 @@ document.addEventListener('click', function (e) {
     btn.disabled = true; btn.textContent = '보내는 중…';
     var all = [], n = C.files.length, total = n;
     var go = function () {
-      call('apiSupReq', KEY, S.as, body, all.slice(0, 5)).then(function (l) {
-        var rest = all.slice(5), part = 2, sent = Math.min(5, all.length);
-        var step = function () { if (!rest.length || !l.newId) return Promise.resolve(l); var ch = rest.splice(0, 5); btn.textContent = '서류 올리는 중… ' + sent + ' / ' + total; return call('apiSupMoreFiles', KEY, S.as, l.newId, ch, part++).then(function () { sent += ch.length; return step(); }); };
+      var k0 = window.clmTake ? clmTake(all) : 5;
+      call('apiSupReq', KEY, S.as, body, all.slice(0, k0)).then(function (l) {
+        var rest = all.slice(k0), part = 2, sent = Math.min(k0, all.length);
+        var step = function () { if (!rest.length || !l.newId) return Promise.resolve(l); var ch = rest.splice(0, window.clmTake ? clmTake(rest) : 5); btn.textContent = '서류 올리는 중… ' + sent + ' / ' + total; return call('apiSupMoreFiles', KEY, S.as, l.newId, ch, part++).then(function () { sent += ch.length; return step(); }); };
         return step();
       }).then(function (l) {
         if (l) S.srList = l;
@@ -10622,7 +10625,7 @@ document.addEventListener('click', function (e) {
         C = null; closeSheet(); toast('윤혜정 실장님께 보험금 청구를 보냈어요'); try { loadTalk(); } catch (e) { }
       }).catch(function (e) { btn.disabled = false; btn.textContent = '다시 보내기'; toast(e.message || e); });
     };
-    if (!n) go(); else C.files.forEach(function (f, i) { shrinkImg(f, function (o) { all[i] = o; if (--n === 0) go(); }); });
+    if (!n) go(); else C.files.forEach(function (f, i) { (window.claimImg || shrinkImg)(f, function (o) { all[i] = o; if (--n === 0) go(); }); });
   };
   /* 연결: 톡톡 ＋ 「💊 보험금 청구」 · 톡톡에 서류 놓기 · 「OOO님 보험금 청구…」 글 */
   document.addEventListener('click', function (e) {
@@ -16896,6 +16899,81 @@ document.addEventListener('click', function (e) {
   };
 })();
 
+/* v390 · 실장님 요청: ① 톡톡 개별창 고객 정보 한 번에(서버 왕복 3번→1번 · 앱 열 때 미리 받아 둠) ② 화면 위 🔄 새로고침 항상 보이기 ③ 보험금 청구 서류는 원본 그대로(파일당 20MB까지 · 서버 한도 8→25MB) ④ 앱 다시 켤 때 3분 넘은 예전 화면은 안 보여 줌 */
+(function () {
+  /* ① 고객 정보: 여러 요청을 묶어서 apiSupDetails2 한 번에 (주민번호 포함) */
+  var Q = {}, T = null, old = tkDetLoad;
+  var flush = function () {
+    T = null; var ids = Object.keys(Q); Q = {}; if (!ids.length) return;
+    call('apiSupDetails2', KEY, ids).then(function (m) {
+      ids.forEach(function (id) { var r = m && m[id]; if (!r) { delete S.tkDetL[id]; return; } S.tkDet[id] = r; tkDetPaint(id); });
+    }).catch(function () { ids.forEach(function (id) { delete S.tkDetL[id]; old(id); }); });
+  };
+  tkDetLoad = function (id) {
+    S.tkDet = S.tkDet || {}; S.tkDetL = S.tkDetL || {};
+    if (!id || S.tkDet[id] || S.tkDetL[id]) return;
+    S.tkDetL[id] = 1; Q[id] = 1; if (!T) T = setTimeout(flush, 30);
+  };
+  /* 받는 동안에도 이름은 바로 */
+  var h0 = tkDetHtml;
+  tkDetHtml = function (id) {
+    if ((S.tkDet || {})[id]) return h0(id);
+    var L = S.srList || {}, r = (L.work || []).concat(L.mine || []).filter(function (x) { return x.id === id; })[0];
+    return r ? '<b>👤 ' + esc(r.cust) + '</b> <span class="mute" style="font-size:12px">· 연락처·주민번호·로그인 불러오는 중…</span>' : h0(id);
+  };
+  /* 앱을 열면(톡톡을 안 눌러도) 처리할 요청의 고객 정보를 미리 받아 둠 */
+  var pre = function () {
+    if (!S.data || document.hidden || typeof tkDetOk !== 'function' || !tkDetOk()) return;
+    var go = function (L) {
+      (L.work || []).concat(L.mine || []).filter(function (r) { return r.st !== '완료' && r.st !== '취소'; })
+        .sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); }).slice(0, 15)
+        .forEach(function (r) { tkDetLoad(r.id); });
+    };
+    if (S.srList) go(S.srList);
+    else if (!S.srListLoading) { S.srListLoading = 1; call('apiSupList', KEY, S.asSupName || S.as).then(function (l) { S.srList = l; S.srListLoading = 0; go(l); }).catch(function () { S.srListLoading = 0; }); }
+  };
+  setTimeout(pre, 1500); setInterval(pre, 30000);
+
+  /* ② 🔄 새로고침: 화면 위에 항상 */
+  var st = document.createElement('style');
+  st.textContent = '#gRf{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:10px;z-index:9000;height:36px;min-width:36px;padding:0 10px;border-radius:99px;border:1.5px solid #1F4E96;background:rgba(255,255,255,.96);color:#1F4E96;font-weight:800;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.15);cursor:pointer;display:none;align-items:center;gap:4px}' +
+    '#gRf.on{display:flex}#gRf .t{display:none}@media(min-width:700px){#gRf .t{display:inline}}#gRf.spin .i{display:inline-block;animation:gRfS 1s linear infinite}@keyframes gRfS{to{transform:rotate(360deg)}}' +
+    'body.hasRf .top{padding-right:50px}@media(min-width:700px){body.hasRf .top{padding-right:120px}}';
+  document.head.appendChild(st);
+  var b = document.createElement('button'); b.id = 'gRf'; b.title = '새로고침'; b.innerHTML = '<span class="i">🔄</span><span class="t">새로고침</span>';
+  document.body.appendChild(b);
+  setInterval(function () { var on = !!S.data; b.classList.toggle('on', on); document.body.classList.toggle('hasRf', on); }, 800);
+  b.onclick = function () {
+    if (b.classList.contains('spin')) return;
+    b.classList.add('spin');
+    S.srList = null; S.srListLoading = 0; S.myCusts = null; S.tkDet = {}; S.tkDetL = {}; S.tkLL = {};
+    var done = function () { b.classList.remove('spin'); toast('최신 내용으로 바꿨어요'); };
+    var p = load();
+    try { if (S.tab === 'talk') loadTalk(); } catch (e) { }
+    try { var rl = document.getElementById('srReload'); if (rl && S.tab === 'sup') rl.click(); } catch (e) { }
+    setTimeout(pre, 500);
+    if (p && p.then) p.then(done, done); else setTimeout(done, 1500);
+  };
+
+  /* ③ 보험금 청구 서류: 줄이지 않고 원본 (20MB 넘는 사진만 고화질로 다시 저장) */
+  window.claimImg = function (f, cb) {
+    var LIM = 20 * 1024 * 1024;
+    var raw = function () { fileB64(f, function (x) { cb({ name: f.name, mime: f.type || 'application/octet-stream', b64: x }); }); };
+    if (!/^image\//i.test(f.type) || f.size <= LIM) return raw();
+    var url = URL.createObjectURL(f), im = new Image();
+    im.onload = function () {
+      try {
+        var enc = function (side, q) { var k = Math.min(1, side / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', q).split(',')[1]; };
+        var x = enc(4000, 0.92); if (x.length * 0.75 > LIM) x = enc(3200, 0.88); if (x.length * 0.75 > LIM) x = enc(2400, 0.85);
+        URL.revokeObjectURL(url); cb({ name: f.name.replace(/\.[^.]+$/, '') + '.jpg', mime: 'image/jpeg', b64: x });
+      } catch (e) { URL.revokeObjectURL(url); raw(); }
+    };
+    im.onerror = function () { URL.revokeObjectURL(url); raw(); };
+    im.src = url;
+  };
+  /* 한 번에 보내는 양: 5개 또는 합쳐서 14MB 안 */
+  window.clmTake = function (arr) { var n = 0, sz = 0; for (var i = 0; i < arr.length && n < 5; i++) { var s = (arr[i] && arr[i].b64 || '').length; if (n > 0 && sz + s > 14 * 1024 * 1024) break; n++; sz += s; } return Math.max(1, n); };
+})();
 </script>
 <script>
 /* v367 · 지점장: 지점원 개인 앱 링크 + 「공유 목록 설정」 안내를 카톡으로 한 명씩 보내기 (지점장님이 직접 카톡에서 보내요) */
