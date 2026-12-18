@@ -10120,7 +10120,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '1218092515d77f';
+  var BUILD = '121813535748c1';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -16386,7 +16386,7 @@ document.addEventListener('click', function (e) {
     var smp = []; if (p0) smp.push([p0.coords.latitude, p0.coords.longitude, Math.round(p0.coords.accuracy || 0)]);
     return wait(1200).then(one).then(function (p) { if (p) smp.push([p.coords.latitude, p.coords.longitude, Math.round(p.coords.accuracy || 0)]); return wait(1200); }).then(one).then(function (p) {
       if (p) smp.push([p.coords.latitude, p.coords.longitude, Math.round(p.coords.accuracy || 0)]);
-      var meta = { acc: p0 ? Math.round((p0.coords.accuracy || 0) * 10) / 10 : '', alt: p0 && p0.coords.altitude, samples: smp };
+      var meta = { acc: p0 ? Math.round((p0.coords.accuracy || 0) * 10) / 10 : '', alt: p0 && p0.coords.altitude, samples: smp, type: S.apType || '' };
       while (args.length < 6) args.push(undefined);
       args[6] = meta;
       return call0.apply(null, args);
@@ -16868,6 +16868,32 @@ document.addEventListener('click', function (e) {
   };
   var r0 = render;
   render = function () { var o = r0.apply(this, arguments); setTimeout(function () { try { card(); } catch (e) { } }, 300); return o; };
+})();
+
+/* v389 · 현장 인증할 때 상담 유형(AP/PT/PC/C) 고르기 → 활동 순위·활동 점수에 그대로 표시 */
+(function () {
+  var c1 = call;
+  var pick = function () {
+    return new Promise(function (res) {
+      var o = document.createElement('div');
+      o.style.cssText = 'position:fixed;inset:0;z-index:90;background:#0006;display:flex;align-items:flex-end;justify-content:center';
+      o.innerHTML = '<div style="background:#fff;border-radius:18px 18px 0 0;padding:18px 16px 22px;width:100%;max-width:520px"><b style="font-size:16px">어떤 상담이었나요?</b><div class="mute" style="font-size:12.5px;margin:4px 0 12px">고르면 위치 인증을 시작해요</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' + [['AP', '첫 방문 상담'], ['PT', '보장 설명'], ['PC', '재방문 상담'], ['C', '클로징(청약)']].map(function (x) {
+          return '<button data-t389="' + x[0] + '" style="border:1.5px solid #CFD8D5;background:#fff;border-radius:12px;padding:12px 6px;cursor:pointer"><b style="font-size:17px;color:#0F6B55">' + x[0] + '</b><div class="mute" style="font-size:12px">' + x[1] + '</div></button>';
+        }).join('') + '</div><button data-t389="" style="width:100%;margin-top:10px;border:0;background:none;color:#5B6B66;padding:8px">취소</button></div>';
+      document.body.appendChild(o);
+      o.addEventListener('click', function (e) { var b = e.target.closest('[data-t389]'); if (!b && e.target !== o) return; o.remove(); res(b ? b.dataset.t389 : ''); });
+    });
+  };
+  call = function (fn) {
+    if (fn !== 'apiApCheck' || arguments.length > 6) return c1.apply(this, arguments);
+    var args = arguments, self = this;
+    return pick().then(function (t) {
+      if (!t) throw new Error('인증을 취소했어요');
+      S.apType = t;
+      return c1.apply(self, args).then(function (r) { S.apType = ''; return r; }, function (e) { S.apType = ''; throw e; });
+    });
+  };
 })();
 
 </script>
