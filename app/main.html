@@ -3073,7 +3073,7 @@ function supReqSheet(pre, ty) {
   if (['고객등록', '배서', '원수사 정보 확인', '고객정보 업데이트'].indexOf(R.type) >= 0) h += '<div class="lbl">주민번호 전체</div><input class="fld" id="srRrn" inputmode="numeric" autocomplete="off" placeholder="850101-1234567" value="' + esc(R.rrn || '') + '"><div class="note" style="font-size:12px;margin-top:4px">처리하는 실장님·매니저님 화면에 그대로 보여요 · 🔒 메모 등에 보관된 주민번호가 있으면 비워 둬도 자동으로 들어가요</div>';
   h += '<textarea id="srText" style="margin-top:8px;min-height:70px" placeholder="' + ({ '배서': '예: 수익자 변경 · 자동이체 계좌 변경', '보장분석': '예: 기존 보험 전체 조회 부탁드려요', '고객등록': '예: DB 분배 고객 등록 부탁드려요', '원수사 정보 확인': '추가 메모 (선택)', '고객정보 업데이트': '예: 이관 고객 연락처·주소 확인 자료 올려요', '보험금 청구': '예: 12/3 ○○병원 통원 · 실손 청구 / 피보험자 본인 · 계좌는 기존 자동이체 계좌' }[R.type] || '') + '">' + esc(R.text || '') + '</textarea>' +
     (R.type === '고객정보 업데이트' ? '<div class="note">📎 고객 개인정보 자료(사진·PDF)를 올려 주세요 · 주민번호 뒷자리는 가리고 찍어 주세요</div>' : '') +
-    '<input class="fld" id="srFile" type="file" multiple accept="image/*,application/pdf,.xls,.xlsx,.csv,.hwp,.hwpx,.ppt,.pptx,.doc,.docx" style="margin-top:6px">' + '<div class="mute" style="font-size:11.5px;margin-top:3px">📎 ' + (R.type === '보험금 청구' ? '최대 40개' : '최대 5개') + (R.type === '보험금 청구' ? ' · 사진·PDF 원본 그대로 · 파일당 20MB까지' : ' · 사진은 자동으로 줄여서 올라가요 · PDF는 8MB까지') + '</div>' +
+    '<input class="fld" id="srFile" type="file" multiple accept="image/*,application/pdf,.xls,.xlsx,.csv,.hwp,.hwpx,.ppt,.pptx,.doc,.docx" style="margin-top:6px">' + '<div class="mute" style="font-size:11.5px;margin-top:3px">📎 ' + (R.type === '보험금 청구' ? '최대 40개' : '최대 5개') + (R.type === '보험금 청구' ? ' · 사진·PDF 원본 그대로 · 파일당 30MB까지' : ' · 사진은 자동으로 줄여서 올라가요 · PDF는 8MB까지') + '</div>' +
     '<div class="lbl" style="margin-top:8px">희망 완료일</div><input class="fld" id="srDue" type="date" value="' + esc(R.due || S.data.today) + '">' +
     (R.type === '보장분석' ? '<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px"><input type="checkbox" id="srAgree"' + (R.agree ? ' checked' : '') + '> 고객 동의를 받았어요 (필수)</label>' : '') +
     '<div class="note">보낸 요청은 서포트 탭에서 진행 상황을 볼 수 있어요</div>' +
@@ -10125,7 +10125,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12181825fe9887';
+  var BUILD = '1218185348beab';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -10185,7 +10185,7 @@ document.addEventListener('click', function (e) {
     inp.style.display = 'none';
     var z = document.createElement('div'); z.id = 'srDrop';
     var paint = function () {
-      z.innerHTML = '📷 <b>눌러서 사진 여러 장 한 번에</b> 고르기 · PC는 끌어다 놓기 <span class="mute">(최대 ' + max + '개' + (R.type === '보험금 청구' ? ' · 원본 그대로 · 파일당 20MB' : '') + ')</span><div style="margin-top:4px"><a href="#" data-pdf="1" style="font-size:12px;color:#1F4E96">📄 PDF·엑셀·한글·PPT 파일은 여기</a></div>' +
+      z.innerHTML = '📷 <b>눌러서 사진 여러 장 한 번에</b> 고르기 · PC는 끌어다 놓기 <span class="mute">(최대 ' + max + '개' + (R.type === '보험금 청구' ? ' · 원본 그대로 · 파일당 30MB' : '') + ')</span><div style="margin-top:4px"><a href="#" data-pdf="1" style="font-size:12px;color:#1F4E96">📄 PDF·엑셀·한글·PPT 파일은 여기</a></div>' +
         (R.files.length ? '<div class="fl">' + R.files.map(function (f, i) { return '✓ ' + esc(f.name) + ' <span class="mute">' + (f.size / 1048576).toFixed(1) + 'MB</span> <a href="#" data-fx="' + i + '" style="color:#B4361E">빼기</a>'; }).join('<br>') + '</div><div style="margin-top:4px;font-weight:800;color:#0F6B55">' + R.files.length + '개 붙음</div>' : '');
       put(inp, R.files);
       z.querySelectorAll('[data-fx]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); e.stopPropagation(); R.files.splice(+a.dataset.fx, 1); paint(); }; });
@@ -10477,7 +10477,7 @@ document.addEventListener('click', function (e) {
         '<div class="g2" style="margin-top:8px"><button class="btn" id="clNX">취소</button><button class="btn pri" id="clNOk">이 고객으로 청구</button></div></div>'
         : '<button class="btn" id="clNOpen" style="width:100%;margin-top:6px;border-style:dashed">＋ 처음 보는 고객 (기고객 아님) · 직접 입력</button>');
     // ② 서류
-    h += '<div class="lbl" style="margin-top:10px">② 서류 <span class="mute" style="font-size:12px">영수증·진단서·세부내역·카톡 캡처 · 최대 40개</span><div style="font-size:12px;color:#0F6B55;font-weight:700;margin:2px 0 4px">✓ 원본 화질 그대로 · 파일당 20MB까지</div></div><div id="clDrop" style="border:2px dashed #9BB8AE;border-radius:12px;padding:12px;text-align:center;font-size:13px;background:#F6FAF8;cursor:pointer">📷 <b style="color:#0F6B55">눌러서 사진 여러 장 한 번에</b> · PC는 끌어다 놓기<div style="margin-top:4px"><a href="#" data-clpdf="1" style="font-size:12px;color:#1F4E96">📄 PDF·엑셀·한글·PPT 파일은 여기</a></div>' +
+    h += '<div class="lbl" style="margin-top:10px">② 서류 <span class="mute" style="font-size:12px">영수증·진단서·세부내역·카톡 캡처 · 최대 40개</span><div style="font-size:12px;color:#0F6B55;font-weight:700;margin:2px 0 4px">✓ 원본 화질 그대로 · 파일당 30MB까지</div></div><div id="clDrop" style="border:2px dashed #9BB8AE;border-radius:12px;padding:12px;text-align:center;font-size:13px;background:#F6FAF8;cursor:pointer">📷 <b style="color:#0F6B55">눌러서 사진 여러 장 한 번에</b> · PC는 끌어다 놓기<div style="margin-top:4px"><a href="#" data-clpdf="1" style="font-size:12px;color:#1F4E96">📄 PDF·엑셀·한글·PPT 파일은 여기</a></div>' +
       (C.files.length ? '<div style="margin-top:6px;font-size:12px;text-align:left;line-height:1.6;max-height:90px;overflow:auto">' + C.files.map(function (f, i) { return '✓ ' + esc(f.name) + ' <span style="color:#888">' + (f.size / 1048576).toFixed(1) + 'MB</span> <a href="#" data-clx="' + i + '" style="color:#B4361E">빼기</a>'; }).join('<br>') + '</div><b style="color:#0F6B55;font-size:12.5px">' + C.files.length + '개</b>' : '') + '</div><input type="file" id="clFile" multiple accept="image/*,application/pdf" style="display:none">';
     if (C.aiLoad) h += '<div class="card" style="margin:8px 0 0;padding:12px;background:#EEF3FB;color:#1F4E96;font-weight:800;font-size:13.5px">🔎 청구서류와 보상 가능한 곳을 대조 중입니다…</div>';
     else if (C.ai && (C.ai.docs || []).length) h += '<div class="card" style="margin:8px 0 0;padding:10px 12px;background:#F6FAF8;font-size:12.5px;line-height:1.65"><b>📋 AI가 읽은 내용</b>' + (C.ai.summary ? '<div>' + esc(C.ai.summary) + '</div>' : '') + (C.ai.docs || []).filter(function (d) { return d.doc !== '신분증'; }).slice(0, 8).map(function (d) { return '<div class="mute">· ' + esc([d.doc, d.hospital, d.date, d.kind, d.diag, d.code, d.total ? '합계 ' + Number(d.total).toLocaleString() + '원' : d.pay ? '본인부담 ' + Number(d.pay).toLocaleString() + '원' : ''].filter(Boolean).join(' · ')) + '</div>'; }).join('') + '<div class="mute" style="font-size:11px;margin-top:2px">AI가 잘못 읽을 수 있어요 · 실장님이 원본으로 확인해요</div></div>';
@@ -14332,7 +14332,7 @@ function supSlim() { var d = S.data; if (!d || !d.me) return false; var r = d.me
   var draw = function () {
     var q = D.q.trim(), L = q ? custs().filter(function (c) { return c.name && c.name.indexOf(q) >= 0; }).slice(0, 8) : [];
     openSheet('<div id="mfF"><h4>📎 고객 자료 올리기 · ' + D.files.length + '개</h4><div class="sub">고객 폴더에 바로 저장돼요 · 예: 「홍길동 기계약자 보장분석이야」</div>' +
-      '<div class="mute" style="font-size:12.5px;line-height:1.6;margin-top:4px">' + D.files.map(function (f) { return '📄 ' + esc(f.name) + ' <span style="color:#888">· ' + (f.size / 1048576).toFixed(1) + 'MB</span>'; }).join('<br>') + '<br><span style="color:#0a7">파일당 20MB까지 원본 그대로 올라가요</span></div>' +
+      '<div class="mute" style="font-size:12.5px;line-height:1.6;margin-top:4px">' + D.files.map(function (f) { return '📄 ' + esc(f.name) + ' <span style="color:#888">· ' + (f.size / 1048576).toFixed(1) + 'MB</span>'; }).join('<br>') + '<br><span style="color:#0a7">파일당 30MB까지 원본 그대로 올라가요</span></div>' +
       '<div class="lbl" style="margin-top:10px">누구 자료예요?</div>' +
       (D.cust ? '<div style="display:flex;align-items:center;gap:8px;margin-top:4px"><b style="font-size:16px">👤 ' + esc(D.cust.name) + '</b><span class="mute" style="font-size:12px">' + esc(grpTagText(D.cust.grp) || '') + '</span><a href="#" id="mfChg" style="margin-left:auto;font-size:12.5px">다른 고객</a></div>'
         : '<input class="fld" id="mfQ" placeholder="고객 이름" value="' + esc(D.q) + '" autocomplete="off">' + (L.length ? '<div class="list" style="margin-top:4px">' + L.map(function (c, i) { return '<button class="item" data-mfc="' + esc(c.id) + '"><span class="t"><span class="l1"><span class="nm">' + esc(c.name) + '</span></span><span class="l2">' + esc([grpTagText(c.grp), c.co].filter(Boolean).join(' · ')) + '</span></span></button>'; }).join('') + '</div>' : (q ? '<div class="mute" style="font-size:12.5px;margin-top:4px">맞는 고객이 없어요 · 먼저 「고객 등록」을 해 주세요</div>' : '')) ) +
@@ -14365,7 +14365,7 @@ function supSlim() { var d = S.data; if (!d || !d.me) return false; var r = d.me
             .catch(function (m) { btn.disabled = false; btn.textContent = '다시 저장'; toast(m); });
           return;
         }
-        var f = part[k++]; if (f.size > 20 * 1024 * 1024 && !/^image\//i.test(f.type)) { toast(f.name + ' · 20MB가 넘어서 뺐어요'); rd(); return; } /* v391: 8→20MB · 20MB 넘는 사진은 고화질로 다시 저장 */
+        var f = part[k++]; if (f.size > 30 * 1024 * 1024 && !/^image\//i.test(f.type)) { toast(f.name + ' · 30MB가 넘어서 뺐어요'); rd(); return; } /* v391: 8→30MB · 30MB 넘는 사진은 고화질로 다시 저장 */
         (window.claimImg || function (x, cb) { fileB64(x, function (b) { cb({ name: x.name, mime: x.type || 'application/octet-stream', b64: b }); }); })(f, function (o) { out.push(o); rd(); });
       };
       rd();
@@ -16127,7 +16127,7 @@ document.addEventListener('click', function (e) {
       }
       toast('사진·PDF·엑셀 파일을 골라 주세요'); return;
     }
-    if (fs.some(function (f) { return f.type === 'application/pdf' && f.size > 20 * 1024 * 1024; })) { toast('PDF는 20MB까지 올릴 수 있어요'); return; }
+    if (fs.some(function (f) { return f.type === 'application/pdf' && f.size > 30 * 1024 * 1024; })) { toast('PDF는 30MB까지 올릴 수 있어요'); return; }
     S.tab = 'talk'; S.ttChat = 1;
     say('user', '📎 ' + (fs.length > 1 ? '파일 ' + fs.length + '개' : fs[0].name) + ' 올렸어요');
     var wait = say('ai', '읽어 보는 중이에요… ⏳');
@@ -16962,7 +16962,7 @@ document.addEventListener('click', function (e) {
 
   /* ③ 보험금 청구 서류: 줄이지 않고 원본 (20MB 넘는 사진만 고화질로 다시 저장) */
   window.claimImg = function (f, cb) {
-    var LIM = 20 * 1024 * 1024;
+    var LIM = 30 * 1024 * 1024;
     var raw = function () { fileB64(f, function (x) { cb({ name: f.name, mime: f.type || 'application/octet-stream', b64: x }); }); };
     if (!/^image\//i.test(f.type) || f.size <= LIM) return raw();
     var url = URL.createObjectURL(f), im = new Image();
@@ -16980,6 +16980,8 @@ document.addEventListener('click', function (e) {
   window.clmTake = function (arr) { var n = 0, sz = 0; for (var i = 0; i < arr.length && n < 5; i++) { var s = (arr[i] && arr[i].b64 || '').length; if (n > 0 && sz + s > 14 * 1024 * 1024) break; n++; sz += s; } return Math.max(1, n); };
 })();
 /* v391 · 청구 서류 용량: 서포트 요청(보험금 청구)·톡톡 📎 고객 자료도 원본 그대로 · 파일당 20MB · 안내 문구 「사진·PDF 원본 그대로 · 파일당 20MB까지」 (본문 수정: supFiles·srFile 보내기·memFileSheet) */
+
+/* v392 · 보험금 청구 서류(PDF 포함) 파일당 30MB까지 (요청 한 번 50MB 한도 안 · 서버도 30MB) · 30MB 넘는 사진만 고화질로 다시 저장 */
 
 </script>
 <script>
