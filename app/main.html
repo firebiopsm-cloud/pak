@@ -10125,7 +10125,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12182108ebbb5e';
+  var BUILD = '121901012b49b1';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -16935,7 +16935,7 @@ document.addEventListener('click', function (e) {
     if (S.srList) go(S.srList);
     else if (!S.srListLoading) { S.srListLoading = 1; call('apiSupList', KEY, S.asSupName || S.as).then(function (l) { S.srList = l; S.srListLoading = 0; go(l); }).catch(function () { S.srListLoading = 0; }); }
   };
-  setTimeout(pre, 1500); setInterval(pre, 30000);
+  setTimeout(pre, 6000); setInterval(pre, 30000); /* v395: 미리 받기는 첫 화면 뒤 6초 */
 
   /* ② 🔄 새로고침: 화면 위에 항상 */
   var st = document.createElement('style');
@@ -17069,6 +17069,53 @@ document.addEventListener('click', function (e) {
 
   /* ---------- 리포트 ---------- */
   var REP = {
+    all: ['🏆 종합', function () {
+      /* v395 · 종합 리포트(성과 + 순위 + 활동량) · 지점장님이 열 때만 만듦 · 이미지로 지점 톡톡/저장 */
+      var d = R.d; if (!d) return '<div class="cd">' + esc(R.err || '실적을 불러오지 못했어요') + '</div>';
+      var meN = S.data.me.name, B = {}; rowsB().forEach(function (r) { B[r.name] = r; });
+      var goal = 0, conv = 0, cnt = 0; d.people.forEach(function (p) { goal += p.goal; conv += p.conv; cnt += p.n || 0; });
+      var w = wdays(), pct = goal ? Math.round(conv / goal * 100) : 0, base = Math.round(w.past / w.all * 100), need = goal > conv ? Math.ceil((goal - conv) / w.left) : 0, behind = Math.round(goal * w.past / w.all) - conv;
+      var tot = { calls: 0, ap: 0, pt: 0, sub: 0 }; rowsB().forEach(function (r) { ['calls', 'ap', 'pt', 'sub'].forEach(function (k) { tot[k] += r.week[k] || 0; }); });
+      var P = d.people.filter(function (p) { return p.name !== meN; }).map(function (p) {
+        var a = (B[p.name] && B[p.name].week) || { calls: 0, ap: 0, pt: 0, sub: 0 };
+        return { name: p.name, goal: p.goal, conv: p.conv, pc: p.goal ? Math.round(p.conv / p.goal * 100) : null, calls: a.calls, ap: a.ap, pt: a.pt, sub: a.sub, idx: a.calls + a.ap * 10 + a.pt * 15 + a.sub * 20 };
+      });
+      var mx = Math.max.apply(null, P.map(function (p) { return p.idx; }).concat([1]));
+      P.forEach(function (p) { p.sc = Math.round((p.goal ? 50 * Math.min(1, p.conv / p.goal) : 0) + 50 * p.idx / mx); });
+      P.sort(function (a, b) { return b.sc - a.sc || b.idx - a.idx; }); P.forEach(function (p, i) { p.rk = i + 1; });
+      var wk = (S.boss && S.boss.week) || S.data.today, pk = 'v395rk_' + wk, prevW = '', prev = null;
+      try { var d0 = new Date(wk + 'T00:00:00'); d0.setDate(d0.getDate() - 7); prevW = d0.getFullYear() + '-' + ('0' + (d0.getMonth() + 1)).slice(-2) + '-' + ('0' + d0.getDate()).slice(-2); prev = JSON.parse(localStorage.getItem('v395rk_' + prevW) || 'null'); var cur0 = { rk: {}, tot: tot }; P.forEach(function (p) { cur0.rk[p.name] = p.rk; }); localStorage.setItem(pk, JSON.stringify(cur0)); } catch (e) { }
+      var mv = function (p) { if (!prev || !prev.rk[p.name]) return ''; var dlt = prev.rk[p.name] - p.rk; return dlt > 0 ? ' <span style="font-size:10px;color:#0F6B55;font-weight:800">▲' + dlt + '</span>' : dlt < 0 ? ' <span style="font-size:10px;color:#C0392B;font-weight:800">▼' + (-dlt) + '</span>' : ''; };
+      var cmp = function (k) { if (!prev || !prev.tot) return ''; var x = tot[k] - (prev.tot[k] || 0); return '<i>' + (x > 0 ? '▲ ' + x : x < 0 ? '▼ ' + (-x) : '– 같음') + '</i>'; };
+      var act = P.slice().sort(function (a, b) { return b.idx - a.idx; })[0];
+      var up = prev ? P.map(function (p) { return [p, (prev.rk[p.name] || p.rk) - p.rk]; }).sort(function (a, b) { return b[1] - a[1]; })[0] : null;
+      var conv1 = P.filter(function (p) { return p.ap >= 2; }).sort(function (a, b) { return (b.sub / b.ap) - (a.sub / a.ap); })[0];
+      var near = P.filter(function (p) { return p.pc != null; }).sort(function (a, b) { return b.pc - a.pc; })[0];
+      var hl = [act && act.idx ? ['🔥 활동왕', act.name, '통화 ' + act.calls + ' · AP ' + act.ap] : null,
+        up && up[1] > 0 ? ['🚀 상승왕', up[0].name, '순위 ▲' + up[1]] : conv1 && conv1.sub ? ['🎯 전환왕', conv1.name, 'AP→청약 ' + Math.round(conv1.sub / conv1.ap * 100) + '%'] : null,
+        near ? ['🏆 목표 근접', near.name, near.pc + '%'] : null].filter(Boolean);
+      var mask = function (n, i) { return i < 5 ? n : n.charAt(0) + '*' + (n.length > 2 ? n.charAt(n.length - 1) : ''); };
+      var memo = S.v395memo != null ? S.v395memo : (act && act.idx ? act.name + '님 이번 주 활동 1등! ' : '') + (need ? '남은 ' + w.left + '일, 하루 ' + man(need) + '씩이면 갑니다. 다 같이 힘내요 💪' : '목표 페이스 좋아요. 끝까지 같이 가요 💪');
+      var wkLabel = Number(wk.slice(5, 7)) + '/' + Number(wk.slice(8, 10)) + '~' + md();
+      var colS = function (v) { return v >= 70 ? '#0F6B55' : v >= 40 ? '#E0A800' : '#C0392B'; };
+      var pod = P.slice(0, 3);
+      var card = '<div id="v395card" style="width:100%;max-width:430px;box-sizing:border-box;border-radius:20px;color:#fff;padding:22px 18px 14px;font-size:13px;font-family:inherit;background:linear-gradient(175deg,#0F6B55 0%,#123E5E 45%,#14305E 100%)">' +
+        '<div style="opacity:.85;font-size:12px">A+에셋 서울중앙지점 · 종합 리포트</div><div style="font-size:21px;font-weight:900;margin-top:2px">' + Number(d.ym.slice(5)) + '월 종합 리포트 · ' + md() + '</div><div style="font-size:11.5px;opacity:.8">활동은 이번 주(' + wkLabel + ') · 실적은 이번 달 누계</div>' +
+        '<div style="display:flex;gap:14px;align-items:center;margin-top:14px"><div style="width:108px;height:108px;border-radius:50%;background:conic-gradient(#FFD54A 0 ' + Math.min(100, pct) + '%,rgba(255,255,255,.2) ' + Math.min(100, pct) + '% 100%);display:flex;align-items:center;justify-content:center;flex:none"><div style="width:84px;height:84px;border-radius:50%;background:#115055;display:flex;flex-direction:column;align-items:center;justify-content:center"><b style="font-size:27px;font-weight:900;line-height:1">' + pct + '%</b><span style="font-size:10.5px;opacity:.85">목표 달성</span></div></div>' +
+        '<div style="font-size:12px;line-height:1.7">실적 <b style="font-size:15px">' + man(conv) + '</b> / ' + man(goal) + '<br>남은 영업일 <b style="font-size:15px">' + w.left + '일</b>' + (need ? ' · 하루 <b style="font-size:15px">' + man(need) + '</b> 필요' : '') + '<br>이번 달 계약 <b style="font-size:15px">' + (Math.round(cnt * 10) / 10) + '건</b>' + (behind > 0 ? '<br><span style="color:#FFD54A">오늘 목표 위치(' + base + '%)까지 <b>' + man(behind) + '</b></span>' : '<br><span style="color:#9FF0C8">오늘 목표 위치보다 앞서요 👏</span>') + '</div></div>' +
+        '<div style="font-weight:900;font-size:14px;margin:14px 0 6px">📊 이번 주 활동량</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">' + [['통화', 'calls'], ['AP', 'ap'], ['PT', 'pt'], ['청약', 'sub']].map(function (x) { return '<div style="background:rgba(255,255,255,.14);border-radius:10px;padding:8px 2px;text-align:center;font-size:11px">' + x[0] + '<b style="display:block;font-size:17px">' + tot[x[1]] + '</b>' + cmp(x[1]).replace('<i>', '<i style="display:block;font-style:normal;font-size:10px;color:#9FF0C8">') + '</div>'; }).join('') + '</div>' +
+        (pod.length >= 3 ? '<div style="font-weight:900;font-size:14px;margin:14px 0 6px;display:flex;justify-content:space-between">🏆 종합 TOP 3<span style="font-size:10.5px;font-weight:400;opacity:.8">점수 = 실적 50 + 활동 50</span></div><div style="display:flex;gap:6px;align-items:flex-end">' +
+          [[pod[1], '#E9EEF2', 92, '🥈'], [pod[0], '#FFE58A', 112, '🥇'], [pod[2], '#F6D3B6', 80, '🥉']].map(function (x) { return '<div style="flex:1;border-radius:12px 12px 6px 6px;text-align:center;color:#1d2b27;padding:8px 4px;background:' + x[1] + ';height:' + x[2] + 'px;box-sizing:border-box">' + x[3] + '<b style="display:block;font-size:15px;margin-top:2px">' + esc(x[0].name) + '</b><span style="font-size:11px;color:#555">' + x[0].sc + '점</span></div>'; }).join('') + '</div>' : '') +
+        '<div style="font-weight:900;font-size:14px;margin:14px 0 6px">📋 종합 순위</div><div style="background:#fff;color:#1d2b27;border-radius:12px;padding:8px 10px"><table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="font-size:10.5px;color:#7a8580"><td></td><td>이름</td><td style="text-align:right">실적</td><td style="text-align:right">통화</td><td style="text-align:right">AP</td><td style="text-align:right">점수</td></tr>' +
+        P.map(function (p, i) { return '<tr style="border-top:1px dashed #e3e7e5"><td style="text-align:center;font-weight:900;width:22px;padding:5px 0">' + p.rk + '</td><td>' + esc(mask(p.name, i)) + (i < 5 ? mv(p) : '') + '</td><td style="text-align:right;color:' + (p.pc == null ? '#999' : colS(p.pc)) + '">' + (p.pc == null ? '목표 없음' : p.pc + '%') + '</td><td style="text-align:right">' + p.calls + '</td><td style="text-align:right">' + p.ap + '</td><td style="text-align:right"><span style="display:inline-block;min-width:30px;border-radius:7px;padding:1px 5px;font-weight:900;color:#fff;text-align:center;background:' + colS(p.sc) + '">' + p.sc + '</span></td></tr>'; }).join('') + '</table></div>' +
+        (hl.length ? '<div style="display:flex;gap:6px;margin-top:8px">' + hl.map(function (h) { return '<div style="flex:1;background:#fff;color:#1d2b27;border-radius:10px;padding:7px 8px;font-size:11.5px">' + h[0] + '<b style="display:block;font-size:13px">' + esc(h[1]) + '</b>' + esc(h[2]) + '</div>'; }).join('') + '</div>' : '') +
+        '<div style="background:#FFF6D6;color:#3d3000;border-radius:12px;padding:10px 11px;margin-top:10px"><b>💬 지점장 한마디</b><br><span id="v395memoT">' + esc(memo) + '</span></div>' +
+        '<div style="display:flex;justify-content:space-between;font-size:10.5px;opacity:.7;margin-top:10px"><span>톡톡 · 지점 리포트</span><span>' + esc(S.data.today) + '</span></div></div>';
+      return '<div style="margin:6px 0">' + card + '</div>' +
+        '<div class="mu" style="margin:6px 0">6위부터는 이름 가운데를 가려요 · 활동 점수 = 통화 1 + AP 10 + PT 15 + 청약 20 (지점 1등 대비)' + (prev ? '' : ' · ▲▼는 다음 주부터 보여요') + '</div>' +
+        '<div class="cd"><b>💬 한마디 고치기</b><textarea id="v395memo" rows="2" style="width:100%;box-sizing:border-box;margin-top:6px;border:1px solid #cfd8d4;border-radius:10px;padding:8px;font:inherit">' + esc(memo) + '</textarea>' +
+        '<button class="btn pri" id="v395send" style="width:100%;margin-top:8px">🖼 지점 톡톡에 이미지로 보내기</button><button class="btn" id="v395save" style="width:100%;margin-top:6px">📤 이미지 저장 · 카톡 공유</button><div class="mu" style="margin-top:4px">누르기 전에는 아무에게도 가지 않아요</div></div>';
+    }],
     today: ['📅 오늘 지점', function () {
       var rs = rowsB(), bk = (S.boss && S.boss.backs) || {}, inN = rs.filter(function (r) { return bk[r.name]; }).length;
       var c = 0, a = 0; rs.forEach(function (r) { c += r.today.calls; a += r.today.ap; });
@@ -17142,7 +17189,7 @@ document.addEventListener('click', function (e) {
       return '<div class="cd"><div class="h">🎓 연습 완료 ' + ok.length + ' / ' + l.length + '명</div><div>✅ ' + (ok.map(function (x) { return esc(x.name); }).join(' · ') || '-') + '</div><div class="r" style="margin-top:6px">⏳ ' + (no.map(function (x) { return esc(x.name); }).join(' · ') || '모두 완료 🎉') + '</div></div>';
     }]
   };
-  var cur = 'goal';
+  var cur = 'all';
   var sheet = function (k) {
     if (k) cur = k;
     var menu = '<div class="bRm">' + Object.keys(REP).map(function (x) { return '<button data-bRk="' + x + '"' + (x === cur ? ' class="on"' : '') + '>' + REP[x][0] + '</button>'; }).join('') + '</div>';
@@ -17173,7 +17220,7 @@ document.addEventListener('click', function (e) {
       '<div class="rw"><span>오늘 통화 · AP</span><b>' + (S.boss ? c + ' · ' + a : '…') + '</b></div>' +
       '<div class="rw"><span>하루 넘은 요청</span><b' + (late ? ' style="color:#B4361E"' : '') + '>' + (late == null ? '…' : late + '건') + '</b></div>' +
       (S.boss && no.length ? '<div class="mute" style="font-size:11.5px;margin-top:6px">출근 기록 없는 분: ' + no.map(esc).join(' · ') + '</div>' : '') +
-      '<div style="display:flex;gap:6px;margin-top:10px"><button class="btn pri" data-bRopen="goal" style="flex:1;min-height:38px">🏢 지점 리포트</button><button class="btn" id="v394views" style="flex:1;min-height:38px">👀 다른 사람 화면</button></div></div>';
+      '<div style="display:flex;gap:6px;margin-top:10px"><button class="btn pri" data-bRopen="all" style="flex:1;min-height:38px">🏢 지점 리포트</button><button class="btn" id="v394views" style="flex:1;min-height:38px">👀 다른 사람 화면</button></div></div>';
   };
   var fix = function () {
     try {
@@ -17193,6 +17240,106 @@ document.addEventListener('click', function (e) {
   if (typeof renderBehind === 'function') { var rb = renderBehind; renderBehind = function () { var x = rb.apply(this, arguments); fix(); return x; }; window.renderBehind = renderBehind; }
   new MutationObserver(function () { addBtn(); }).observe(document.body, { childList: true, subtree: true });
   setTimeout(fix, 500);
+})();
+
+/* v395 · 처음 켤 때 덜 막히게(급하지 않은 요청은 첫 화면 뒤로 · 흐린 화면 5초 뒤 풀기) · 종합 리포트 이미지로 지점 톡톡/저장 · 톡톡 이미지 메시지 보기 */
+(function () {
+  var T0 = Date.now();
+  /* ① 급하지 않은 요청은 첫 화면을 받은 뒤(최소 5초 뒤)로 미룸 → 아침에 서버가 덜 붐빔 */
+  var LATER = { apiMyCusts: 1, apiStaffTargets: 1, apiBadge: 1, apiTalkPing: 1, apiCmFeed: 1, apiAvatars: 1, apiKpi: 1, apiProspects: 1, apiDocList: 1, apiTransferBoard: 1, apiPracticeStat: 1, apiInsPerf: 1 };
+  var ready = function () { return S.data && !S.stale && Date.now() - T0 > 5000; };
+  if (typeof callBase_ === 'function' && !callBase_.__v395) {
+    var o = callBase_;
+    var w = function (fn) {
+      var self = this, a = arguments;
+      if (!LATER[fn] || ready()) return o.apply(self, a);
+      return new Promise(function (res, rej) {
+        var n = 0, t = setInterval(function () { if (ready() || ++n > 50) { clearInterval(t); o.apply(self, a).then(res, rej); } }, 400);
+      });
+    };
+    w.__v395 = 1; w.__v393 = 1; callBase_ = w; window.callBase_ = w;
+  }
+  /* ② 예전 화면 흐림은 5초 뒤 풀기(위 「최신 내용 불러오는 중」 표시만 남김) */
+  var unT = null;
+  var watch = function () { if (document.body.classList.contains('bootOld') && !unT) unT = setTimeout(function () { document.body.classList.remove('bootOld'); }, 5000); };
+  new MutationObserver(watch).observe(document.body, { attributes: true, attributeFilter: ['class'] }); watch();
+
+  /* ③ 종합 리포트 → 이미지 */
+  var h2c = function (cb) {
+    if (window.html2canvas) return cb(window.html2canvas);
+    var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+    s.onload = function () { cb(window.html2canvas); }; s.onerror = function () { toast('이미지 도구를 불러오지 못했어요 · 인터넷을 확인해 주세요'); cb(null); };
+    document.head.appendChild(s);
+  };
+  var shoot = function (cb) {
+    var el = document.getElementById('v395card'); if (!el) { toast('리포트를 먼저 열어 주세요'); return; }
+    h2c(function (f) {
+      if (!f) return;
+      var box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-2000px;top:0;z-index:-1';
+      var cl = el.cloneNode(true); cl.style.width = '430px'; cl.style.maxWidth = '430px'; box.appendChild(cl); document.body.appendChild(box);
+      f(cl, { scale: 2, backgroundColor: null, useCORS: true, logging: false }).then(function (cv) { box.remove(); cb(cv); }, function () { box.remove(); toast('이미지를 만들지 못했어요'); });
+    });
+  };
+  var title = function () { return '종합 리포트 · ' + Number(S.data.today.slice(5, 7)) + '/' + Number(S.data.today.slice(8, 10)); };
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'v395memo') { S.v395memo = e.target.value; var t = document.getElementById('v395memoT'); if (t) t.textContent = e.target.value; }
+  }, true);
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('#v395send,#v395save'); if (!b) return;
+    e.preventDefault(); if (b.disabled) return;
+    var old = b.textContent; b.disabled = true; b.textContent = '이미지 만드는 중…';
+    var done = function (m) { b.disabled = false; b.textContent = old; if (m) toast(m); };
+    shoot(function (cv) {
+      if (b.id === 'v395save') {
+        cv.toBlob(function (bl) {
+          var f = new File([bl], '종합리포트_' + S.data.today + '.png', { type: 'image/png' });
+          if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: title() }).then(function () { done(); }, function () { done(); }); return; }
+          var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); done('이미지를 저장했어요');
+        }, 'image/png');
+        return;
+      }
+      if (!confirm('지점 전체 톡톡에 이 이미지를 보낼까요?\n(지점원 모두가 봐요)')) return done();
+      b.textContent = '보내는 중…';
+      call('apiTalkImg', KEY, '@지점', cv.toDataURL('image/png'), title()).then(function () { done('지점 톡톡에 보냈어요'); }, function (m) { done(m && m.message || m); });
+    });
+  }, true);
+
+  /* ④ 톡톡의 [img:ID] 를 이미지로 보여 주기 (드라이브 공유 없이 서버를 거쳐 받음) */
+  var IMG = {}, busy = {};
+  var fill = function (sp, id) {
+    if (IMG[id]) { sp.innerHTML = '<img src="' + IMG[id] + '" style="max-width:240px;width:100%;border-radius:12px;display:block;cursor:zoom-in" data-v395img="' + id + '">'; return; }
+    sp.innerHTML = '<span style="display:inline-block;padding:8px 10px;border-radius:10px;background:#F1F4F3;color:#0F6B55;font-weight:700;font-size:12.5px">🖼 이미지 불러오는 중…</span>';
+    if (busy[id]) return; busy[id] = 1;
+    call('apiTalkImgGet', KEY, id).then(function (r) { if (!r || !r.b64) throw new Error('none'); IMG[id] = 'data:' + r.mime + ';base64,' + r.b64; busy[id] = 0; document.querySelectorAll('[data-v395ph="' + id + '"]').forEach(function (x) { fill(x, id); }); }, function () { busy[id] = 0; sp.innerHTML = '<span style="color:#999;font-size:12px">🖼 이미지를 볼 수 없어요</span>'; }).catch(function () { busy[id] = 0; sp.innerHTML = '<span style="color:#999;font-size:12px">🖼 이미지를 볼 수 없어요</span>'; });
+  };
+  var RX = /\[img:([\w-]{20,})\]/;
+  var scan = function () {
+    var roots = [document.getElementById('app'), document.getElementById('layer')].filter(Boolean);
+    roots.forEach(function (root) {
+      var tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: function (n) { return RX.test(n.nodeValue) ? 1 : 3; } }), L = [], n;
+      while ((n = tw.nextNode())) L.push(n);
+      L.forEach(function (tn) {
+        var m = tn.nodeValue.match(RX); if (!m) return;
+        var big = tn.parentElement && tn.parentElement.closest && tn.parentElement.closest('textarea,input'); if (big) return;
+        var before = tn.nodeValue.slice(0, m.index), after = tn.nodeValue.slice(m.index + m[0].length);
+        var short = (tn.parentElement && tn.parentElement.offsetWidth < 160) || /…$/.test(after.trim());
+        if (short) { tn.nodeValue = before.trim() || '🖼 이미지'; return; }
+        var sp = document.createElement('span'); sp.setAttribute('data-v395ph', m[1]); sp.style.display = 'block'; sp.style.marginTop = '4px';
+        tn.nodeValue = before; tn.parentNode.insertBefore(sp, tn.nextSibling);
+        if (after) sp.parentNode.insertBefore(document.createTextNode(after), sp.nextSibling);
+        fill(sp, m[1]);
+      });
+    });
+  };
+  var st = null; new MutationObserver(function () { clearTimeout(st); st = setTimeout(scan, 150); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  document.addEventListener('click', function (e) {
+    var im = e.target && e.target.closest && e.target.closest('[data-v395img]'); if (!im) return;
+    e.preventDefault(); e.stopPropagation();
+    var ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px';
+    ov.innerHTML = '<img src="' + im.src + '" style="max-width:100%;max-height:82vh;border-radius:10px"><div style="margin-top:12px;display:flex;gap:10px"><a href="' + im.src + '" download="톡톡이미지.png" style="background:#fff;color:#0F6B55;font-weight:800;border-radius:10px;padding:10px 16px;text-decoration:none">💾 저장</a><button style="background:#0F6B55;color:#fff;border:0;font-weight:800;border-radius:10px;padding:10px 16px">닫기</button></div>';
+    ov.onclick = function (x) { if (x.target === ov || x.target.tagName === 'BUTTON') ov.remove(); };
+    document.body.appendChild(ov);
+  }, true);
 })();
 
 </script>
