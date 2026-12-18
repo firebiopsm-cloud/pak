@@ -316,8 +316,8 @@ function load() {
   var first = !S.data, cached = null;
   if (first) {
     try { cached = JSON.parse(localStorage.getItem(bootKey()) || 'null'); } catch (e) { }
-    /* v390: 3분 넘은 예전 화면은 보여 주지 않음 (예전 화면이 떴다가 바뀌는 문제) */
-    try { var bt = +localStorage.getItem('bootT_' + bootKey()) || 0; if (cached && Date.now() - bt > 3 * 60000) cached = null; } catch (e) { cached = null; }
+    /* v390: 3분 넘은 예전 화면은 흐리게 + 「최신 내용 불러오는 중」 (떴다가 바뀌는 게 헷갈리지 않게 · 누르기 막음) */
+    try { var bt = +localStorage.getItem('bootT_' + bootKey()) || 0; if (cached && Date.now() - bt > 3 * 60000) document.body.classList.add('bootOld'); } catch (e) { }
     if (cached && cached.me) {
       if (cached.me.role === '지점장') S.tab = 'boss';
       S.data = cached; S.stale = true; render(); staleBadge(true);
@@ -345,6 +345,7 @@ function staleBadge(on) {
   var b = document.getElementById('staleBadge');
   if (on && !b) { b = document.createElement('div'); b.id = 'staleBadge'; b.textContent = '최신 내용 불러오는 중…'; b.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:80;background:#14201C;color:#fff;font-size:12px;padding:6px 12px;border-radius:99px;opacity:.85'; document.body.appendChild(b); }
   if (!on && b) b.remove();
+  if (!on) document.body.classList.remove('bootOld');
 }
 
 function setWide() {
@@ -10122,7 +10123,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12181812a64314';
+  var BUILD = '121818192a46fc';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -16899,7 +16900,7 @@ document.addEventListener('click', function (e) {
   };
 })();
 
-/* v390 · 실장님 요청: ① 톡톡 개별창 고객 정보 한 번에(서버 왕복 3번→1번 · 앱 열 때 미리 받아 둠) ② 화면 위 🔄 새로고침 항상 보이기 ③ 보험금 청구 서류는 원본 그대로(파일당 20MB까지 · 서버 한도 8→25MB) ④ 앱 다시 켤 때 3분 넘은 예전 화면은 안 보여 줌 */
+/* v390 · 실장님 요청: ① 톡톡 개별창 고객 정보 한 번에(서버 왕복 3번→1번 · 앱 열 때 미리 받아 둠) ② 화면 위 🔄 새로고침 항상 보이기 ③ 보험금 청구 서류는 원본 그대로(파일당 20MB까지 · 서버 한도 8→25MB) ④ 앱 다시 켤 때 3분 넘은 예전 화면은 흐리게+「최신 내용 불러오는 중」(누르기 막음) */
 (function () {
   /* ① 고객 정보: 여러 요청을 묶어서 apiSupDetails2 한 번에 (주민번호 포함) */
   var Q = {}, T = null, old = tkDetLoad;
@@ -16937,8 +16938,10 @@ document.addEventListener('click', function (e) {
   /* ② 🔄 새로고침: 화면 위에 항상 */
   var st = document.createElement('style');
   st.textContent = '#gRf{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:10px;z-index:9000;height:36px;min-width:36px;padding:0 10px;border-radius:99px;border:1.5px solid #1F4E96;background:rgba(255,255,255,.96);color:#1F4E96;font-weight:800;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.15);cursor:pointer;display:none;align-items:center;gap:4px}' +
-    '#gRf.on{display:flex}#gRf .t{display:none}@media(min-width:700px){#gRf .t{display:inline}}#gRf.spin .i{display:inline-block;animation:gRfS 1s linear infinite}@keyframes gRfS{to{transform:rotate(360deg)}}' +
-    'body.hasRf .top{padding-right:50px}@media(min-width:700px){body.hasRf .top{padding-right:120px}}';
+    '@media(min-width:1100px){#gRf{right:225px}}#gRf.on{display:flex}#gRf .t{display:none}@media(min-width:700px){#gRf .t{display:inline}}#gRf.spin .i{display:inline-block;animation:gRfS 1s linear infinite}@keyframes gRfS{to{transform:rotate(360deg)}}' +
+    'body.hasRf .top{padding-right:50px}@media(min-width:700px){body.hasRf .top{padding-right:120px}}' +
+    '#app{transition:opacity .25s,filter .25s}body.bootOld #app{opacity:.28;filter:grayscale(1) blur(1px);pointer-events:none}body.bootOld nav{pointer-events:none;opacity:.5}' +
+    'body.bootOld #staleBadge{top:38%!important;font-size:16px!important;padding:16px 24px!important;opacity:1!important;box-shadow:0 6px 24px rgba(0,0,0,.25);border-radius:16px!important;white-space:nowrap}';
   document.head.appendChild(st);
   var b = document.createElement('button'); b.id = 'gRf'; b.title = '새로고침'; b.innerHTML = '<span class="i">🔄</span><span class="t">새로고침</span>';
   document.body.appendChild(b);
