@@ -10120,7 +10120,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121809153b2b69';
+  var BUILD = '12180923d2a4d0';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -16713,6 +16713,7 @@ document.addEventListener('click', function (e) {
     '.it.w{border-color:#E9A23B;background:#FFF8EC}.it.n{border-color:#D64545;background:#FFF1F1}.it b{display:block;font-size:13.5px}.it span{display:block;color:#5B6B66;font-size:12px;margin-top:2px}' +
     '.none{color:#5B6B66;text-align:center;padding:24px 0}.ac{display:flex;align-items:center;gap:5px;padding:7px 2px;border-bottom:1px solid #EEF2F1}.ac i{width:24px;height:24px;border-radius:7px;color:#fff;font-style:normal;font-weight:900;font-size:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}' +
     '.ac b{flex:1;font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ac button{border:1.3px solid #1F4E96;color:#1F4E96;background:#fff;border-radius:7px;padding:3px 6px;font-size:11px;font-weight:800;cursor:pointer}.ac button.o{border-color:#0F6B55;background:#0F6B55;color:#fff}' +
+    '.sh{display:flex;flex-wrap:wrap;gap:4px 10px;padding:0 2px 7px 31px;border-bottom:1px solid #EEF2F1;font-size:12px;color:#5B6B66}.sh b{color:#1F2A27;font-family:Consolas,monospace;font-size:12.5px;user-select:all}.ac{border-bottom:0!important}' +
     '.ft{color:#5B6B66;font-size:11px;padding:6px 2px;line-height:1.5}.msg{position:fixed;left:8px;right:8px;bottom:8px;background:#13261F;color:#fff;border-radius:8px;padding:7px 10px;font-size:12px;display:none}';
   var items = function () { return ((S.top && S.top.todo) || []).slice(0, 12); };
   var key = function (x) { return String(x.t || '') + '|' + String(x.s || ''); };
@@ -16744,6 +16745,13 @@ document.addEventListener('click', function (e) {
     if (!rb) { rb = document.createElement('div'); rb.id = 'redB386'; rb.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:70;background:#D64545;color:#fff;font-weight:800;font-size:14px;padding:8px 14px;cursor:pointer;text-align:center'; document.body.appendChild(rb); rb.onclick = function () { var x = unseen[0]; clearNew(); if (x) go(x.go); }; }
     rb.textContent = '🔔 새 알림 ' + unseen.length + '건 · ' + String(unseen[unseen.length - 1].t || '').slice(0, 40) + ' · 눌러서 보기';
   };
+  var RV = {}, RVing = {};
+  var rv = function (a, f) {
+    var k = a.co + '|' + a.name + '|' + f;
+    if (RV[k] != null) return RV[k];
+    if (!RVing[k]) { RVing[k] = 1; call('apiAccReveal', KEY, a.co, a.name, f, 'pc').then(function (v) { RV[k] = String(v || ''); draw(); }).catch(function () { RV[k] = '(못 불러옴)'; draw(); }); }
+    return '…';
+  };
   var accHtml = function () {
     if (!S.accL) { if (!S.accLLoading) { S.accLLoading = 1; call('apiAccList', KEY).then(function (r) { S.accL = r.list; S.accLLoading = 0; draw(); }).catch(function () { S.accLLoading = 0; S.accL = []; }); } return '<div class="none">불러오는 중…</div>'; }
     var L = (typeof railItems === 'function' ? railItems() : []); S.pipAcc = L;
@@ -16751,8 +16759,9 @@ document.addEventListener('click', function (e) {
       var a = x.acc;
       return '<div class="ac"><i style="background:' + (x.c || '#64748B') + '">' + esc(x.co.replace(/손보|손해보험|화재|해상|생명|라이프|연금보험/g, '').slice(0, 2) || x.co.slice(0, 2)) + '</i><b title="' + esc(x.co) + '">' + esc(x.co) + '</b>' +
         (x.site ? '<button class="o" data-po="' + i + '">열기</button>' : '') +
-        (a && a.id ? '<button data-pc="id" data-pi="' + i + '">아이디</button>' : '') + (a && a.hasPw ? '<button data-pc="pw" data-pi="' + i + '">비번</button>' : '') + '</div>';
-    }).join('') + '<div class="ft">비밀번호는 화면에 보이지 않고 복사만 돼요 · 열람 기록이 남아요<br>사이트는 새 창으로 열리고, 이 창은 항상 위에 떠 있어요</div>';
+        (a && a.id ? '<button data-pc="id" data-pi="' + i + '">아이디</button>' : '') + (a && a.hasPw ? '<button data-pc="pw" data-pi="' + i + '">비번</button>' : '') + '</div>' +
+        (a ? '<div class="sh">' + (a.id ? '<span>ID <b>' + esc(a.id) + '</b></span>' : '') + (a.hasPw ? '<span>PW <b>' + esc(rv(a, 'pw')) + '</b></span>' : '') + (a.hasPin ? '<span>PIN <b>' + esc(rv(a, 'pin')) + '</b></span>' : '') + (a.birth ? '<span>생년 <b>' + esc(a.birth) + '</b></span>' : '') + '</div>' : '');
+    }).join('') + '<div class="ft">본인 로그인 정보예요 · 열람 기록이 남아요<br>사이트는 새 창으로 열리고, 이 창은 항상 위에 떠 있어요</div>';
   };
   var draw = function () {
     if (!P) return;
