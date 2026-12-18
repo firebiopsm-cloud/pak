@@ -10125,7 +10125,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12190541302816';
+  var BUILD = '12190554d6f75b';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -17076,12 +17076,12 @@ document.addEventListener('click', function (e) {
       var goal = 0, conv = 0, cnt = 0; d.people.forEach(function (p) { goal += p.goal; conv += p.conv; cnt += p.n || 0; });
       var w = wdays(), pct = goal ? Math.round(conv / goal * 100) : 0, base = Math.round(w.past / w.all * 100), need = goal > conv ? Math.ceil((goal - conv) / w.left) : 0, behind = Math.round(goal * w.past / w.all) - conv;
       var tot = { calls: 0, ap: 0, pt: 0, sub: 0 }; rowsB().forEach(function (r) { ['calls', 'ap', 'pt', 'sub'].forEach(function (k) { tot[k] += r.week[k] || 0; }); });
-      var P = d.people.filter(function (p) { return p.name !== meN; }).map(function (p) {
+      var P = d.people.map(function (p) { /* v397: 지점장님도 포함 */
         var a = (B[p.name] && B[p.name].week) || { calls: 0, ap: 0, pt: 0, sub: 0 };
         return { name: p.name, goal: p.goal, conv: p.conv, pc: p.goal ? Math.round(p.conv / p.goal * 100) : null, calls: a.calls, ap: a.ap, pt: a.pt, sub: a.sub, idx: a.calls + a.ap * 10 + a.pt * 15 + a.sub * 20 };
       });
       var mx = Math.max.apply(null, P.map(function (p) { return p.idx; }).concat([1]));
-      P.forEach(function (p) { p.sc = Math.round((p.goal ? 50 * Math.min(1, p.conv / p.goal) : 0) + 50 * p.idx / mx); });
+      P.forEach(function (p) { p.sc = Math.round(100 * p.idx / mx); }); /* v397: 점수 = 활동량 점수(1등 100) */
       P.sort(function (a, b) { return b.sc - a.sc || b.idx - a.idx; }); P.forEach(function (p, i) { p.rk = i + 1; });
       var wk = (S.boss && S.boss.week) || S.data.today, pk = 'v395rk_' + wk, prevW = '', prev = null;
       try { var d0 = new Date(wk + 'T00:00:00'); d0.setDate(d0.getDate() - 7); prevW = d0.getFullYear() + '-' + ('0' + (d0.getMonth() + 1)).slice(-2) + '-' + ('0' + d0.getDate()).slice(-2); prev = JSON.parse(localStorage.getItem('v395rk_' + prevW) || 'null'); var cur0 = { rk: {}, tot: tot }; P.forEach(function (p) { cur0.rk[p.name] = p.rk; }); localStorage.setItem(pk, JSON.stringify(cur0)); } catch (e) { }
@@ -17094,7 +17094,7 @@ document.addEventListener('click', function (e) {
       var hl = [act && act.idx ? ['🔥 활동왕', act.name, '통화 ' + act.calls + ' · AP ' + act.ap] : null,
         up && up[1] > 0 ? ['🚀 상승왕', up[0].name, '순위 ▲' + up[1]] : conv1 && conv1.sub ? ['🎯 전환왕', conv1.name, 'AP→청약 ' + Math.round(conv1.sub / conv1.ap * 100) + '%'] : null,
         near ? ['🏆 목표 근접', near.name, near.pc + '%'] : null].filter(Boolean);
-      var mask = function (n, i) { return i < 5 ? n : n.charAt(0) + '*' + (n.length > 2 ? n.charAt(n.length - 1) : ''); };
+      var mask = function (n) { return n; }; /* v397: 이름 가리지 않음 */
       var memo = S.v395memo != null ? S.v395memo : (act && act.idx ? act.name + '님 이번 주 활동 1등! ' : '') + (need ? '남은 ' + w.left + '일, 하루 ' + man(need) + '씩이면 갑니다. 다 같이 힘내요 💪' : '목표 페이스 좋아요. 끝까지 같이 가요 💪');
       var wkLabel = Number(wk.slice(5, 7)) + '/' + Number(wk.slice(8, 10)) + '~' + md();
       var colS = function (v) { return v >= 70 ? '#0F6B55' : v >= 40 ? '#E0A800' : '#C0392B'; };
@@ -17104,15 +17104,15 @@ document.addEventListener('click', function (e) {
         '<div style="display:flex;gap:14px;align-items:center;margin-top:14px"><div style="width:108px;height:108px;border-radius:50%;background:conic-gradient(#FFD54A 0 ' + Math.min(100, pct) + '%,rgba(255,255,255,.2) ' + Math.min(100, pct) + '% 100%);display:flex;align-items:center;justify-content:center;flex:none"><div style="width:84px;height:84px;border-radius:50%;background:#115055;display:flex;flex-direction:column;align-items:center;justify-content:center"><b style="font-size:27px;font-weight:900;line-height:1">' + pct + '%</b><span style="font-size:10.5px;opacity:.85">목표 달성</span></div></div>' +
         '<div style="font-size:12px;line-height:1.7">실적 <b style="font-size:15px">' + man(conv) + '</b> / ' + man(goal) + '<br>남은 영업일 <b style="font-size:15px">' + w.left + '일</b>' + (need ? ' · 하루 <b style="font-size:15px">' + man(need) + '</b> 필요' : '') + '<br>이번 달 계약 <b style="font-size:15px">' + (Math.round(cnt * 10) / 10) + '건</b>' + (behind > 0 ? '<br><span style="color:#FFD54A">오늘 목표 위치(' + base + '%)까지 <b>' + man(behind) + '</b></span>' : '<br><span style="color:#9FF0C8">오늘 목표 위치보다 앞서요 👏</span>') + '</div></div>' +
         '<div style="font-weight:900;font-size:14px;margin:14px 0 6px">📊 이번 주 활동량</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">' + [['통화', 'calls'], ['AP', 'ap'], ['PT', 'pt'], ['청약', 'sub']].map(function (x) { return '<div style="background:rgba(255,255,255,.14);border-radius:10px;padding:8px 2px;text-align:center;font-size:11px">' + x[0] + '<b style="display:block;font-size:17px">' + tot[x[1]] + '</b>' + cmp(x[1]).replace('<i>', '<i style="display:block;font-style:normal;font-size:10px;color:#9FF0C8">') + '</div>'; }).join('') + '</div>' +
-        (pod.length >= 3 ? '<div style="font-weight:900;font-size:14px;margin:14px 0 6px;display:flex;justify-content:space-between">🏆 종합 TOP 3<span style="font-size:10.5px;font-weight:400;opacity:.8">점수 = 실적 50 + 활동 50</span></div><div style="display:flex;gap:6px;align-items:flex-end">' +
+        (pod.length >= 3 ? '<div style="font-weight:900;font-size:14px;margin:14px 0 6px;display:flex;justify-content:space-between">🏆 활동 TOP 3<span style="font-size:10.5px;font-weight:400;opacity:.8">활동량 점수 · 1등 = 100</span></div><div style="display:flex;gap:6px;align-items:flex-end">' +
           [[pod[1], '#E9EEF2', 92, '🥈'], [pod[0], '#FFE58A', 112, '🥇'], [pod[2], '#F6D3B6', 80, '🥉']].map(function (x) { return '<div style="flex:1;border-radius:12px 12px 6px 6px;text-align:center;color:#1d2b27;padding:8px 4px;background:' + x[1] + ';height:' + x[2] + 'px;box-sizing:border-box">' + x[3] + '<b style="display:block;font-size:15px;margin-top:2px">' + esc(x[0].name) + '</b><span style="font-size:11px;color:#555">' + x[0].sc + '점</span></div>'; }).join('') + '</div>' : '') +
-        '<div style="font-weight:900;font-size:14px;margin:14px 0 6px">📋 종합 순위</div><div style="background:#fff;color:#1d2b27;border-radius:12px;padding:8px 10px"><table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="font-size:10.5px;color:#7a8580"><td></td><td>이름</td><td style="text-align:right">실적</td><td style="text-align:right">통화</td><td style="text-align:right">AP</td><td style="text-align:right">점수</td></tr>' +
-        P.map(function (p, i) { return '<tr style="border-top:1px dashed #e3e7e5"><td style="text-align:center;font-weight:900;width:22px;padding:5px 0">' + p.rk + '</td><td>' + esc(mask(p.name, i)) + (i < 5 ? mv(p) : '') + '</td><td style="text-align:right;color:' + (p.pc == null ? '#999' : colS(p.pc)) + '">' + (p.pc == null ? '목표 없음' : p.pc + '%') + '</td><td style="text-align:right">' + p.calls + '</td><td style="text-align:right">' + p.ap + '</td><td style="text-align:right"><span style="display:inline-block;min-width:30px;border-radius:7px;padding:1px 5px;font-weight:900;color:#fff;text-align:center;background:' + colS(p.sc) + '">' + p.sc + '</span></td></tr>'; }).join('') + '</table></div>' +
+        '<div style="font-weight:900;font-size:14px;margin:14px 0 6px;display:flex;justify-content:space-between">📋 순위<span style="font-size:10.5px;font-weight:400;opacity:.8">활동량 점수 순 · 실적은 이번 달 달성률</span></div><div style="background:#fff;color:#1d2b27;border-radius:12px;padding:8px 10px"><table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="font-size:10.5px;color:#7a8580"><td></td><td>이름</td><td style="text-align:right">실적</td><td style="text-align:right">통화</td><td style="text-align:right">AP</td><td style="text-align:right">활동 점수</td></tr>' +
+        P.map(function (p, i) { return '<tr style="border-top:1px dashed #e3e7e5"><td style="text-align:center;font-weight:900;width:22px;padding:5px 0">' + p.rk + '</td><td>' + esc(mask(p.name, i)) + mv(p) + '</td><td style="text-align:right;color:' + (p.pc == null ? '#999' : colS(p.pc)) + '">' + (p.pc == null ? '목표 없음' : p.pc + '%') + '</td><td style="text-align:right">' + p.calls + '</td><td style="text-align:right">' + p.ap + '</td><td style="text-align:right"><span style="display:inline-block;min-width:30px;border-radius:7px;padding:1px 5px;font-weight:900;color:#fff;text-align:center;background:' + colS(p.sc) + '">' + p.sc + '</span></td></tr>'; }).join('') + '</table></div>' +
         (hl.length ? '<div style="display:flex;gap:6px;margin-top:8px">' + hl.map(function (h) { return '<div style="flex:1;background:#fff;color:#1d2b27;border-radius:10px;padding:7px 8px;font-size:11.5px">' + h[0] + '<b style="display:block;font-size:13px">' + esc(h[1]) + '</b>' + esc(h[2]) + '</div>'; }).join('') + '</div>' : '') +
         '<div style="background:#FFF6D6;color:#3d3000;border-radius:12px;padding:10px 11px;margin-top:10px"><b>💬 지점장 한마디</b><br><span id="v395memoT">' + esc(memo) + '</span></div>' +
         '<div style="display:flex;justify-content:space-between;font-size:10.5px;opacity:.7;margin-top:10px"><span>톡톡 · 지점 리포트</span><span>' + esc(S.data.today) + '</span></div></div>';
       return '<div style="margin:6px 0">' + card + '</div>' +
-        '<div class="mu" style="margin:6px 0">6위부터는 이름 가운데를 가려요 · 활동 점수 = 통화 1 + AP 10 + PT 15 + 청약 20 (지점 1등 대비)' + (prev ? '' : ' · ▲▼는 다음 주부터 보여요') + '</div>' +
+        '<div class="mu" style="margin:6px 0">활동 점수 = 통화 1 + AP 10 + PT 15 + 청약 20 (이번 주 · 지점 1등 = 100)' + (prev ? '' : ' · ▲▼는 다음 주부터 보여요') + '</div>' +
         '<div class="cd"><b>💬 한마디 고치기</b><textarea id="v395memo" rows="2" style="width:100%;box-sizing:border-box;margin-top:6px;border:1px solid #cfd8d4;border-radius:10px;padding:8px;font:inherit">' + esc(memo) + '</textarea>' +
         '<button class="btn pri" id="v395send" style="width:100%;margin-top:8px">🖼 지점 톡톡에 이미지로 보내기</button><button class="btn" id="v395save" style="width:100%;margin-top:6px">📤 이미지 저장 · 카톡 공유</button><div class="mu" style="margin-top:4px">누르기 전에는 아무에게도 가지 않아요</div></div>';
     }],
@@ -17417,6 +17417,8 @@ document.addEventListener('click', function (e) {
   var hook = function () { var b = document.getElementById('gRf'); if (!b || b.__v396) return; b.__v396 = 1; b.onclick = function () { run(b); }; };
   hook(); var hi = setInterval(function () { hook(); if (document.getElementById('gRf') && document.getElementById('gRf').__v396) clearInterval(hi); }, 500);
 })();
+
+/* v397 · 종합 리포트: 지점장님도 순위에 포함 · 이름 가리지 않음 · 오른쪽 점수 = 활동량 점수(1등 100) (본문 수정: REP.all) */
 
 </script>
 <script>
