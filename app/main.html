@@ -10120,7 +10120,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12180817c84522';
+  var BUILD = '121809153b2b69';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -16700,6 +16700,165 @@ document.addEventListener('click', function (e) {
   };
   var s0 = scoreSheet;
   scoreSheet = function () { var r = s0.apply(this, arguments); try { bindRank(); } catch (e) { } return r; };
+})();
+
+/* v386 · PC 「📌 항상 위」 알림창 (Document PiP): 🔔 알림(역할별 할 일·새 요청) + 🏢 원수사(사이트 열기·아이디/비번 복사, 비번은 화면에 안 보임) · 윈도우 알림 · 작업표시줄 숫자 · 제목 깜빡임 · 앱 위 빨간 띠 */
+(function () {
+  if (!IS_PC || !('documentPictureInPicture' in window)) return;
+  var P = null, tab = 'al', seen = null, unseen = [], blinkT = null, title0 = '', pollT = null;
+  var CSS = '*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui,"Malgun Gothic",sans-serif;background:#fff;color:#1F2A27;font-size:13px}' +
+    '.hd{background:#13261F;color:#fff;font-size:12px;padding:6px 10px;display:flex;justify-content:space-between}' +
+    '.tb{display:flex;border-bottom:1px solid #E3E8E6}.tb button{flex:1;border:0;background:#fff;padding:8px 0;font-size:13px;font-weight:800;color:#5B6B66;cursor:pointer;border-bottom:3px solid transparent}.tb button.on{color:#0F6B55;border-bottom-color:#0F6B55}' +
+    '.bd{padding:8px;overflow-y:auto;height:calc(100vh - 70px)}.it{border:1.5px solid #E4EBE8;border-radius:10px;padding:8px 10px;margin-bottom:7px;cursor:pointer;background:#fff}.it:hover{border-color:#0F6B55}' +
+    '.it.w{border-color:#E9A23B;background:#FFF8EC}.it.n{border-color:#D64545;background:#FFF1F1}.it b{display:block;font-size:13.5px}.it span{display:block;color:#5B6B66;font-size:12px;margin-top:2px}' +
+    '.none{color:#5B6B66;text-align:center;padding:24px 0}.ac{display:flex;align-items:center;gap:5px;padding:7px 2px;border-bottom:1px solid #EEF2F1}.ac i{width:24px;height:24px;border-radius:7px;color:#fff;font-style:normal;font-weight:900;font-size:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}' +
+    '.ac b{flex:1;font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ac button{border:1.3px solid #1F4E96;color:#1F4E96;background:#fff;border-radius:7px;padding:3px 6px;font-size:11px;font-weight:800;cursor:pointer}.ac button.o{border-color:#0F6B55;background:#0F6B55;color:#fff}' +
+    '.ft{color:#5B6B66;font-size:11px;padding:6px 2px;line-height:1.5}.msg{position:fixed;left:8px;right:8px;bottom:8px;background:#13261F;color:#fff;border-radius:8px;padding:7px 10px;font-size:12px;display:none}';
+  var items = function () { return ((S.top && S.top.todo) || []).slice(0, 12); };
+  var key = function (x) { return String(x.t || '') + '|' + String(x.s || ''); };
+  var go = function (g) {
+    try { window.focus(); } catch (e) { }
+    var b = document.createElement('button'); b.dataset.hgo = g || 'main'; b.style.display = 'none'; document.body.appendChild(b); b.click(); b.remove();
+  };
+  var msg = function (t) { if (!P) return; var m = P.document.getElementById('msg'); if (!m) return; m.textContent = t; m.style.display = 'block'; clearTimeout(msg.t); msg.t = setTimeout(function () { m.style.display = 'none'; }, 1800); };
+  var clearNew = function () {
+    unseen = []; if (blinkT) { clearInterval(blinkT); blinkT = null; if (title0) document.title = title0; }
+    var rb = document.getElementById('redB386'); if (rb) rb.remove();
+    try { if (navigator.setAppBadge) { var n = items().length; n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } } catch (e) { }
+  };
+  var check = function () {
+    var L = items(), ks = L.map(key);
+    if (seen === null) { seen = {}; ks.forEach(function (k) { seen[k] = 1; }); }
+    var fresh = L.filter(function (x) { return !seen[key(x)]; });
+    ks.forEach(function (k) { seen[k] = 1; });
+    try { if (navigator.setAppBadge) { L.length ? navigator.setAppBadge(L.length) : navigator.clearAppBadge(); } } catch (e) { }
+    if (!fresh.length) return;
+    unseen = unseen.concat(fresh);
+    var h = new Date().getHours(), quiet = h >= 22 || h < 8;
+    if (!quiet && window.Notification && Notification.permission === 'granted') {
+      fresh.slice(0, 3).forEach(function (x) { try { var n = new Notification('서울중앙지점 · 새 알림', { body: String(x.t || '').slice(0, 80), tag: key(x) }); n.onclick = function () { window.focus(); go(x.go); clearNew(); n.close(); }; } catch (e) { } });
+    }
+    if (!title0) title0 = document.title;
+    if (!blinkT) { var on = 0; blinkT = setInterval(function () { on = !on; document.title = on ? '🔔 새 알림 ' + unseen.length + '건' : title0; }, 1000); }
+    var rb = document.getElementById('redB386');
+    if (!rb) { rb = document.createElement('div'); rb.id = 'redB386'; rb.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:70;background:#D64545;color:#fff;font-weight:800;font-size:14px;padding:8px 14px;cursor:pointer;text-align:center'; document.body.appendChild(rb); rb.onclick = function () { var x = unseen[0]; clearNew(); if (x) go(x.go); }; }
+    rb.textContent = '🔔 새 알림 ' + unseen.length + '건 · ' + String(unseen[unseen.length - 1].t || '').slice(0, 40) + ' · 눌러서 보기';
+  };
+  var accHtml = function () {
+    if (!S.accL) { if (!S.accLLoading) { S.accLLoading = 1; call('apiAccList', KEY).then(function (r) { S.accL = r.list; S.accLLoading = 0; draw(); }).catch(function () { S.accLLoading = 0; S.accL = []; }); } return '<div class="none">불러오는 중…</div>'; }
+    var L = (typeof railItems === 'function' ? railItems() : []); S.pipAcc = L;
+    return L.map(function (x, i) {
+      var a = x.acc;
+      return '<div class="ac"><i style="background:' + (x.c || '#64748B') + '">' + esc(x.co.replace(/손보|손해보험|화재|해상|생명|라이프|연금보험/g, '').slice(0, 2) || x.co.slice(0, 2)) + '</i><b title="' + esc(x.co) + '">' + esc(x.co) + '</b>' +
+        (x.site ? '<button class="o" data-po="' + i + '">열기</button>' : '') +
+        (a && a.id ? '<button data-pc="id" data-pi="' + i + '">아이디</button>' : '') + (a && a.hasPw ? '<button data-pc="pw" data-pi="' + i + '">비번</button>' : '') + '</div>';
+    }).join('') + '<div class="ft">비밀번호는 화면에 보이지 않고 복사만 돼요 · 열람 기록이 남아요<br>사이트는 새 창으로 열리고, 이 창은 항상 위에 떠 있어요</div>';
+  };
+  var draw = function () {
+    if (!P) return;
+    var d = P.document, L = items(), nu = unseen.length;
+    d.getElementById('tAl').textContent = '🔔 알림' + (L.length ? ' ' + L.length : '');
+    d.getElementById('tAl').className = tab === 'al' ? 'on' : ''; d.getElementById('tAc').className = tab === 'ac' ? 'on' : '';
+    var nk = {}; unseen.forEach(function (x) { nk[key(x)] = 1; });
+    d.getElementById('bd').innerHTML = tab === 'al'
+      ? (L.length ? L.map(function (x, i) { return '<div class="it' + (nk[key(x)] ? ' n' : x.warn ? ' w' : '') + '" data-pg="' + i + '"><b>' + (nk[key(x)] ? '🆕 ' : '') + esc(x.t) + '</b><span>' + esc(x.s || '') + '</span></div>'; }).join('') : '<div class="none">급한 일이 없어요 👍</div>') +
+        '<div class="ft">누르면 앱에서 바로 열려요 · 1분마다 새로 확인' + (nu ? ' · 새 알림 ' + nu + '건' : '') + '</div>'
+      : accHtml();
+  };
+  var poll = function () {
+    if (!P) return;
+    call('apiHomeTop', KEY, S.as || '').then(function (r) { S.top = r; check(); draw(); }).catch(function () { });
+  };
+  window.pipOpen386 = function () {
+    if (P) { try { P.focus(); } catch (e) { } return; }
+    try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) { }
+    documentPictureInPicture.requestWindow({ width: 340, height: 520 }).then(function (w) {
+      P = w;
+      var st = w.document.createElement('style'); st.textContent = CSS; w.document.head.appendChild(st);
+      w.document.title = '서울중앙지점 알림';
+      w.document.body.innerHTML = '<div class="hd"><span>📌 항상 위 · ' + esc(S.data.me.name) + '</span><span>서울중앙지점</span></div><div class="tb"><button id="tAl">🔔 알림</button><button id="tAc">🏢 원수사</button></div><div class="bd" id="bd"></div><div class="msg" id="msg"></div>';
+      w.document.getElementById('tAl').onclick = function () { tab = 'al'; draw(); };
+      w.document.getElementById('tAc').onclick = function () { tab = 'ac'; draw(); };
+      w.document.addEventListener('click', function (e) {
+        var g = e.target.closest('[data-pg]');
+        if (g) { var x = items()[Number(g.dataset.pg)]; if (x) { unseen = unseen.filter(function (u) { return key(u) !== key(x); }); if (!unseen.length) clearNew(); go(x.go); draw(); } return; }
+        var o = e.target.closest('[data-po]');
+        if (o) { var s = S.pipAcc[Number(o.dataset.po)]; if (s && s.site) { var ww = Math.max(800, (screen.availWidth || 1600) - 380), hh = screen.availHeight || 900; var win = window.open(s.site, 'ins' + Date.now(), 'width=' + ww + ',height=' + hh + ',left=0,top=0'); if (!win) window.open(s.site, '_blank'); } return; }
+        var c = e.target.closest('[data-pc]');
+        if (c) {
+          var it = S.pipAcc[Number(c.dataset.pi)], a = it && it.acc, f = c.dataset.pc; if (!a) return;
+          var put = function (v) { var ok = false; try { w.navigator.clipboard.writeText(String(v || '')); ok = true; } catch (e2) { ok = copy(v); } msg(ok ? (f === 'pw' ? '비밀번호 복사했어요 (붙여넣기 하세요)' : '아이디 복사했어요') : '복사가 안 됐어요'); };
+          if (f === 'id') put(a.id); else call('apiAccReveal', KEY, a.co, a.name, f, 'pc').then(put).catch(function (m) { msg(String(m && m.message || m)); });
+        }
+      });
+      w.addEventListener('pagehide', function () { P = null; clearInterval(pollT); pollT = null; var b = document.getElementById('pipB386'); if (b) b.textContent = '📌 항상 위 알림창'; });
+      draw(); check(); poll(); pollT = setInterval(poll, 60000);
+      var b = document.getElementById('pipB386'); if (b) b.textContent = '📌 알림창 열려 있음';
+    }).catch(function (e) { toast('알림창을 못 열었어요 · 크롬 최신 버전에서 열어 주세요'); });
+  };
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && blinkT) { clearInterval(blinkT); blinkT = null; if (title0) document.title = title0; } });
+  var addBtn = function () {
+    if (!S.data || !S.data.me || document.getElementById('pipB386')) return;
+    var b = document.createElement('button'); b.id = 'pipB386'; b.textContent = P ? '📌 알림창 열려 있음' : '📌 항상 위 알림창';
+    b.style.cssText = 'position:fixed;left:14px;bottom:14px;z-index:65;border:0;border-radius:999px;background:#13261F;color:#fff;font-weight:800;font-size:13px;padding:9px 14px;box-shadow:0 6px 16px #0003;cursor:pointer';
+    b.onclick = window.pipOpen386; document.body.appendChild(b);
+  };
+  var r0 = render;
+  render = function () { var o = r0.apply(this, arguments); try { addBtn(); if (P) { check(); draw(); } } catch (e) { } return o; };
+})();
+
+/* v387 · 고객 빈칸 채우기: 주민번호 없는 내 고객을 한 화면에서 바로 입력 (주민번호·주소·직업) */
+(function () {
+  var mine = function () { return S.data && S.data.me && ['TFA', '지점장', '파트너'].indexOf(S.data.me.role) >= 0 || (typeof isPartner === 'function' && isPartner()); };
+  var miss = function () { return (S.myCusts || []).filter(function (c) { return !c.rrn; }).sort(function (a, b) { return (b.n || 0) - (a.n || 0); }); };
+  window.fillSheet387 = function (q) {
+    if (!S.myCusts) { call('apiMyCusts', KEY, S.as || '').then(function (r) { S.myCusts = r; fillSheet387(q); }).catch(toast); openSheet('<h4>🧾 고객 빈칸 채우기</h4><div class="loading" style="padding:20px">불러오는 중…</div>'); return; }
+    var all = miss(), L = all.filter(function (c) { return !q || String(c.name).indexOf(q) >= 0 || String(c.phone4) === q; }).slice(0, 40);
+    openSheet('<h4>🧾 고객 빈칸 채우기 · ' + all.length + '명</h4><div class="sub">주민번호가 없는 고객이에요 (계약 많은 순). 눌러서 주민번호·주소·직업을 넣고 저장하세요.</div>' +
+      '<input class="fld" id="fsQ" type="search" placeholder="이름 또는 번호 뒤 4자리" value="' + esc(q || '') + '" style="margin-top:10px">' +
+      '<div class="list" style="margin-top:8px">' + L.map(function (c) {
+        return '<div class="item" data-fs="' + esc(c.id) + '" style="flex-wrap:wrap;cursor:pointer"><span class="t"><span class="l1"><span class="nm">' + esc(c.name) + '</span>' + (c.n ? '<span class="chip c-teal">계약 ' + c.n + '</span>' : '<span class="chip c-gray">가망</span>') + '</span><span class="l2">' + esc((c.birth || '생년월일 없음') + (c.co ? ' · ' + c.co : '')) + '</span></span><span class="mute" style="font-size:12px">입력 ›</span><div class="fsBox" style="width:100%"></div></div>';
+      }).join('') + '</div>' + (all.length > L.length ? '<div class="mute" style="font-size:12px;margin-top:6px">앞 ' + L.length + '명만 보여요 · 이름으로 찾아 주세요</div>' : '') +
+      '<button class="btn" style="width:100%;margin-top:12px;border-style:dashed;color:var(--mute)" id="fsX">닫기</button>');
+    document.getElementById('fsX').onclick = closeSheet;
+    var qi = document.getElementById('fsQ'); qi.onkeydown = function (e) { if (e.key === 'Enter') fillSheet387(qi.value.trim()); };
+    document.querySelectorAll('[data-fs]').forEach(function (it) {
+      it.onclick = function (e) {
+        if (e.target.closest('.fsBox')) return;
+        var box = it.querySelector('.fsBox'); if (box.innerHTML) { box.innerHTML = ''; return; }
+        box.innerHTML = '<div class="mute" style="padding:6px 0">불러오는 중…</div>';
+        call('apiCustDetail', KEY, S.as || '', it.dataset.fs).then(function (d) {
+          box.innerHTML = '<div style="padding:8px 0 2px" onclick="event.stopPropagation()"><input class="fld" data-k="rrn" inputmode="numeric" placeholder="주민번호 13자리 (예: 800101-1234567)"><input class="fld" data-k="addr" placeholder="주소" value="' + esc(d.addr || '') + '" style="margin-top:6px"><input class="fld" data-k="job" placeholder="직업 (선택)" style="margin-top:6px"><button class="btn pri" data-k="sv" style="width:100%;margin-top:8px">저장</button></div>';
+          var sv = box.querySelector('[data-k="sv"]');
+          sv.onclick = function (ev) {
+            ev.stopPropagation();
+            var rrn = box.querySelector('[data-k="rrn"]').value.replace(/\D/g, ''), addr = box.querySelector('[data-k="addr"]').value.trim(), job = box.querySelector('[data-k="job"]').value.trim();
+            if (rrn && rrn.length !== 13) { toast('주민번호는 13자리예요'); return; }
+            if (!rrn && addr === (d.addr || '') && !job) { toast('바뀐 내용이 없어요'); return; }
+            sv.disabled = true; sv.textContent = '저장 중…';
+            var p = call('apiCustEdit', KEY, S.as || '', d.id, { phone: d.phone || '', addr: addr, rrn: rrn, birth: '' });
+            if (job) p = p.then(function () { return call('apiAddMemo', KEY, S.as || '', d.id, '직업: ' + job); });
+            p.then(function () {
+              toast('저장했어요'); if (rrn) { var c = (S.myCusts || []).filter(function (x) { return x.id === d.id; })[0]; if (c) c.rrn = true; it.remove(); } else { sv.disabled = false; sv.textContent = '저장됨 ✓'; }
+            }).catch(function (m) { sv.disabled = false; sv.textContent = '저장'; toast(m && m.message || m); });
+          };
+        }).catch(function (m) { box.innerHTML = '<div class="mute">' + esc(String(m && m.message || m)) + '</div>'; });
+      };
+    });
+  };
+  var card = function () {
+    if (!mine() || mirror() || S.tab !== 'main' || document.getElementById('fs387')) return;
+    if (!S.myCusts) { if (!S.fsLoad) { S.fsLoad = 1; call('apiMyCusts', KEY, S.as || '').then(function (r) { S.myCusts = r; S.fsLoad = 0; card(); }).catch(function () { S.fsLoad = 0; }); } return; }
+    var n = miss().length; if (!n) return;
+    var ht = document.querySelector('.ht'); if (!ht) return;
+    var b = document.createElement('button'); b.id = 'fs387'; b.className = 'card';
+    b.style.cssText = 'display:flex;align-items:center;gap:10px;width:100%;text-align:left;cursor:pointer;margin:10px 0 0;padding:10px 14px;border:1.5px solid #E9C29F;background:#FFF8EC';
+    b.innerHTML = '<span style="font-size:20px">🧾</span><span style="flex:1"><b>주민번호 없는 고객 ' + n + '명</b><div class="mute" style="font-size:12px">눌러서 빈칸 채우기 · 주민번호·주소·직업</div></span><span class="chip c-or">입력</span>';
+    b.onclick = function () { fillSheet387(''); };
+    ht.after(b);
+  };
+  var r0 = render;
+  render = function () { var o = r0.apply(this, arguments); setTimeout(function () { try { card(); } catch (e) { } }, 300); return o; };
 })();
 
 </script>
