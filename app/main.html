@@ -10126,7 +10126,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121914172e2167';
+  var BUILD = '12191735068778';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -10506,6 +10506,8 @@ document.addEventListener('click', function (e) {
         if (extra.length) h += '<div class="mute" style="font-size:12px;margin-top:8px">다른 유지 계약 보험사</div><div class="picks">' + extra.map(function (co) { var on = !!C.sel[co]; return '<button data-clco2="' + esc(co) + '"' + (on ? ' class="on"' : '') + '>' + esc(shortCo(co)) + (on ? ' ✓' : '') + '</button>'; }).join('') + '</div>';
       }
     }
+    /* v406 · 보상 예시가 안 나오거나 오래된 이유 (서버가 알려줌) */
+    if (C.cust && g && !C.gLoad && g.why && g.why.length) h += '<div class="card" style="margin:10px 0 0;padding:9px 12px;background:#F4F7F6;border:1px solid #DCE5E2;font-size:12.5px;line-height:1.6"><b>❓ ' + (g.hasCov ? '보상 예시 참고' : '보상 예시가 안 나오는 이유') + '</b>' + g.why.map(function (w) { return '<div>· ' + esc(w) + '</div>'; }).join('') + '</div>';
     if (C.cust && g && !g.hasCov) {
       var R = { '통원': /실손|의료비|실비/, '입원': /건강|종합|입원|질병|상해|암|어린이|자녀|실손|의료비|실비/, '수술': /건강|종합|수술|질병|상해|암|어린이|자녀|실손|의료비|실비/, '진단': /암|뇌|심장|심혈|건강|종합|CI|진단|중대/, '골절·깁스': /상해|운전자|종합|어린이|자녀|골절/ };
       var ks = C.kinds.length ? C.kinds : [];
