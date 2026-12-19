@@ -10125,7 +10125,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121907362785ae';
+  var BUILD = '121909298bc7be';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -10191,6 +10191,7 @@ document.addEventListener('click', function (e) {
       z.querySelectorAll('[data-fx]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); e.stopPropagation(); R.files.splice(+a.dataset.fx, 1); paint(); }; });
     };
     var addF = function (list) {
+      if (R.type === '보험금 청구' && window.pdfSplit && !list.__split) { return window.pdfSplit(list, function (l2) { l2.__split = 1; addF(l2); }); }   /* v399 */
       var add = Array.prototype.filter.call(list || [], ok), bad = (list || []).length - add.length;
       R.files = R.files.concat(add).slice(0, max); paint();
       if (bad) toast('사진·PDF만 붙일 수 있어요 · ' + bad + '개는 뺐어요');
@@ -10559,7 +10560,8 @@ document.addEventListener('click', function (e) {
       C.claimed = false; C.guide = { silson: [], groups: [], live: [], hasCov: true, hasRrn: false, claimed: false, basis: '처음 보는 고객', cust: { addr: n.addr } };
       draw();
     };
-    var add = function (l) { keep(); var nf = Array.prototype.filter.call(l || [], ok); C.files = C.files.concat(nf).slice(0, 40); draw(); if (nf.length) readAI(); };
+    var add0 = function (l) { keep(); var nf = Array.prototype.filter.call(l || [], ok); C.files = C.files.concat(nf).slice(0, 40); draw(); if (nf.length) readAI(); };
+    var add = function (l) { if (window.pdfSplit) window.pdfSplit(l, add0); else add0(l); };   /* v399: PDF → 쪽별 사진 */
     var z = $('clDrop');
     z.onclick = function (e) { if (e.target.dataset.clx !== undefined) return; e.preventDefault(); if (e.target.dataset.clpdf) $('clFile').click(); else pickImgs(add); };
     $('clFile').onchange = function () { add($('clFile').files); };
@@ -17414,6 +17416,74 @@ document.addEventListener('click', function (e) {
 /* v398 · 종합 리포트 활동 점수 = 앱 원래 활동 점수(S.data.score · 매니저 대신 통화 제외) · 순위·TOP3도 그 기준 · ▲▼는 어제 대비 (본문 수정: REP.all) */
 
 /* v398b · 종합 리포트 「지점장 한마디」 없앰 */
+
+
+/* v399 · 보험금 청구: PDF를 쪽마다 사진(JPG)으로 나눠 올리기 (휴대폰·PC 안에서 바꿈 · 서버엔 사진만 감) */
+(function () {
+  var LIB = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/', MAXP = 40;
+  var load = function (cb) {
+    if (window.pdfjsLib) return cb(window.pdfjsLib);
+    var s = document.createElement('script'); s.src = LIB + 'pdf.min.js';
+    s.onload = function () { try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = LIB + 'pdf.worker.min.js'; } catch (e) { } cb(window.pdfjsLib); };
+    s.onerror = function () { cb(null); }; document.head.appendChild(s);
+  };
+  var ov = null;
+  var box = function (h) { if (!ov) { ov = document.createElement('div'); ov.id = 'psOv'; ov.style.cssText = 'position:fixed;inset:0;z-index:99995;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px'; document.body.appendChild(ov); } ov.innerHTML = '<div style="background:#fff;border-radius:18px;padding:18px;max-width:420px;width:100%;max-height:85vh;overflow:auto">' + h + '</div>'; };
+  var unbox = function () { if (ov) { ov.remove(); ov = null; } };
+  var ask = function (pdfs, big, cb) {
+    var mb = function (f) { return (f.size / 1048576).toFixed(1) + 'MB'; };
+    box('<h4 style="margin:0 0 8px">📄 PDF를 사진으로 나눌까요?</h4><div class="sub" style="line-height:1.6">' + pdfs.map(function (f) { return '• ' + esc(f.name) + ' <span class="mute">' + mb(f) + '</span>' + (f.size > 30 * 1048576 ? ' <b style="color:#B4361E">30MB 넘음</b>' : ''); }).join('<br>') + '</div>' +
+      '<div class="note" style="margin-top:10px;font-size:12.5px;line-height:1.55">쪽마다 사진 한 장(JPG)으로 바꿔서 올려요 · 파일 하나 30MB 한도를 넘지 않아요 · 끊기면 그 장만 다시 올리면 돼요</div>' +
+      '<button class="btn pri" id="psY" style="width:100%;margin-top:12px">📷 쪽마다 사진으로 나누기 (추천)</button>' +
+      (big ? '<div class="mute" style="font-size:12px;margin-top:6px">30MB 넘는 PDF는 나눠야만 올라가요</div>' : '<button class="btn" id="psN" style="width:100%;margin-top:6px">PDF 그대로 올리기</button>') +
+      '<button class="btn" id="psX" style="width:100%;margin-top:6px">취소</button>');
+    var y = document.getElementById('psY'), n = document.getElementById('psN'), x = document.getElementById('psX');
+    y.onclick = function () { cb('split'); }; if (n) n.onclick = function () { cb('keep'); }; x.onclick = function () { cb('cancel'); };
+  };
+  var split = function (lib, f, prog, cb) {
+    f.arrayBuffer().then(function (buf) { return lib.getDocument({ data: buf }).promise; }).then(function (doc) {
+      var out = [], n = Math.min(doc.numPages, MAXP), base = f.name.replace(/\.pdf$/i, '');
+      var one = function (i) {
+        if (i > n) return cb(out, doc.numPages > MAXP);
+        doc.getPage(i).then(function (pg) {
+          var v0 = pg.getViewport({ scale: 1 }), sc = Math.min(3, 1654 / Math.max(v0.width, 1)), v = pg.getViewport({ scale: sc });
+          var c = document.createElement('canvas'); c.width = Math.round(v.width); c.height = Math.round(v.height);
+          var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+          return pg.render({ canvasContext: g, viewport: v }).promise.then(function () {
+            return new Promise(function (res) { c.toBlob(function (b) { res(b); }, 'image/jpeg', 0.88); });
+          });
+        }).then(function (b) {
+          out.push(new File([b], base + '_' + i + '쪽.jpg', { type: 'image/jpeg' })); prog(i, n); one(i + 1);
+        }, function () { prog(i, n); one(i + 1); });
+      };
+      one(1);
+    }, function () { cb(null); });
+  };
+  window.pdfSplit = function (list, done) {
+    var all = Array.prototype.slice.call(list || []), pdfs = all.filter(function (f) { return /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name); });
+    if (!pdfs.length) return done(all);
+    var big = pdfs.some(function (f) { return f.size > 30 * 1048576; });
+    var back = unbox;   /* 청구 창은 그대로 두고 위에 작은 창만 띄움 */
+    ask(pdfs, big, function (how) {
+      if (how === 'cancel') { back(); return done(all.filter(function (f) { return pdfs.indexOf(f) < 0; })); }
+      if (how === 'keep') { back(); return done(all); }
+      box('<h4 style="margin:0 0 8px">📷 사진으로 바꾸는 중…</h4><div class="sub" id="psP">준비 중</div><div style="height:8px;border-radius:5px;background:#E5ECE9;overflow:hidden;margin-top:10px"><i id="psB" style="display:block;height:100%;width:3%;background:#0F6B55"></i></div><div class="mute" style="font-size:12px;margin-top:8px">휴대폰 안에서만 바꿔요 · 화면을 끄지 말아 주세요</div>');
+      load(function (lib) {
+        if (!lib) { back(); toast('PDF 도구를 못 불러왔어요 · PDF 그대로 올릴게요'); return done(all); }
+        var res = all.filter(function (f) { return pdfs.indexOf(f) < 0; }), k = 0, cut = false;
+        var next = function () {
+          if (k >= pdfs.length) { back(); if (cut) toast('한 PDF는 ' + MAXP + '쪽까지만 나눴어요'); toast('사진 ' + (res.length) + '장으로 준비했어요'); return done(res); }
+          var f = pdfs[k++];
+          split(lib, f, function (i, n) { var p = document.getElementById('psP'), b = document.getElementById('psB'); if (p) p.textContent = esc(f.name) + ' · ' + i + ' / ' + n + '쪽'; if (b) b.style.width = Math.round(i / n * 100) + '%'; }, function (imgs, over) {
+            if (!imgs || !imgs.length) { toast(f.name + ' · 나누지 못해서 PDF 그대로 둘게요'); res.push(f); } else { res = res.concat(imgs); if (over) cut = true; }
+            next();
+          });
+        };
+        next();
+      });
+    });
+  };
+})();
 
 </script>
 <script>
