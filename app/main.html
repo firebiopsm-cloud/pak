@@ -10126,7 +10126,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12191347434315';
+  var BUILD = '121913561e5c30';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -17776,7 +17776,7 @@ document.addEventListener('click', function (e) {
   var flush = function () {
     T = null; var q = Q; Q = [];
     while (q.length) {
-      var part = q.splice(0, 12);
+      var part = q.splice(0, 4);   /* v404b: 묶음이 크면 서버에서 차례로 돌아 오래 걸림 → 4개씩 나눠 동시에 */
       (function (part) {
         if (part.length === 1 || off) { part.forEach(function (x) { cb0.apply(null, [x.fn].concat(x.args)).then(x.ok, x.bad); }); return; }
         cb0('apiBatch', part.map(function (x) { return { fn: x.fn, args: x.args }; })).then(function (res) {
