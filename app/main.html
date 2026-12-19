@@ -8398,7 +8398,7 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
 (function () {
   var pct = function (a, b) { return b ? Math.round(a * 100 / b) : 0; };
   var num = function (n) { return (Number(n) || 0).toLocaleString(); };
-  window.pcBoss = function () { try { return window.matchMedia('(min-width:1100px)').matches && S.data && S.data.me.role === '지점장' && !mirror(); } catch (e) { return false; } };
+  window.pcBoss = function () { try { return window.matchMedia('(min-width:1100px)').matches && S.data && S.data.me.role === '지점장' && !mirror() && !S.cmView && !S.asRole; } catch (e) { return false; } };   /* v414: 매니저·실장 화면 보기 땐 지점장 전용 '보장 자료' 메뉴 빼기 */
   var css = document.createElement('style');
   css.textContent = '@media (min-width:1100px){' +
     '.pcK{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:6px 20px 14px}' +
@@ -10149,7 +10149,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121922592d7292';
+  var BUILD = '121923419f6a85';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -16607,7 +16607,7 @@ document.addEventListener('click', function (e) {
   goalBanner = function () {
     var d = S.data; topLoad();
     var boss = d.me.role === '지점장' && !mirror();
-    if (isPartner()) return '<div class="ht two">' + '<div>' + flowHtml(S.top && S.top.flow, '#5A2D82') + '<div class="rg" style="margin-top:10px;padding:10px 14px">' + myRingHtml(Number(d.today.slice(5, 7)) + '월 내 실적', '#5A2D82') + '</div></div>' + todoHtml() + '</div>';
+    if (isPartner()) return '<div class="ht two">' + '<div>' + flowHtml(S.top && S.top.flow, '#5A2D82') + '</div>' + todoHtml() + '</div>';   /* v414: 팀장은 실적 업로드를 안 해서 '내 실적' 원 뺌 (지점장 12/19) */
     var mode = boss ? (S.ringMode || 'br') : 'me';
     var sw = boss ? '<div class="sw"><button data-rmode="br"' + (mode === 'br' ? ' class="on"' : '') + '>지점</button><button data-rmode="me"' + (mode === 'me' ? ' class="on"' : '') + '>내 실적</button></div>' : '';
     var body = mode === 'br' ? brRingHtml() : myRingHtml(Number(d.today.slice(5, 7)) + '월 내 실적', '#0F6B55');
