@@ -10126,7 +10126,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '1219210687c819';
+  var BUILD = '1219221313c385';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -17832,7 +17832,7 @@ document.addEventListener('click', function (e) {
         call('apiCarResult', KEY, S.as || '', x.name, x.end, b.dataset.cr, '', x.co || '').then(function (r) {
           toast(x.name + ' 고객님 · ' + b.dataset.cr);
           var FIN = ['우리로 전환', '같은 회사 갱신', '타사로 이동', '차 없음'], fin = FIN.indexOf(b.dataset.cr) >= 0; x.st = b.dataset.cr;
-          if (S.data && S.data.home && S.data.home.cars) S.data.home.cars = S.data.home.cars.filter(function (c) { if (c.name === x.name && c.end === x.end) { c.st = b.dataset.cr; return !fin; } return true; });
+          if (S.data && S.data.home && S.data.home.cars) S.data.home.cars = S.data.home.cars.filter(function (c) { if (c.name === x.name && c.end === x.end && String(c.co || '') === String(x.co || '')) { c.st = b.dataset.cr; return !fin; } return true; });
           try { renderBehind(); } catch (e) { }
           radarDraw(r);
         }).catch(function (m) { b.disabled = false; toast(m); });
