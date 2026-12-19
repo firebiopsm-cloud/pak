@@ -7767,7 +7767,8 @@ function loadKpi() {
   var box = document.getElementById('kpiBox'); if (!box) return;
   box.onclick = function () { if (S.kpi && S.kpi.boss && !mirror()) kpiSheet(S.kpi); };
   if (S.kpi && S.kpiAs === S.as) return;
-  call('apiKpi', KEY, S.as).then(function (r) {
+  if (S.kpiL === (S.as || '-')) return; S.kpiL = S.as || '-';
+  call('apiKpi', KEY, S.as).then(function (r) { S.kpiL = 0;
     S.kpi = r; S.kpiAs = S.as; var b = document.getElementById('kpiBox');
     if (b) { b.outerHTML = kpiCard(); }
   }).catch(function () { });
@@ -10125,7 +10126,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121913355d0384';
+  var BUILD = '12191347434315';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -17564,7 +17565,7 @@ document.addEventListener('click', function (e) {
   window.ciReload = function () { load(1); };
   var r0 = render; render = function () { var x = r0.apply(this, arguments); fix(); return x; }; window.render = render;
   if (typeof renderBehind === 'function') { var rb = renderBehind; renderBehind = function () { var x = rb.apply(this, arguments); fix(); return x; }; window.renderBehind = renderBehind; }
-  setTimeout(function () { load(1); }, 7000);
+  setTimeout(function () { load(); }, 7000);
 })();
 /* v401 · 톡톡이 보장분석: 「분석 맡기기」를 앱 안에서 바로 (고객 고르기 → 올린 자료 체크·새 사진 → 맡기기) · 완성되면 톡톡이 알림(서버) · 지점장 홈 「AI 보장분석 이번 주」 */
 (function () {
@@ -17765,6 +17766,39 @@ document.addEventListener('click', function (e) {
     var s3 = document.getElementById('jbS'); if (s3) s3.innerHTML = listHtml();
   };
   setInterval(function () { if (J.some(function (j) { return j.st === 'run'; }) || pip()) paint(); }, 2000);
+})();
+/* v404 · 켤 때 빠르게: 0.03초 안에 나간 읽기 요청을 한 번에 묶어 보내기(apiBatch) · 같은 요청이 겹치면 하나만 · 묶음이 실패하면 하나씩 다시 */
+(function () {
+  if (typeof IN_GAS !== 'undefined' && IN_GAS) return;
+  var OK = ['apiMyPerf', 'apiBoss', 'apiBranchReport', 'apiCardHome', 'apiPing', 'apiHomeTop', 'apiAccList', 'apiSiList', 'apiSmsT', 'apiCiList', 'apiMyTasks', 'apiGaStat',
+    'apiSupList', 'apiSupDetails2', 'apiSupDetails', 'apiReqBoard', 'apiKpi', 'apiStaffTargets', 'apiPracticeStat', 'apiInsPerf', 'apiTalkPing', 'apiDocList', 'apiCustBundle', 'apiBadge'];
+  var cb0 = callBase_, Q = [], T = null, live = {}, off = false;
+  var flush = function () {
+    T = null; var q = Q; Q = [];
+    while (q.length) {
+      var part = q.splice(0, 12);
+      (function (part) {
+        if (part.length === 1 || off) { part.forEach(function (x) { cb0.apply(null, [x.fn].concat(x.args)).then(x.ok, x.bad); }); return; }
+        cb0('apiBatch', part.map(function (x) { return { fn: x.fn, args: x.args }; })).then(function (res) {
+          if (!Array.isArray(res) || res.length !== part.length) throw 'bad';
+          part.forEach(function (x, i) { var r = res[i] || {}; if ('e' in r) x.bad(r.e); else x.ok(r.r); });
+        }).catch(function () {
+          part.forEach(function (x) { cb0.apply(null, [x.fn].concat(x.args)).then(x.ok, x.bad); });
+        });
+      })(part);
+    }
+  };
+  callBase_ = function (fn) {
+    var args = [].slice.call(arguments, 1);
+    if (OK.indexOf(fn) < 0 || S.cmView || S.cmF) return cb0.apply(this, arguments);
+    var k = fn + '|' + JSON.stringify(args);
+    if (live[k]) return live[k];
+    var p = new Promise(function (ok, bad) { Q.push({ fn: fn, args: args, ok: ok, bad: bad }); if (!T) T = setTimeout(flush, 30); });
+    live[k] = p; var done = function () { delete live[k]; }; p.then(done, done);
+    return p;
+  };
+  window.callBase_ = callBase_;
+  window.batchOff = function () { off = true; };
 })();
 </script>
 <script>
