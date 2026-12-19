@@ -10125,7 +10125,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12191056ffc6d4';
+  var BUILD = '121911345d0384';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -17652,6 +17652,119 @@ document.addEventListener('click', function (e) {
   };
   var r0 = render; render = function () { var x = r0.apply(this, arguments); fix(); return x; }; window.render = render;
   setTimeout(fix, 3000);
+})();
+/* v402 · ① 피보험자 표시: 고객 목록에 「👶 피보험자 OO n건」 · 피보험자 이름으로도 검색 · 고객 카드 계약을 피보험자별 칩으로 나눠 보기
+          ② 작업 대기열: 큰 파일 올리기는 「⏳ 작업」으로 따로 보여요(PC 항상 위 알림창 탭 · 휴대폰 아래 작은 막대) · 실패하면 [다시 올리기] · 끝나면 윈도우 알림 */
+(function () {
+  /* ---------- ① 피보험자 ---------- */
+  var insLine = function (c) {
+    if (!c || !c.ins || !c.ins.length) return '';
+    var t = c.ins.slice(0, 3).map(function (x) { return esc(x.n) + ' ' + x.c + '건'; }).join(' · ') + (c.ins.length > 3 ? ' 외 ' + (c.ins.length - 3) + '명' : '');
+    return '<div style="font-size:12.5px;color:#2C5DA8;margin-top:3px">👶 피보험자 ' + t + '</div>';
+  };
+  var cr0 = custRow;
+  custRow = function (c, i, extra) {
+    var h = cr0.apply(this, arguments), add = insLine(c); if (!add) return h;
+    var k = h.indexOf('margin-top:3px'); if (k < 0) return h;
+    var e = h.indexOf('</div>', k); return e < 0 ? h : h.slice(0, e + 6) + add + h.slice(e + 6);
+  };
+  window.custRow = custRow;
+  var tm0 = taMatch;
+  taMatch = function (c, q, qd, jamo) {
+    if (tm0.apply(this, arguments)) return true;
+    if (!q || jamo || !c || !c.ins) return false;
+    return c.ins.some(function (x) { return String(x.n).indexOf(q) >= 0; });
+  };
+  window.taMatch = taMatch;
+  var nz = function (s) { return String(s || '').replace(/\s+/g, ''); };
+  var cd0 = custDraw;
+  custDraw = function (c) {
+    var all = c.__all || c.contracts || [], me = nz(c.name), g = {};
+    all.forEach(function (x) { var k = nz(x.ins) && nz(x.ins) !== me ? nz(x.ins) : '본인'; g[k] = (g[k] || 0) + 1; });
+    var ks = Object.keys(g);
+    if (ks.length < 2) { delete c.__all; return cd0.apply(this, arguments); }
+    c.__all = all;
+    var f = c.__f || '';
+    c.contracts = all.filter(function (x) { var k = nz(x.ins) && nz(x.ins) !== me ? nz(x.ins) : '본인'; return !f || k === f; }).map(function (x) {
+      var k = nz(x.ins) && nz(x.ins) !== me ? nz(x.ins) : ''; if (!k || f) return x;
+      var y = {}; for (var p in x) y[p] = x[p]; y.prod = '👶 ' + k + ' · ' + x.prod; return y;
+    });
+    var r = cd0.apply(this, arguments);
+    try {
+      var lbl = [].slice.call(document.querySelectorAll('.lbl')).filter(function (l) { return l.textContent.indexOf('보유 계약') === 0; })[0];
+      if (lbl && !document.getElementById('insChips')) {
+        var chip = function (k, n, t) { var on = (f || '') === k; return '<button data-insf="' + esc(k) + '" style="border:1.5px solid ' + (on ? '#0F6B55' : '#C9D6D1') + ';background:' + (on ? '#0F6B55' : '#fff') + ';color:' + (on ? '#fff' : '#3A4A46') + ';border-radius:99px;padding:5px 11px;font-weight:800;font-size:12.5px">' + t + ' ' + n + '</button>'; };
+        var h = '<div id="insChips" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px">' + chip('', all.length, '전체') + (g['본인'] ? chip('본인', g['본인'], '🙋 본인') : '') +
+          ks.filter(function (k) { return k !== '본인'; }).sort(function (a, b) { return g[b] - g[a]; }).map(function (k) { return chip(k, g[k], '👶 ' + esc(k)); }).join('') + '</div>';
+        lbl.insertAdjacentHTML('afterend', h);
+        document.querySelectorAll('[data-insf]').forEach(function (b) { b.onclick = function () { c.__f = b.dataset.insf; custDraw(c); }; });
+      }
+    } catch (e) { }
+    return r;
+  };
+  window.custDraw = custDraw;
+
+  /* ---------- ② 작업 대기열 ---------- */
+  var NAME = { apiDocAdd: '고객 자료 올리기', apiGaSubmit: '보장분석 맡기기', apiTalkImg: '톡톡 사진 보내기' };
+  var nameOf = function (fn) { return NAME[fn] || (/Claim|claim/.test(fn) ? '보험금 청구 서류' : /Sup|sup/.test(fn) ? '서포트 요청 파일' : /Talk|talk|Tk/.test(fn) ? '톡톡 파일' : '파일 올리기'); };
+  var J = [], seq = 0, c0 = call;
+  var mb = function (n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(n / 1024)) + 'KB'; };
+  var notify = function (t, b) { try { if (window.Notification && Notification.permission === 'granted') new Notification(t, { body: b, tag: 'job' + Date.now() }); } catch (e) { } };
+  var run = function (j) {
+    j.st = 'run'; j.at = Date.now(); paint();
+    return c0.apply(null, j.args).then(function (r) { j.st = 'ok'; j.end = Date.now(); paint(); notify('✓ ' + j.t + ' 끝났어요', mb(j.size)); return r; },
+      function (e) { j.st = 'err'; j.err = String(e && e.message || e).slice(0, 60); paint(); notify('⚠ ' + j.t + ' 실패', '다시 올리기를 눌러 주세요'); throw e; });
+  };
+  call = function (fn) {
+    var a = [].slice.call(arguments), sz = 0;
+    if (/^api/.test(fn) && fn !== 'apiHomeTop') { try { for (var k = 1; k < a.length && sz < 300000; k++) { var v = a[k]; if (v && typeof v === 'object') sz += JSON.stringify(v).length; else if (typeof v === 'string') sz += v.length; } } catch (e) { } }
+    if (sz < 300000) return c0.apply(null, a);
+    var j = { id: ++seq, t: nameOf(fn), args: a, size: sz, st: 'run' }; J.unshift(j); if (J.length > 30) J.length = 30;
+    return run(j);
+  };
+  window.call = call;
+  window.jobRetry = function (id) { var j = J.filter(function (x) { return x.id === id; })[0]; if (j) run(j).catch(function () { }); };
+  var listHtml = function (dark) {
+    if (!J.length) return '<div style="padding:18px;color:#7a8580;font-size:13px">진행 중인 작업이 없어요<br><span style="font-size:12px">큰 파일을 올리면 여기서 진행을 볼 수 있어요</span></div>';
+    var today = J.filter(function (j) { return j.st === 'ok'; }).length, bad = J.filter(function (j) { return j.st === 'err'; }).length;
+    return J.map(function (j) {
+      var bar = j.st === 'run' ? '<div style="height:6px;border-radius:4px;background:#E5ECE9;margin-top:6px;overflow:hidden"><i style="display:block;height:6px;width:40%;background:#0F6B55;animation:jb402 1.2s infinite linear"></i></div><div style="font-size:11.5px;color:#7a8580;margin-top:3px">올리는 중 · ' + Math.round((Date.now() - j.at) / 1000) + '초 · 창을 닫아도 앱이 열려 있으면 계속돼요</div>' : '';
+      return '<div style="padding:10px 12px;border-bottom:1px solid #EEF1EF;' + (j.st === 'err' ? 'background:#FDECEC' : j.st === 'ok' ? 'background:#F1F8F5' : '') + '"><b style="font-size:13px">' + (j.st === 'err' ? '⚠ ' : j.st === 'ok' ? '✓ ' : '📤 ') + esc(j.t) + '</b> <span style="font-size:11.5px;color:#7a8580">' + mb(j.size) + '</span>' + bar +
+        (j.st === 'err' ? '<div style="font-size:11.5px;color:#B03A2E;margin-top:3px">' + esc(j.err || '') + '</div><button data-jr="' + j.id + '" style="margin-top:6px;border:1.5px solid #0F6B55;background:#fff;color:#0F6B55;border-radius:99px;padding:4px 11px;font-weight:800;font-size:12px">다시 올리기</button>' : '') +
+        (j.st === 'ok' ? '<div style="font-size:11.5px;color:#0F6B55;margin-top:2px">완료 · ' + Math.round((j.end - j.at) / 1000) + '초</div>' : '') + '</div>';
+    }).join('') + '<div style="padding:8px 12px;font-size:11.5px;color:#7a8580">오늘 끝난 작업 ' + today + '건 · 실패 ' + bad + '건</div>';
+  };
+  var css = document.createElement('style'); css.textContent = '@keyframes jb402{0%{margin-left:-40%}100%{margin-left:100%}}#jb402{position:fixed;left:12px;bottom:64px;z-index:60;background:#1d2a26;color:#fff;border-radius:99px;padding:8px 14px;font-weight:800;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;display:none}'; document.head.appendChild(css);
+  var pip = function () { try { var w = window.documentPictureInPicture && documentPictureInPicture.window; return w && w.document.getElementById('tAl') ? w : null; } catch (e) { return null; } };
+  var ptab = 0;
+  var paint = function () {
+    var run1 = J.filter(function (j) { return j.st === 'run'; }).length, bad = J.filter(function (j) { return j.st === 'err'; }).length;
+    var w = pip();
+    if (w) {
+      var d = w.document, tb = d.querySelector('.tb'), b = d.getElementById('tJb');
+      if (tb && !b) {
+        if (!d.getElementById('jbcss')) { var st = d.createElement('style'); st.id = 'jbcss'; st.textContent = css.textContent; d.head.appendChild(st); }
+        tb.insertAdjacentHTML('beforeend', '<button id="tJb">⏳ 작업</button>'); b = d.getElementById('tJb');
+        var bd = d.getElementById('bd'); bd.insertAdjacentHTML('afterend', '<div id="jbBox" style="display:none;overflow:auto"></div>');
+        b.onclick = function () { ptab = 1; paint(); };
+        ['tAl', 'tAc'].forEach(function (id) { var x = d.getElementById(id); if (x) x.addEventListener('click', function () { ptab = 0; paint(); }); });
+        d.addEventListener('click', function (e) { var r = e.target.closest && e.target.closest('[data-jr]'); if (r) window.jobRetry(Number(r.dataset.jr)); });
+      }
+      if (b) {
+        b.textContent = '⏳ 작업' + (run1 ? ' ' + run1 : '') + (bad ? ' ⚠' : '');
+        b.className = ptab ? 'on' : '';
+        var bx = d.getElementById('jbBox'), bd2 = d.getElementById('bd');
+        if (ptab) { d.getElementById('tAl').className = ''; d.getElementById('tAc').className = ''; bd2.style.display = 'none'; bx.style.display = 'block'; bx.innerHTML = listHtml(); }
+        else { bd2.style.display = ''; bx.style.display = 'none'; }
+      }
+    }
+    var pill = document.getElementById('jb402');
+    if (!pill) { pill = document.createElement('div'); pill.id = 'jb402'; document.body.appendChild(pill); pill.onclick = function () { openSheet('<h4>⏳ 작업</h4><div id="jbS" style="margin-top:8px;border:1px solid #E3E9E6;border-radius:12px;overflow:hidden">' + listHtml() + '</div>'); var s2 = document.getElementById('jbS'); if (s2) s2.onclick = function (e) { var r = e.target.closest && e.target.closest('[data-jr]'); if (r) { window.jobRetry(Number(r.dataset.jr)); closeSheet(); } }; }; }
+    pill.style.display = (!w && (run1 || bad)) ? 'block' : 'none';
+    pill.textContent = run1 ? '⏳ 올리는 중 ' + run1 : '⚠ 실패 ' + bad + ' · 눌러서 다시';
+    var s3 = document.getElementById('jbS'); if (s3) s3.innerHTML = listHtml();
+  };
+  setInterval(function () { if (J.some(function (j) { return j.st === 'run'; }) || pip()) paint(); }, 2000);
 })();
 </script>
 <script>
