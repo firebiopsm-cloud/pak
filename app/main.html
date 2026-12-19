@@ -4446,7 +4446,7 @@ function tkNewHtml() {
   var btn = t === '정보동의' ? '✍ 정보동의 요청' : ag ? '📊 보장분석 요청' : '✍ 정보동의 먼저 요청 → 끝나면 보장분석 자동';
   return '<div style="border:2px solid #E0A800;border-radius:12px;padding:10px;margin-bottom:6px;background:#FFFBEA;max-height:52vh;overflow:auto">' +
     '<div class="row"><b style="font-size:14px;color:#7A5A00">🆕 신규 고객 · ' + (t === '보장분석' ? '📊 보장분석' : '✍ 정보동의') + '</b><button data-tkmode="x" style="border:0;background:none;font-size:18px;color:var(--mute)">✕</button></div>' +
-    '<textarea id="tkNew" rows="4" placeholder="카톡·메모에서 고객 정보를 통째로 붙여 넣으세요&#10;예) 박세희 (롯데손보 정보)&#10;850214-2228326&#10;010-5260-4291&#10;회사사무 -> 수학강사&#10;서울 서초구 바우뫼로6길 8-57, 303호" style="width:100%;margin-top:8px;border:2px dashed #E0A800;border-radius:10px;padding:8px 10px;font-size:16px;background:#fff;resize:vertical">' + esc(S.tkNT || '') + '</textarea>' +
+    '<textarea id="tkNew" rows="4" placeholder="카톡·메모에서 고객 정보를 통째로 붙여 넣으세요&#10;예) 홍길동 (롯데손보 정보)&#10;800101-1234567&#10;010-1234-5678&#10;회사사무 -> 수학강사&#10;서울 서초구 바우뫼로6길 8-57, 303호" style="width:100%;margin-top:8px;border:2px dashed #E0A800;border-radius:10px;padding:8px 10px;font-size:16px;background:#fff;resize:vertical">' + esc(S.tkNT || '') + '</textarea>' +
     '<div id="tkNewPrev">' + f('name', '이름', '이름') + f('rrn', '주민', '850101-1234567') + f('phone', '휴대폰', '010-0000-0000') + f('job', '직업', '직업') + f('addr', '주소', '주소') +
     (t === '보장분석' ? '<label style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13.5px;font-weight:700"><input type="checkbox" id="tkNAg"' + (ag ? ' checked' : '') + '> 정보동의 이미 받았어요</label>' : '') +
     '<button class="btn pri" id="tkNSend" style="width:100%;margin-top:8px;min-height:44px">' + btn + '</button></div></div>';
@@ -10126,7 +10126,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12192105f13a70';
+  var BUILD = '1219210687c819';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
