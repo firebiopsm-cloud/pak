@@ -10125,7 +10125,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121909515b4012';
+  var BUILD = '12191056ffc6d4';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -17565,6 +17565,93 @@ document.addEventListener('click', function (e) {
   var r0 = render; render = function () { var x = r0.apply(this, arguments); fix(); return x; }; window.render = render;
   if (typeof renderBehind === 'function') { var rb = renderBehind; renderBehind = function () { var x = rb.apply(this, arguments); fix(); return x; }; window.renderBehind = renderBehind; }
   setTimeout(function () { load(1); }, 7000);
+})();
+/* v401 · 톡톡이 보장분석: 「분석 맡기기」를 앱 안에서 바로 (고객 고르기 → 올린 자료 체크·새 사진 → 맡기기) · 완성되면 톡톡이 알림(서버) · 지점장 홈 「AI 보장분석 이번 주」 */
+(function () {
+  var UPX = 'AKfycbx4Ylpi3X7VqGGESxLspD6-IiPb-GUUg-Yglm16WqTNoWUANPMEQntGIyQ_0dnem51u_w';
+  var G = { c: null, type: '상세분석', pick: {}, files: [], memo: '', list: null, sets: null, busy: 0 };
+  var custs = function (cb) { if (S.myCusts) return cb(S.myCusts); call('apiMyCusts', KEY, S.as || '').then(function (l) { S.myCusts = l; cb(l); }, function () { cb([]); }); };
+  var draw = function () {
+    var h = '<span class="chip" style="background:#E7F4EE;color:#0F6B55">🤖 톡톡이 보장분석</span><h4 style="margin-top:6px">분석 맡기기</h4>';
+    if (!G.c) {
+      h += '<div class="sub">누구 보장분석인가요? 이름이나 전화 뒷자리로 찾아 주세요</div><input id="gaQ" type="search" placeholder="고객 이름" style="width:100%;margin-top:10px;padding:12px;border:1.5px solid #C9D6D1;border-radius:12px;font-size:15px;box-sizing:border-box"><div id="gaR" style="margin-top:8px"></div>' +
+        '<div class="note" style="margin-top:10px">리모델링·상품 비교는 <a href="https://script.google.com/macros/s/' + UPX + '/exec" target="_blank" rel="noopener">자세한 접수 화면</a>에서 해 주세요</div>';
+      openSheet(h);
+      var q = document.getElementById('gaQ'), R = document.getElementById('gaR');
+      var show = function () {
+        var t = (q.value || '').replace(/\s/g, ''); if (!t) { R.innerHTML = ''; return; }
+        custs(function (l) {
+          var m = l.filter(function (c) { return c.id && c.grp !== '전자명함' && c.grp !== '가망고객' && (String(c.name).indexOf(t) >= 0 || String(c.phone4 || '') === t); }).slice(0, 12);
+          R.innerHTML = m.length ? m.map(function (c, i) { return '<button class="btn" data-gac="' + i + '" style="width:100%;text-align:left;margin-top:6px">' + esc(c.name) + ' <span class="mute" style="font-size:12px">' + esc(c.birth || '') + (c.co ? ' · ' + esc(c.co) : '') + '</span></button>'; }).join('') : '<div class="mute" style="padding:8px 2px">찾는 고객이 없어요 (기계약 고객만 맡길 수 있어요)</div>';
+          R.querySelectorAll('[data-gac]').forEach(function (b) { b.onclick = function () { G.c = m[Number(b.dataset.gac)]; G.list = null; G.pick = {}; G.files = []; draw(); load(); }; });
+        });
+      };
+      q.oninput = show; setTimeout(function () { q.focus(); }, 50);
+      return;
+    }
+    var n = Object.keys(G.pick).filter(function (k) { return G.pick[k]; }).length + G.files.length;
+    h += '<div style="font-size:16px;font-weight:800;margin-top:4px">' + esc(G.c.name) + ' 고객님 <span class="mute" style="font-size:12px;font-weight:600">' + esc(G.c.birth || '') + '</span> <a href="#" id="gaCh" style="font-size:12px">바꾸기</a></div>' +
+      '<div class="lbl" style="margin-top:12px">분석 종류</div><div style="display:flex;gap:6px;margin-top:6px">' + ['상세분석', '간단분석'].map(function (t) { var o = G.type === t; return '<button data-gat="' + t + '" style="flex:1;border:1.5px solid ' + (o ? '#0F6B55' : '#C9D6D1') + ';background:' + (o ? '#0F6B55' : '#fff') + ';color:' + (o ? '#fff' : '#3A4A46') + ';border-radius:99px;padding:8px 0;font-weight:800">' + t.replace('분석', '') + '</button>'; }).join('') + '</div>' +
+      '<div class="lbl" style="margin-top:12px">📂 이 고객에게 올린 자료</div><div id="gaF">' + (G.list === null ? '<div class="loading" style="padding:12px 0">불러오는 중…</div>' : G.list.length ? G.list.map(function (x, i) {
+        var on = !!G.pick[i]; return '<label style="display:flex;align-items:center;gap:8px;border:1.5px solid ' + (on ? '#0F6B55' : '#E3E9E6') + ';border-radius:10px;padding:8px 10px;margin-top:6px;cursor:pointer"><input type="checkbox" data-gap="' + i + '"' + (on ? ' checked' : '') + '><span><b>' + esc(x.kind || '자료') + '</b>' + (x.co ? ' · ' + esc(x.co) : '') + ' <span class="mute" style="font-size:12px">' + esc(x.at) + ' · ' + x.ids.length + '개</span></span></label>';
+      }).join('') : '<div class="mute" style="padding:6px 2px;font-size:13px">아직 올린 자료가 없어요 · 아래에서 사진을 올려 주세요</div>') + '</div>' +
+      '<label class="btn" style="display:block;text-align:center;margin-top:8px;cursor:pointer">＋ 증권 사진·PDF 새로 올리기' + (G.files.length ? ' (' + G.files.length + '개)' : '') + '<input id="gaUp" type="file" multiple accept="image/*,application/pdf" style="display:none"></label>' +
+      '<div class="lbl" style="margin-top:12px">꼭 볼 것 (선택)</div><input id="gaM" value="' + esc(G.memo) + '" placeholder="예: 암 진단비 중심으로" style="width:100%;padding:10px;border:1.5px solid #C9D6D1;border-radius:10px;box-sizing:border-box">' +
+      '<div id="gaGoW"><button class="btn pri" id="gaGo" style="width:100%;min-height:52px;font-size:16px;margin-top:14px"' + (n ? '' : ' disabled') + '>맡기기' + (n ? ' · 자료 ' + n + '묶음' : '') + '</button></div>' +
+      '<div class="note" style="margin-top:8px">보통 10~30분 · 다 되면 톡톡이가 알려 드려요 · 고객에게 보내는 것은 없어요</div>';
+    openSheet(h);
+    document.getElementById('gaCh').onclick = function (e) { e.preventDefault(); G.c = null; draw(); };
+    document.querySelectorAll('[data-gat]').forEach(function (b) { b.onclick = function () { G.memo = document.getElementById('gaM').value; G.type = b.dataset.gat; draw(); }; });
+    document.querySelectorAll('[data-gap]').forEach(function (b) { b.onchange = function () { G.memo = document.getElementById('gaM').value; G.pick[b.dataset.gap] = b.checked; draw(); }; });
+    document.getElementById('gaUp').onchange = function (e) {
+      G.memo = document.getElementById('gaM').value;
+      var l = [].slice.call(e.target.files || []);
+      var add = function (l2) { [].slice.call(l2).forEach(function (f) { G.files.push(f); }); draw(); };
+      if (window.pdfSplit && l.some(function (f) { return /pdf/i.test(f.type); })) window.pdfSplit(l, add); else add(l);
+    };
+    document.getElementById('gaGo').onclick = go;
+  };
+  var load = function () { var c = G.c; call('apiGaFiles', KEY, S.as || '', c.id).then(function (l) { if (G.c !== c) return; G.list = l; l.forEach(function (x, i) { if (/증권|보장|제안/.test(x.kind)) G.pick[i] = true; }); draw(); }, function () { G.list = []; draw(); }); };
+  var go = function () {
+    G.memo = document.getElementById('gaM').value;
+    var ids = []; (G.list || []).forEach(function (x, i) { if (G.pick[i]) ids = ids.concat(x.ids); });
+    var w = document.getElementById('gaGoW'); w.innerHTML = '<div class="loading" style="padding:16px 0">맡기는 중… (사진 ' + G.files.length + '장 올리는 중)</div>';
+    var out = [], i = 0;
+    var next = function () {
+      if (i >= G.files.length) {
+        call('apiGaSubmit', KEY, S.as || '', G.c.id, G.type, ids, G.memo, out).then(function (r) {
+          closeSheet(); toast('🤖 ' + G.c.name + ' 고객님 ' + G.type + ' 맡겼어요 · 다 되면 톡톡이가 알려 드려요');
+          G.c = null; G.files = []; G.memo = '';
+        }, function (e) { toast(String(e && e.message || e)); draw(); });
+        return;
+      }
+      var f = G.files[i++]; fileB64(f, function (b) { out.push({ name: f.name, mime: f.type || 'application/octet-stream', data: b }); next(); });
+    };
+    next();
+  };
+  window.gaAsk = function (c) { G.c = c || null; G.list = null; G.pick = {}; G.files = []; draw(); if (G.c) load(); };
+  /* 기존 「분석 맡기기」 링크(톡톡이 말풍선·홈 바로가기)를 앱 안 화면으로 */
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href*="' + UPX + '"]');
+    if (!a || /자세한 접수/.test(a.textContent)) return;
+    e.preventDefault(); e.stopPropagation(); window.gaAsk();
+  }, true);
+  /* 지점장 홈: AI 보장분석 이번 주 */
+  var st = { d: null, at: 0 };
+  var fix = function () {
+    try {
+      if (!S.data || !S.data.me || S.data.me.role !== '지점장' || mirror() || S.as || S.tab !== 'main') return;
+      var t = document.getElementById('v394today'); if (!t) return;
+      if (!st.at || Date.now() - st.at > 900000) { st.at = Date.now(); call('apiGaStat', KEY).then(function (d) { st.d = d; fix(); }, function () { }); }
+      if (!st.d) return;
+      var d = st.d, by = Object.keys(d.by).map(function (k) { return esc(k) + ' ' + d.by[k]; }).join(' · ');
+      var html = '<div id="v401ga" class="rw"><span>🤖 AI 보장분석 이번 주</span><b>' + d.n + '건' + (d.n ? ' · 완료 ' + d.done + (d.err ? ' · 오류 ' + d.err : '') : '') + '</b></div>' + (by ? '<div id="v401gb" class="mute" style="font-size:11.5px;margin-top:2px">' + by + '</div>' : '');
+      var o = document.getElementById('v401ga'); if (o) { var ob = document.getElementById('v401gb'); if (ob) ob.remove(); o.outerHTML = html; return; }
+      var rws = t.querySelectorAll('.rw'); var last = rws[rws.length - 1]; if (last) last.insertAdjacentHTML('afterend', html);
+    } catch (e) { }
+  };
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); fix(); return x; }; window.render = render;
+  setTimeout(fix, 3000);
 })();
 </script>
 <script>
