@@ -1197,6 +1197,10 @@ function heldLine(held) {
   held.forEach(function (h) { var n = shortCo(h.co); if (n && cos.indexOf(n) < 0) cos.push(n); });
   return '\n보유하신 계약 ' + held.length + '건(' + cos.slice(0, 3).join(', ') + (cos.length > 3 ? ' 등' : '') + ')도 함께 점검해 드리겠습니다.';
 }
+function apPros(c) {   /* v413: 가망·전자명함 고객은 AI 분석 대상이 아님 */
+  var g = c.grp || c.kind || ''; if (!g) { var m = (S.myCusts || []).filter(function (x) { return String(x.id) === String(c.id); })[0]; g = m ? (m.grp || m.kind || '') : ''; }
+  return /가망|전자명함/.test(g);
+}
 function apDone(c, a, r) {
   var who = S.data.who, when = korDate(a.date, a.time);
   var sms = r.guide ? r.guide : '안녕하세요 ' + r.name + '님, 에이플러스에셋 서울중앙지점입니다.\n' + when + '에 담당 ' + who + ' 매니저가 ' + (r.place ? r.place + '(으)로 ' : '') + '찾아뵙겠습니다.' +
@@ -1204,20 +1208,31 @@ function apDone(c, a, r) {
   var ok = r.cal === 'ok';
   var html = '<span class="chip c-blue">' + (({ '재방문': '재방문', 'PT': 'PT', 'PC': 'PC', 'BR': 'BR', '기타': '' })[a.kind] != null ? (({ '재방문': '재방문 ', 'PT': 'PT ', 'PC': 'PC ', 'BR': 'BR ', '기타': '' })[a.kind] + '일정 등록 완료') : 'AP 일정 등록 완료') + '</span><h4 style="margin-top:6px">' + esc(r.name) + ' 고객님 · ' + esc(when) + '</h4>' +
     '<div class="card" style="margin:12px 0 0;background:' + (ok ? 'var(--gl)' : 'var(--warnbg)') + ';font-size:13px;font-weight:700;color:' + (ok ? 'var(--g)' : 'var(--warn)') + '">' +
-    (ok ? (r.guest ? esc(who) + ' ' + ttl(who) + ' 캘린더에 등록하고 초대 메일을 보냈어요' : '공용 캘린더에 등록했어요 (담당자 이메일이 없어 초대는 못 보냈어요)') : '앱에는 저장됐어요 · 캘린더만 안 들어갔어요 · 캘린더에 직접 넣거나 지점장님께 알려 주세요') +
+    (ok ? (r.guest ? esc(who) + ' ' + ttl(who) + ' 캘린더에 등록하고 초대 메일을 보냈어요' : '공용 캘린더에 등록했어요 (담당자 이메일이 없어 초대는 못 보냈어요)') : '<span id="apCalMsg">✅ 앱에 저장됨<br>⚠️ 캘린더 등록 안 됨 <span style="font-weight:500">· 연결이 잠깐 끊겼어요</span></span><div class="g2" style="margin-top:8px" id="apCalBtns"><button class="btn pri" id="apCalRe">📅 캘린더만 다시 등록</button><button class="btn" id="apCalLater">나중에</button></div>') +   /* v413 */
     (r.conflict ? '<br>같은 시간에 ' + esc(who) + ' ' + ttl(who) + ' 일정이 ' + r.conflict + '건 더 있어요' : '') + '</div>' +
     ((r.held || []).length ? '<div class="card" style="margin:10px 0 0;background:var(--bg);font-size:13px;line-height:1.5"><b>보유 계약 ' + r.held.length + '건 · 월 ' + won(r.heldSum) + '</b>' + r.held.slice(0, 5).map(function (h) { return '<br>' + esc([h.co, h.prod, won(h.prem)].join(' · ')); }).join('') + (r.held.length > 5 ? '<br>외 ' + (r.held.length - 5) + '건' : '') + '<div class="mute" style="margin-top:4px">캘린더 일정 설명에 전부 들어갔어요</div></div>' : '') +
     '<div class="preview"><small>고객 안내 문자</small><p style="white-space:pre-line" id="smsText">' + esc(sms) + '</p></div>' +
     '<div class="g2" style="margin-top:12px">' + (r.phone ? '<a class="btn pri" id="apSms" href="' + smsUrl(r.phone, sms) + '" target="_top">문자 보내기</a>' : '<button class="btn" disabled>연락처 없음</button>') +
     '<button class="btn" id="smsCopy">문구 복사</button></div>' +
     (!cmMode() && !mirror() && S.data.me.name === S.data.who ? '<button class="btn" style="width:100%;margin-top:10px;border:1.5px solid var(--g);color:var(--g)" id="apActCap">💬 비대면으로 제안했나요? 캡처 인증 (2점)</button>' : '') +
-    (!cmMode() ? '<div class="lbl" style="margin-top:12px">이 고객으로 이어서</div><div class="g2" style="margin-top:6px"><button class="btn pri" id="apNextGa">🤖 분석 맡기기</button><button class="btn" id="apNextCl">💊 청구 시작</button></div>' : '') +   /* v412 */
+    (!cmMode() ? '<div class="lbl" style="margin-top:12px">이 고객으로 이어서</div>' + (apPros(c) ? '<div class="card" style="margin:6px 0 0;background:var(--gl);font-size:13px"><b>AI 분석표는 계약 고객만 만들 수 있어요</b><div class="mute" style="font-size:12px;margin-top:2px">보장분석 PDF가 있으면 직원에게 맡겨 주세요</div></div><button class="btn pri" id="apNextSr" style="width:100%;margin-top:8px">📨 직원에게 분석 요청</button>' : '<button class="btn pri" id="apNextGa" style="width:100%;margin-top:6px">🤖 이 고객 AI 분석표 만들기</button>') : '') +   /* v413: 고객 종류별 · 청구는 고객 카드로 */
     '<button class="btn" style="width:100%;margin-top:10px;border-style:dashed;color:var(--mute)" id="closeBtn">닫기</button>';
   openSheet(html);
   document.getElementById('closeBtn').onclick = closeSheet;
   var ng = document.getElementById('apNextGa'), nc = document.getElementById('apNextCl'), cn = c.name || r.name;
   if (ng) ng.onclick = function () { if (window.gaAsk) gaAsk({ id: c.id, name: cn }); else toast('분석 맡기기를 열 수 없어요'); };
   if (nc) nc.onclick = function () { if (window.claimSheet) claimSheet([], { name: cn }); else toast('청구 화면을 열 수 없어요'); };
+  var nsr = document.getElementById('apNextSr'); if (nsr) nsr.onclick = function () { supReqSheet({ id: c.id, name: cn, birth: c.birth }, '보장분석'); };
+  var cre = document.getElementById('apCalRe'), cla = document.getElementById('apCalLater');   /* v413: 캘린더만 다시 (앱 기록은 그대로) */
+  if (cla) cla.onclick = function () { document.getElementById('apCalBtns').style.display = 'none'; toast('캘린더에 직접 넣거나 나중에 다시 해 주세요'); };
+  if (cre) cre.onclick = function () {
+    cre.disabled = true; cre.textContent = '등록 중…';
+    call('apiApCalRetry', KEY, S.as || '', c.id, a).then(function (x) {
+      var m = document.getElementById('apCalMsg'), bx = document.getElementById('apCalBtns'); if (bx) bx.style.display = 'none';
+      if (m) { m.innerHTML = '✅ 앱에 저장됨 · 📅 캘린더도 들어갔어요' + (x && x.dup ? ' (이미 있던 일정)' : ''); m.parentNode.style.background = 'var(--gl)'; m.parentNode.style.color = 'var(--g)'; }
+      toast('캘린더에 넣었어요');
+    }, function (e) { cre.disabled = false; cre.textContent = '📅 캘린더만 다시 등록'; toast('아직 안 돼요 · ' + ((e && e.message) || e)); });
+  };
   var aac = document.getElementById('apActCap'); if (aac) aac.onclick = function () { actSheet({ cid: c.id, name: c.name || r.name, kind: 'AP' }); };
   document.getElementById('smsCopy').onclick = function () { toast(copy(sms) ? '문구를 복사했어요' : '복사가 안 돼요 · 길게 눌러 복사해 주세요'); };
   var aps = document.getElementById('apSms'); if (aps) aps.addEventListener('click', function () { greetLog(c.id, 'AP 안내'); });
@@ -1393,7 +1408,7 @@ function custDraw(c) {
     (c.addr ? navBtns(c.addr, c.name + ' 고객') : '') +
     '<div class="g2" style="margin-top:12px">' + (c.phone ? '<a class="btn pri" href="tel:' + digits(c.phone) + '" target="_top">전화</a><a class="btn soft" href="' + smsUrl(c.phone, '') + '" target="_top">문자</a>' : '<div class="btn" style="grid-column:1/3;color:var(--mute)">연락처 없음</div>') + '</div>' +
     '<div class="g2" style="margin-top:8px"><button class="btn" id="cuAp">📅 일정 등록</button><button class="btn" id="cuVisit">방문 기록</button><button class="btn" id="cuCt">🚗 다이렉트</button><button class="btn" id="cuMemo">메모</button></div>' +
-    '<div class="g2" style="margin-top:8px"><button class="btn" id="cuEdit">✎ 정보 고치기</button><button class="btn" id="cuSup">🧾 서포트 요청</button></div>' + (c.kind === '계약고객' ? cardRowHtml(c) + docRowHtml(c) : '');
+    '<div class="g2" style="margin-top:8px"><button class="btn" id="cuEdit">✎ 정보 고치기</button><button class="btn" id="cuSup">🧾 서포트 요청</button></div>' + (c.kind === '계약고객' && !cmMode() ? '<div class="g2" style="margin-top:8px"><button class="btn" id="cuClm">💊 보험금 청구</button><button class="btn" id="cuGa">🤖 AI 분석표</button></div>' : '') + (c.kind === '계약고객' ? cardRowHtml(c) + docRowHtml(c) : '');   /* v413 */
   if (c.kind === '가망고객') {
     html += '<div class="lbl">진행 단계</div><div class="picks">' + STAGES.map(function (s) { return '<button data-stage="' + s + '"' + (s === c.stage ? ' class="on"' : '') + '>' + s + '</button>'; }).join('') + '</div>';
     if (c.next || c.due) html += '<div class="note">다음 할 일: ' + esc([c.next, c.due].filter(Boolean).join(' · ')) + '</div>';
@@ -1431,6 +1446,9 @@ function custDraw(c) {
   document.getElementById('cuCt').onclick = function () { dirInfo(c.id, function () { custDraw(c); }); };
   document.getElementById('cuEdit').onclick = function () { custEditSheet(c.id, function () { custSheet(c.id); }); };
   document.getElementById('cuSup').onclick = function () { supReqSheet({ id: c.id, name: c.name, birth: c.birth }); };
+  var cuc = document.getElementById('cuClm'), cug = document.getElementById('cuGa');   /* v413 */
+  if (cuc) cuc.onclick = function () { if (window.claimSheet) claimSheet([], { name: c.name }); else toast('청구 화면을 열 수 없어요'); };
+  if (cug) cug.onclick = function () { if (window.gaAsk) gaAsk({ id: c.id, name: c.name, birth: String(c.birth || '').slice(0, 6) }); else toast('분석 화면을 열 수 없어요'); };
   var cs0 = document.getElementById('cuCard'); if (cs0) cs0.onclick = function () { cardSend(c, cs0); };
   docBind(c);
   document.getElementById('cuVisit').onclick = function () { visitSheet({ id: c.id, name: c.name, addr: c.addr }, function () { custDraw(c); }); };
@@ -10131,7 +10149,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12192235c036ed';
+  var BUILD = '121922592d7292';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -10569,7 +10587,7 @@ document.addEventListener('click', function (e) {
       draw();
     };
     var add0 = function (l) { keep(); var all0 = Array.prototype.slice.call(l || []), nf = all0.filter(ok), bad = all0.filter(function (f) { return !ok(f); }), room = 40 - C.files.length, over = nf.slice(Math.max(room, 0)); C.files = C.files.concat(nf).slice(0, 40); draw(); if (bad.length || over.length) toast((bad.length ? '사진·PDF가 아니라서 뺐어요: ' + bad.slice(0, 3).map(function (f) { return f.name; }).join(', ') + (bad.length > 3 ? ' 외 ' + (bad.length - 3) + '개' : '') : '') + (bad.length && over.length ? ' · ' : '') + (over.length ? '40개를 넘어서 ' + over.length + '개는 못 넣었어요' : '')); if (nf.length) readAI(); };   /* v412: 빠진 파일 알림 */
-    var add = function (l) { if (window.pdfSplit) window.pdfSplit(l, add0); else add0(l); };   /* v399: PDF → 쪽별 사진 */
+    var add = function (l) { if (window.pdfSplit) window.pdfSplit(l, add0, 40 - C.files.length); else add0(l); };   /* v413: 남은 칸 */   /* v399: PDF → 쪽별 사진 */
     var z = $('clDrop');
     z.onclick = function (e) { if (e.target.dataset.clx !== undefined) return; e.preventDefault(); if (e.target.dataset.clpdf) $('clFile').click(); else pickImgs(add); };
     $('clFile').onchange = function () { add($('clFile').files); };
@@ -17442,15 +17460,20 @@ document.addEventListener('click', function (e) {
   var ov = null;
   var box = function (h) { if (!ov) { ov = document.createElement('div'); ov.id = 'psOv'; ov.style.cssText = 'position:fixed;inset:0;z-index:99995;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px'; document.body.appendChild(ov); } ov.innerHTML = '<div style="background:#fff;border-radius:18px;padding:18px;max-width:420px;width:100%;max-height:85vh;overflow:auto">' + h + '</div>'; };
   var unbox = function () { if (ov) { ov.remove(); ov = null; } };
+  var ASKI = null;   /* v413: {n 원본 수, pg PDF 쪽 합, other 사진 수, room 남은 칸} */
   var ask = function (pdfs, big, cb) {
-    var mb = function (f) { return (f.size / 1048576).toFixed(1) + 'MB'; };
-    box('<h4 style="margin:0 0 8px">📄 PDF를 사진으로 나눌까요?</h4><div class="sub" style="line-height:1.6">' + pdfs.map(function (f) { return '• ' + esc(f.name) + ' <span class="mute">' + mb(f) + '</span>' + (f.size > 30 * 1048576 ? ' <b style="color:#B4361E">30MB 넘음</b>' : ''); }).join('<br>') + '</div>' +
+    var mb = function (f) { return (f.size / 1048576).toFixed(1) + 'MB'; }, I = ASKI; ASKI = null;
+    var tot = I && I.pg != null ? I.other + I.pg : null, over = tot != null && I.room != null && tot > I.room;
+    var cnt = tot != null ? '<div class="card" style="margin:10px 0 0;font-size:13px;line-height:1.6">📎 원본 <b>' + I.n + '개</b> 선택됨<br><span class="mute">PDF ' + pdfs.length + '개(' + I.pg + '쪽)를 사진으로 나누면 </span><b>총 ' + tot + '개</b><span class="mute"> · PDF 그대로 보내면 ' + I.n + '개</span></div>' : '';
+    var warn = over ? '<div class="card" style="margin:8px 0 0;background:#FFF7F7;border:1px solid #E7B4B4;font-size:13px"><b style="color:#9B1C1C">⚠️ 나누면 ' + tot + '개 · ' + I.room + '개를 ' + (tot - I.room) + '개 넘어요</b><div class="mute" style="font-size:12px;margin-top:2px">' + (I.room < 40 ? '이미 넣은 서류가 있어서 ' + I.room + '개만 더 넣을 수 있어요' : '한 번에 40개까지 보낼 수 있어요') + '</div></div>' : '';
+    box('<h4 style="margin:0 0 8px">📄 PDF를 사진으로 나눌까요?</h4><div class="sub" style="line-height:1.6">' + pdfs.map(function (f) { return '• ' + esc(f.name) + ' <span class="mute">' + mb(f) + '</span>' + (f.size > 30 * 1048576 ? ' <b style="color:#B4361E">30MB 넘음</b>' : ''); }).join('<br>') + '</div>' + cnt + warn +
+      (over && !big ? '<button class="btn pri" id="psN" style="width:100%;margin-top:12px">PDF 그대로 보내기 (' + I.n + '개)</button><button class="btn" id="psR" style="width:100%;margin-top:6px">다시 고르기</button>' :
       '<div class="note" style="margin-top:10px;font-size:12.5px;line-height:1.55">쪽마다 사진 한 장(JPG)으로 바꿔서 올려요 · 파일 하나 30MB 한도를 넘지 않아요 · 끊기면 그 장만 다시 올리면 돼요</div>' +
       '<button class="btn pri" id="psY" style="width:100%;margin-top:12px">📷 쪽마다 사진으로 나누기 (추천)</button>' +
-      (big ? '<div class="mute" style="font-size:12px;margin-top:6px">30MB 넘는 PDF는 나눠야만 올라가요</div>' : '<button class="btn" id="psN" style="width:100%;margin-top:6px">PDF 그대로 올리기</button>') +
-      '<button class="btn" id="psX" style="width:100%;margin-top:6px">취소</button>');
-    var y = document.getElementById('psY'), n = document.getElementById('psN'), x = document.getElementById('psX');
-    y.onclick = function () { cb('split'); }; if (n) n.onclick = function () { cb('keep'); }; x.onclick = function () { cb('cancel'); };
+      (big ? '<div class="mute" style="font-size:12px;margin-top:6px">30MB 넘는 PDF는 나눠야만 올라가요' + (over ? ' · 넘는 쪽은 빠져요' : '') + '</div>' : '<button class="btn" id="psN" style="width:100%;margin-top:6px">PDF 그대로 올리기</button>') +
+      (over ? '<button class="btn" id="psR" style="width:100%;margin-top:6px">다시 고르기</button>' : '<button class="btn" id="psX" style="width:100%;margin-top:6px">취소</button>')));
+    var y = document.getElementById('psY'), n = document.getElementById('psN'), x = document.getElementById('psX'), rr = document.getElementById('psR');
+    if (y) y.onclick = function () { cb('split'); }; if (n) n.onclick = function () { cb('keep'); }; if (x) x.onclick = function () { cb('cancel'); }; if (rr) rr.onclick = function () { cb('redo'); };
   };
   var split = function (lib, f, prog, cb) {
     f.arrayBuffer().then(function (buf) { return lib.getDocument({ data: buf }).promise; }).then(function (doc) {
@@ -17471,12 +17494,13 @@ document.addEventListener('click', function (e) {
       one(1);
     }, function () { cb(null); });
   };
-  window.pdfSplit = function (list, done) {
+  window.pdfSplit0 = function (list, done) {
     var all = Array.prototype.slice.call(list || []), pdfs = all.filter(function (f) { return /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name); });
     if (!pdfs.length) return done(all);
     var big = pdfs.some(function (f) { return f.size > 30 * 1048576; });
     var back = unbox;   /* 청구 창은 그대로 두고 위에 작은 창만 띄움 */
     ask(pdfs, big, function (how) {
+      if (how === 'redo') { back(); toast('파일을 다시 골라 주세요'); return done([]); }   /* v413 */
       if (how === 'cancel') { back(); return done(all.filter(function (f) { return pdfs.indexOf(f) < 0; })); }
       if (how === 'keep') { back(); return done(all); }
       box('<h4 style="margin:0 0 8px">📷 사진으로 바꾸는 중…</h4><div class="sub" id="psP">준비 중</div><div style="height:8px;border-radius:5px;background:#E5ECE9;overflow:hidden;margin-top:10px"><i id="psB" style="display:block;height:100%;width:3%;background:#0F6B55"></i></div><div class="mute" style="font-size:12px;margin-top:8px">휴대폰 안에서만 바꿔요 · 화면을 끄지 말아 주세요</div>');
@@ -17484,7 +17508,7 @@ document.addEventListener('click', function (e) {
         if (!lib) { back(); toast('PDF 도구를 못 불러왔어요 · PDF 그대로 올릴게요'); return done(all); }
         var res = all.filter(function (f) { return pdfs.indexOf(f) < 0; }), k = 0, cut = false;
         var next = function () {
-          if (k >= pdfs.length) { back(); if (cut) toast('한 PDF는 ' + MAXP + '쪽까지만 나눴어요'); toast('사진 ' + (res.length) + '장으로 준비했어요'); return done(res); }
+          if (k >= pdfs.length) { back(); if (cut) toast('한 PDF는 ' + MAXP + '쪽까지만 나눴어요'); toast('원본 ' + all.length + '개 → 총 ' + res.length + '개로 준비했어요'); return done(res); }
           var f = pdfs[k++];
           split(lib, f, function (i, n) { var p = document.getElementById('psP'), b = document.getElementById('psB'); if (p) p.textContent = esc(f.name) + ' · ' + i + ' / ' + n + '쪽'; if (b) b.style.width = Math.round(i / n * 100) + '%'; }, function (imgs, over) {
             if (!imgs || !imgs.length) { toast(f.name + ' · 나누지 못해서 PDF 그대로 둘게요'); res.push(f); } else { res = res.concat(imgs); if (over) cut = true; }
@@ -17493,6 +17517,22 @@ document.addEventListener('click', function (e) {
         };
         next();
       });
+    });
+  };
+  window.pdfSplit = function (list, done, room) {   /* v413: 나누기 전에 쪽 수를 세서 원본·나눈 뒤 개수를 같이 보여 줌 */
+    var all = Array.prototype.slice.call(list || []), pdfs = all.filter(function (f) { return /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name); });
+    if (!pdfs.length) return window.pdfSplit0(list, done);
+    var go = function (pg) { ASKI = { n: all.length, other: all.length - pdfs.length, pg: pg, room: room == null ? null : Math.max(0, room) }; window.pdfSplit0(list, done); };
+    box('<div class="loading" style="padding:16px 0">PDF 쪽 수 세는 중…</div>');
+    load(function (lib) {
+      if (!lib) { unbox(); return go(null); }
+      var k = 0, pg = 0, t = setTimeout(function () { k = -1; unbox(); go(null); }, 8000);
+      var nx = function () {
+        if (k < 0) return; if (k >= pdfs.length) { clearTimeout(t); unbox(); return go(pg); }
+        var f = pdfs[k++];
+        f.arrayBuffer().then(function (b) { return lib.getDocument({ data: b }).promise; }).then(function (d) { pg += Math.min(d.numPages, MAXP); try { d.destroy(); } catch (e) { } nx(); }, function () { pg += 1; nx(); });
+      };
+      nx();
     });
   };
 })();
@@ -17582,7 +17622,7 @@ document.addEventListener('click', function (e) {
 (function () {
   var UPX = 'AKfycbx4Ylpi3X7VqGGESxLspD6-IiPb-GUUg-Yglm16WqTNoWUANPMEQntGIyQ_0dnem51u_w';
   var G = { c: null, type: '상세분석', pick: {}, files: [], memo: '', list: null, sets: null, busy: 0 };
-  var custs = function (cb) { if (S.myCusts) return cb(S.myCusts); call('apiMyCusts', KEY, S.as || '').then(function (l) { S.myCusts = l; cb(l); }, function () { toast('고객 목록을 못 불러왔어요 · 잠시 후 다시 검색해 주세요'); cb([]); }); };   /* v412: 실패 알림 */
+  var custs = function (cb) { if (S.myCusts) return cb(S.myCusts); call('apiMyCusts', KEY, S.as || '').then(function (l) { S.myCusts = l; cb(l); }, function () { cb(null); }); };   /* v413: 실패는 검색창 아래에 다시 불러오기 */
   var draw = function () {
     var h = '<span class="chip" style="background:#E7F4EE;color:#0F6B55">🤖 톡톡이 보장분석</span><h4 style="margin-top:6px">분석 맡기기</h4>';
     if (!G.c) {
@@ -17593,6 +17633,7 @@ document.addEventListener('click', function (e) {
       var show = function () {
         var t = (q.value || '').replace(/\s/g, ''); if (!t) { R.innerHTML = ''; return; }
         custs(function (l) {
+          if (l === null) { R.innerHTML = '<div class="card" style="margin:6px 0 0;background:#FFFBEA;border:1px solid #F0D58A;font-size:13px">⚠️ 고객 목록을 못 불러왔어요 · 검색어는 그대로예요<button class="btn pri" id="gaRe" style="width:100%;margin-top:8px">다시 불러오기</button></div>'; document.getElementById('gaRe').onclick = show; return; }
           var m = l.filter(function (c) { return c.id && c.grp !== '전자명함' && c.grp !== '가망고객' && (String(c.name).indexOf(t) >= 0 || String(c.phone4 || '') === t); }).slice(0, 12);
           R.innerHTML = m.length ? m.map(function (c, i) { return '<button class="btn" data-gac="' + i + '" style="width:100%;text-align:left;margin-top:6px">' + esc(c.name) + ' <span class="mute" style="font-size:12px">' + esc(c.birth || '') + (c.co ? ' · ' + esc(c.co) : '') + '</span></button>'; }).join('') : '<div class="mute" style="padding:8px 2px">찾는 고객이 없어요 (기계약 고객만 맡길 수 있어요)</div>';
           R.querySelectorAll('[data-gac]').forEach(function (b) { b.onclick = function () { G.c = m[Number(b.dataset.gac)]; G.list = null; G.pick = {}; G.files = []; G.memo = ''; G.type = '상세분석'; draw(); load(); }; });
@@ -17619,7 +17660,7 @@ document.addEventListener('click', function (e) {
       G.memo = document.getElementById('gaM').value;
       var l = [].slice.call(e.target.files || []);
       var add = function (l2) { [].slice.call(l2).forEach(function (f) { G.files.push(f); }); draw(); };
-      if (window.pdfSplit && l.some(function (f) { return /pdf/i.test(f.type); })) window.pdfSplit(l, add); else add(l);
+      if (window.pdfSplit && l.some(function (f) { return /pdf/i.test(f.type); })) window.pdfSplit(l, add, 40 - G.files.length); else add(l);   /* v413 */
     };
     document.getElementById('gaGo').onclick = go;
   };
@@ -17865,12 +17906,13 @@ document.addEventListener('click', function (e) {
   /* 📡 갱신 레이더 */
   var R = null;
   function radarDraw(r) {
-    R = r; var l = r.list || [], by = {}, now = new Date(r.today + 'T00:00:00');
+    if (!r.__at) r.__at = new Date(); R = r; var l = r.list || [], by = {}, now = new Date(r.today + 'T00:00:00'), failBox = r.__fail; r.__fail = null;
     var ms = []; for (var i = 0; i < 12; i++) { var t = new Date(now.getFullYear(), now.getMonth() + i, 1); ms.push(t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2)); }
     l.forEach(function (x) { var k = x.end.slice(0, 7); by[k] = (by[k] || 0) + 1; });
     var mx = Math.max.apply(null, ms.map(function (k) { return by[k] || 0; }).concat([1]));
     var h = '<h4>📡 자동차 갱신 레이더</h4><div class="sub">' + esc(r.who) + ' 고객 · 앞으로 1년 ' + l.length + '대 · 계약 DB·전자명함·다이렉트 요청·톡톡이 보장분석을 합쳤어요</div>';
     h += '<div style="display:flex;align-items:flex-end;gap:3px;height:92px;margin:14px 0 4px">' + ms.map(function (k, i) { var n = by[k] || 0; return '<div style="flex:1;text-align:center"><div style="height:' + Math.round(n / mx * 64) + 'px;background:' + (i === 0 ? 'var(--g)' : '#9CC9BE') + ';border-radius:3px 3px 0 0"></div><div style="font-size:10px;color:var(--mute)">' + Number(k.slice(5)) + '월</div><div style="font-size:10px;font-weight:800">' + n + '</div></div>'; }).join('') + '</div>';
+    if (failBox) h += '<div class="card" style="margin:10px 0 0;background:#FFFBEA;border:1px solid #F0D58A;font-size:13px">⚠️ <b>새로 불러오지 못했어요</b><div class="mute" style="font-size:12px;margin-top:2px">' + ('0' + r.__at.getHours()).slice(-2) + ':' + ('0' + r.__at.getMinutes()).slice(-2) + '에 본 목록을 보여 드려요 · ' + esc(failBox) + '</div><div class="g2" style="margin-top:8px"><button class="btn pri" id="radRe">다시 불러오기</button><button class="btn" id="radPrev">이전 목록으로</button></div></div><div style="opacity:.75">';   /* v413 */
     if (!l.length) h += '<div class="note">아직 갱신일을 아는 자동차가 없어요 · 톡톡이에 보장분석을 맡기면 자동차보험을 찾아 드려요</div>';
     var cur = '';
     l.forEach(function (x, i) {
@@ -17879,9 +17921,14 @@ document.addEventListener('click', function (e) {
     });
     if (r.src && r.src.fail && r.src.fail.length) h += '<div class="note" style="margin-top:10px;color:#A2470A">⚠️ ' + esc(r.src.fail.join(', ')) + ' 자료를 이번에 못 읽었어요 · 0대가 아니라 확인 못 한 거예요</div>';
     if ((r.unknown || []).length) h += '<div class="card" style="margin:14px 0 0;background:#FDF3EA;border:1px dashed #E9C9A6"><b style="color:#A2470A">갱신일 모르는 자동차 ' + r.unknown.length + '대</b><div class="mute" style="font-size:12px;margin-top:4px">보장분석에 자동차보험은 있는데 날짜가 없어요: ' + esc(r.unknown.slice(0, 8).map(function (u) { return u.name; }).join(', ')) + (r.unknown.length > 8 ? ' 외' : '') + ' · 고객께 갱신월을 여쭤봐 주세요</div></div>';
+    if (failBox) h += '</div>';
     h += '<button class="btn" id="radX" style="width:100%;margin-top:14px">닫기</button>';
-    openSheet(h);
+    var sc0 = R.__sc || 0; openSheet(h);
+    var sh0 = document.querySelector('#layer .sheet'); if (sh0 && sc0) sh0.scrollTop = sc0;
+    if (sh0) sh0.onscroll = function () { if (R === r) R.__sc = sh0.scrollTop; };
     document.getElementById('radX').onclick = closeSheet;
+    var rre = document.getElementById('radRe'), rpv = document.getElementById('radPrev');
+    if (rre) rre.onclick = function () { radar(); }; if (rpv) rpv.onclick = function () { radarDraw(R); };
     document.querySelectorAll('[data-rad]').forEach(function (b) {
       b.onclick = function () {
         var x = l[Number(b.dataset.rad)];
@@ -17894,8 +17941,11 @@ document.addEventListener('click', function (e) {
     });
   }
   function radar() {
-    openSheet('<h4>📡 자동차 갱신 레이더</h4><div class="loading" style="padding:30px">갱신 일정 모으는 중…</div>');
-    call('apiCarRadar', KEY, S.as || '').then(radarDraw).catch(function (m) { openSheet('<h4>📡 자동차 갱신 레이더</h4><div class="note">갱신 일정을 못 불러왔어요 · ' + esc((m && m.message) || m) + '</div><div class="g2" style="margin-top:10px"><button class="btn" id="radX2">닫기</button><button class="btn pri" id="radRe">다시 불러오기</button></div>'); document.getElementById('radX2').onclick = closeSheet; document.getElementById('radRe').onclick = radar; });
+    var old = R && R.__who === (S.as || '') ? R : null;   /* v413: 실패하면 마지막 목록을 남김 */
+    if (!old) openSheet('<h4>📡 자동차 갱신 레이더</h4><div class="loading" style="padding:30px">갱신 일정 모으는 중…</div>');
+    else { var rb = document.getElementById('radRe'); if (rb) { rb.disabled = true; rb.textContent = '불러오는 중…'; } }
+    call('apiCarRadar', KEY, S.as || '').then(function (r) { r.__who = S.as || ''; if (old) r.__sc = old.__sc; radarDraw(r); }).catch(function (m) {
+      if (old) { old.__fail = String((m && m.message) || m).slice(0, 60); radarDraw(old); return; } openSheet('<h4>📡 자동차 갱신 레이더</h4><div class="note">갱신 일정을 못 불러왔어요 · ' + esc((m && m.message) || m) + '</div><div class="g2" style="margin-top:10px"><button class="btn" id="radX2">닫기</button><button class="btn pri" id="radRe">다시 불러오기</button></div>'); document.getElementById('radX2').onclick = closeSheet; document.getElementById('radRe').onclick = radar; });
   }
   window.carRadar = radar;
   /* 다이렉트 요청 시트 맨 위에 레이더 버튼 */
@@ -17929,6 +17979,7 @@ document.addEventListener('click', function (e) {
   }, 1500);
 })();
 
+/* v413 · Codex 시안 검토 반영: 청구 원본·나눈 뒤 개수 · 방문 완료 고객 종류별 · 캘린더만 다시 · 레이더 실패 시 이전 목록 (각 자리에서 수정) */
 /* v412 · Codex 디자인 점검 반영: ① 청구 서류 일부 실패 → 접수번호 그대로 남은 것만 다시 ③ TFA 하단 메뉴 홈·톡톡·영업·요청·현황 (그 밖은 v412 표시 앞쪽 수정들) */
 (function () {
   window.clmPartial = function (e) {
