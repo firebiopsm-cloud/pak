@@ -10126,7 +10126,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121913561e5c30';
+  var BUILD = '1219140037b080';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -17771,7 +17771,10 @@ document.addEventListener('click', function (e) {
 (function () {
   if (typeof IN_GAS !== 'undefined' && IN_GAS) return;
   var OK = ['apiMyPerf', 'apiBoss', 'apiBranchReport', 'apiCardHome', 'apiPing', 'apiHomeTop', 'apiAccList', 'apiSiList', 'apiSmsT', 'apiCiList', 'apiMyTasks', 'apiGaStat',
-    'apiSupList', 'apiSupDetails2', 'apiSupDetails', 'apiReqBoard', 'apiKpi', 'apiStaffTargets', 'apiPracticeStat', 'apiInsPerf', 'apiTalkPing', 'apiDocList', 'apiCustBundle', 'apiBadge'];
+    'apiStaffTargets', 'apiPracticeStat', 'apiInsPerf', 'apiTalkPing'];
+  /* v404c: 무거운 요청(2~4초)은 묶지 않고 동시에 · 겹치면 하나만 */
+  var HEAVY = ['apiSupList', 'apiSupDetails2', 'apiSupDetails', 'apiReqBoard', 'apiKpi', 'apiDocList', 'apiCustBundle', 'apiBadge'];
+
   var cb0 = callBase_, Q = [], T = null, live = {}, off = false;
   var flush = function () {
     T = null; var q = Q; Q = [];
@@ -17790,9 +17793,11 @@ document.addEventListener('click', function (e) {
   };
   callBase_ = function (fn) {
     var args = [].slice.call(arguments, 1);
-    if (OK.indexOf(fn) < 0 || S.cmView || S.cmF) return cb0.apply(this, arguments);
+    var heavy = HEAVY.indexOf(fn) >= 0;
+    if ((OK.indexOf(fn) < 0 && !heavy) || S.cmView || S.cmF) return cb0.apply(this, arguments);
     var k = fn + '|' + JSON.stringify(args);
     if (live[k]) return live[k];
+    if (heavy) { var ph = cb0.apply(this, arguments); live[k] = ph; var dh = function () { delete live[k]; }; ph.then(dh, dh); return ph; }
     var p = new Promise(function (ok, bad) { Q.push({ fn: fn, args: args, ok: ok, bad: bad }); if (!T) T = setTimeout(flush, 30); });
     live[k] = p; var done = function () { delete live[k]; }; p.then(done, done);
     return p;
