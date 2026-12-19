@@ -10125,7 +10125,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121909298bc7be';
+  var BUILD = '121909515b4012';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -17485,6 +17485,87 @@ document.addEventListener('click', function (e) {
   };
 })();
 
+/* v400 · 🆔 고객 정보 확인: 앱과 고객 정보 시트의 생년월일이 다른 고객을 담당자에게 「이 값이 맞나요?」(가능성 높은 쪽 먼저) · 다 답할 때까지 홈 카드 · 지점장 진행판 + 톡톡으로 알리기 */
+(function () {
+  var C = { d: null, busy: 0, at: 0 };
+  var load = function (force) {
+    if (C.busy || !S.data || !S.data.me || (!force && C.at && Date.now() - C.at < 600000)) return;
+    C.busy = 1; call('apiCiList', KEY).then(function (d) { C.d = d; C.at = Date.now(); C.busy = 0; fix(); }, function () { C.busy = 0; C.at = Date.now(); });
+  };
+  var me = function () { return S.data && S.data.me; };
+  var ok = function () { return me() && !mirror() && !S.asRole && !S.cmView && !S.as; };
+  var card = function () {
+    var d = C.d; if (!d) return '';
+    var n = (d.mine || []).length, b = d.board || [], left = b.reduce(function (a, x) { return a + x.total - x.done; }, 0), tot = b.reduce(function (a, x) { return a + x.total; }, 0);
+    if (!n && !left) return '';
+    var h = '<div class="card" id="v400ci" style="margin:12px 0 0;padding:13px 14px;border:2px solid #E0A800;background:#FFFBEA">';
+    if (n) h += '<button id="ciGo" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%"><span style="font-size:26px">🆔</span><span style="flex:1"><b style="font-size:15px">고객 정보 확인 ' + n + '건</b><br><span style="font-size:12.5px;color:#7A5A00">생년월일이 자료마다 달라요 · [네/아니요]만 눌러 주세요</span></span><b style="color:#7A5A00">›</b></button>';
+    if (b.length) {
+      h += '<div style="margin-top:' + (n ? 10 : 0) + 'px;font-size:13px"><b>📋 지점 진행 ' + (tot - left) + ' / ' + tot + '</b></div>' +
+        b.map(function (x) { var p = x.total ? Math.round(x.done / x.total * 100) : 0; return '<div style="display:flex;align-items:center;gap:8px;font-size:12.5px;margin-top:4px"><span style="width:52px">' + esc(x.name) + '</span><span style="flex:1;height:7px;border-radius:4px;background:#EFE6C8;position:relative;overflow:hidden"><i style="position:absolute;left:0;top:0;bottom:0;width:' + p + '%;background:' + (p >= 100 ? '#0F6B55' : '#E0A800') + '"></i></span><span style="width:44px;text-align:right">' + x.done + '/' + x.total + '</span></div>'; }).join('') +
+        '<button class="btn" id="ciSend" style="width:100%;margin-top:10px;border-color:#E0A800;color:#7A5A00;background:#fff">📨 남은 분들께 톡톡으로 알리기</button>';
+    }
+    return h + '</div>';
+  };
+  var other = function (o) { return o.ask === '시트' ? o.app : o.sheet; };
+  var ask = function () {
+    var l = (C.d && C.d.mine) || [], o = l[0];
+    if (!o) { closeSheet(); toast('✓ 고객 정보 확인을 다 했어요. 고마워요!'); fix(); return; }
+    var v = o.ask === '시트' ? o.sheet : o.app;
+    var why = o.phone === 'diff' ? '연락처도 달라서 같은 이름의 다른 분일 수도 있어요' : o.phone === 'same' ? '연락처는 같아요' : '';
+    openSheet('<span class="chip" style="background:#FFF6E0;color:#8A5A00">🆔 고객 정보 확인 · 남은 ' + l.length + '건</span>' +
+      '<h4 style="margin-top:8px">' + esc(o.name) + ' 고객님</h4>' +
+      '<div style="font-size:16px;margin-top:6px">생년월일이 <b style="font-size:20px;color:#0F6B55">' + esc(v) + '</b> 맞나요?</div>' +
+      '<div class="note" style="margin-top:8px">다른 자료에는 <b>' + esc(other(o)) + '</b>로 적혀 있어요' + (why ? ' · ' + why : '') + '</div>' +
+      '<div id="ciA"><button class="btn pri" data-ci="yes" style="width:100%;min-height:52px;font-size:16px;margin-top:12px">네, 맞아요</button>' +
+      '<button class="btn" data-ci="no" style="width:100%;min-height:48px;font-size:15px;margin-top:8px">아니요</button></div>' +
+      '<button class="btn" data-ci="later" style="width:100%;margin-top:14px;border:0;color:var(--mute)">나중에 할게요</button>');
+    var send = function (ans) {
+      var box = document.getElementById('ciA'); if (box) box.innerHTML = '<div class="loading" style="padding:18px 0">저장하는 중…</div>';
+      call('apiCiAnswer', KEY, o.row, ans).then(function () { l.shift(); ask(); }, function (e) { toast(String(e && e.message || e)); ask(); });
+    };
+    document.querySelectorAll('[data-ci]').forEach(function (b) {
+      b.onclick = function () {
+        var k = b.dataset.ci;
+        if (k === 'later') { closeSheet(); return; }
+        if (k === 'yes') { send(o.ask); return; }
+        if (k === 'no') {
+          document.getElementById('ciA').innerHTML = '<div class="lbl" style="margin-top:12px">그럼 어느 쪽인가요?</div>' +
+            '<button class="btn pri" data-c2="' + (o.ask === '시트' ? '앱' : '시트') + '" style="width:100%;min-height:50px;font-size:15.5px;margin-top:6px">' + esc(other(o)) + ' 이 맞아요</button>' +
+            '<button class="btn" data-c2="다른 사람" style="width:100%;min-height:46px;margin-top:8px">둘 다 아니에요 · 다른 분이에요</button>' +
+            '<button class="btn" data-c2="모르겠어요" style="width:100%;min-height:46px;margin-top:8px">잘 모르겠어요</button>';
+          document.querySelectorAll('[data-c2]').forEach(function (c) { c.onclick = function () { send(c.dataset.c2); }; });
+        }
+      };
+    });
+  };
+  var fix = function () {
+    try {
+      var old = document.getElementById('v400ci');
+      if (!ok() || S.tab !== 'main') return;
+      load();
+      var app = document.getElementById('app'); if (!app) return;
+      var html = card();
+      if (old) { if (old.outerHTML !== html) old.outerHTML = html; }
+      else if (html) {
+        var at = document.getElementById('v394today') || app.querySelector('.td');
+        at = at && (at.id === 'v394today' ? at : (at.closest('.card') || at));
+        if (at && at.parentNode) at.insertAdjacentHTML('beforebegin', html);
+        else { var top = app.querySelector('.top'); if (top) top.insertAdjacentHTML('afterend', html); }
+      }
+      var g = document.getElementById('ciGo'); if (g) g.onclick = ask;
+      var sd = document.getElementById('ciSend');
+      if (sd) sd.onclick = function () {
+        sd.disabled = true; sd.textContent = '보내는 중…';
+        call('apiCiSend', KEY).then(function (r) { toast('📨 ' + r.sent + '명에게 톡톡으로 알렸어요 (' + r.n + '건)'); sd.textContent = '✓ 보냈어요'; }, function (e) { sd.disabled = false; sd.textContent = '📨 남은 분들께 톡톡으로 알리기'; toast(String(e && e.message || e)); });
+      };
+    } catch (e) { }
+  };
+  window.ciReload = function () { load(1); };
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); fix(); return x; }; window.render = render;
+  if (typeof renderBehind === 'function') { var rb = renderBehind; renderBehind = function () { var x = rb.apply(this, arguments); fix(); return x; }; window.renderBehind = renderBehind; }
+  setTimeout(function () { load(1); }, 7000);
+})();
 </script>
 <script>
 /* v367 · 지점장: 지점원 개인 앱 링크 + 「공유 목록 설정」 안내를 카톡으로 한 명씩 보내기 (지점장님이 직접 카톡에서 보내요) */
