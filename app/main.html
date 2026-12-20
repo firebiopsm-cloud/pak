@@ -2047,7 +2047,7 @@ function drawNt(r) {
   var html = '<h4>📢 공지사항</h4><div class="sub">' + (r.boss ? '지점원 ' + r.total + '명 · 누가 안 읽었는지 바로 보여요' : '안 읽은 공지는 톡톡이가 알려 드려요') + '</div>' +
     (r.boss ? '<button class="btn pri" style="width:100%;margin-top:12px" id="ntNew">＋ 새 공지 쓰기</button>' : '');
   html += r.list.length ? '<div class="list" style="margin-top:10px">' + r.list.map(function (n) {
-    var chip = r.boss ? '<span class="chip ' + (n.readN >= r.total ? 'c-teal' : 'c-or') + '">읽음 ' + n.readN + '/' + r.total + '</span>' : '<span class="chip ' + (n.read ? 'c-gray' : 'c-red') + '">' + (n.read ? '읽음' : '안 읽음') + '</span>';
+    var chip = r.boss ? '<span class="chip ' + (n.readN >= (n.total || r.total) ? 'c-teal' : 'c-or') + '">읽음 ' + n.readN + '/' + (n.total || r.total) + '</span>' : '<span class="chip ' + (n.read ? 'c-gray' : 'c-red') + '">' + (n.read ? '읽음' : '안 읽음') + '</span>';
     return '<button class="item" data-ntopen="' + esc(n.id) + '"><span class="t"><span class="l1">' + chip + '<span class="nm">' + esc(n.title) + '</span></span><span class="l2">' + esc(n.at) + (n.att ? ' · 📎 첨부' : '') + '</span></span>' + CHEV + '</button>';
   }).join('') + '</div>' : '<div class="empty">아직 공지가 없어요' + (r.boss ? '<br><span class="mute" style="font-size:12px">드라이브 지점관리 › 공지사항 폴더에 파일을 넣어도 공지로 떠요</span>' : '') + '</div>';
   html += '<button class="btn" style="width:100%;margin-top:12px" id="ntClose">닫기</button>';
@@ -2062,7 +2062,7 @@ function ntDetail(id) {
   var html = '<h4>' + esc(n.title) + '</h4><div class="sub">' + esc(n.at) + ' · ' + esc(n.by) + '</div>' +
     (n.body ? '<div class="card" style="margin:12px 0 0;font-size:15px;line-height:1.7;white-space:pre-wrap">' + esc(n.body) + '</div>' : '') +
     (n.att ? '<a class="btn" style="width:100%;margin-top:10px" href="' + esc(n.att) + '" target="' + EXT + '" rel="noopener">📎 첨부 열기</a>' : '');
-  if (r.boss) html += '<div class="lbl">읽음 ' + n.readN + ' / ' + r.total + '</div>' + (n.unread.length ? '<div class="note" style="margin-top:4px">안 읽은 사람: <b>' + n.unread.map(esc).join(', ') + '</b></div>' : '<div class="note" style="margin-top:4px;color:var(--g);font-weight:800">모두 읽었어요 ✓</div>');
+  if (r.boss) html += '<div class="lbl">읽음 ' + n.readN + ' / ' + (n.total || r.total) + '</div>' + (n.unread.length ? '<div class="note" style="margin-top:4px">안 읽은 사람: <b>' + n.unread.map(esc).join(', ') + '</b></div>' : '<div class="note" style="margin-top:4px;color:var(--g);font-weight:800">모두 읽었어요 ✓</div>');
   else html += '<div class="note" style="margin-top:12px;background:var(--gl);color:var(--g);font-weight:800">✓ 읽음으로 표시했어요</div>';
   html += '<button class="btn" style="width:100%;margin-top:12px" id="ntBack">목록으로</button>';
   openSheet(html);
@@ -10162,7 +10162,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12201652479a0f';
+  var BUILD = '122105372de576';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
