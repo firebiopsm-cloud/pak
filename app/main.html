@@ -10162,7 +10162,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '122105372de576';
+  var BUILD = '12210635a9455b';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -18428,6 +18428,101 @@ document.addEventListener('click', function (e) {
     var k = b.dataset.tk3; if (k === 'G' || k === 'ST') return;
     try { localStorage.setItem(LK, k); } catch (er) { }
   }, true);
+})();
+
+/* v424 · 알림 의무화 (지점장 12/21 추천안 승인 · 00 전원, 지점장 포함): 앱 켜면 블러로 막고 알림 켜기 · '오늘만 나중에' 하루 1번 최대 3일 · 차단된 기기는 기기별 푸는 법 · 아이폰 사파리는 홈 화면 안내 · 33 실장 PC는 나중에 없음 · 지점장 지점원 탭에 알림 켠 사람 */
+(function () {
+  var today = function () { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+  var ua = navigator.userAgent;
+  var isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var isMob = isIOS || /Android/.test(ua);
+  var standalone = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  var supported = function () { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && location.protocol === 'https:'; };
+  var on = function () { try { return supported() && Notification.permission === 'granted' && localStorage.getItem('pushOn') === '1'; } catch (e) { return false; } };
+  var LK = 'pgLater';
+  var laterDays = function () { try { return JSON.parse(localStorage.getItem(LK) || '[]'); } catch (e) { return []; } };
+  var role = function () { return S.data && S.data.me ? S.data.me.role : ''; };
+  var esc2 = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var st = document.createElement('style');
+  st.textContent = '#pgate{position:fixed;inset:0;z-index:99990;background:rgba(19,33,58,.45);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);display:flex;align-items:flex-end;justify-content:center}' +
+    '@media(min-width:900px){#pgate{align-items:center}}#pgate .pg{background:#fff;border-radius:20px;padding:20px 18px;margin:14px;width:100%;max-width:400px;box-shadow:0 10px 40px rgba(0,0,0,.3);font-size:14px;color:#1B2433}' +
+    '#pgate h3{margin:6px 0 4px;font-size:19px}#pgate p{margin:0 0 10px;color:#4A5568;line-height:1.55;font-size:13.5px}#pgate .ic{font-size:36px}' +
+    '#pgate .b1,#pgate .b2{display:block;width:100%;border-radius:12px;padding:13px;font-weight:800;font-size:15px;margin-top:8px;cursor:pointer;font-family:inherit}' +
+    '#pgate .b1{background:#0F6B57;color:#fff;border:0}#pgate .b2{background:#fff;border:1.5px solid #CBD2DD;color:#5A6577;font-weight:500;font-size:13.5px;padding:10px}' +
+    '#pgate .stp{background:#F4F6F9;border-radius:10px;padding:10px 12px;line-height:1.7;font-size:13px;margin:6px 0}';
+  document.head.appendChild(st);
+  var close = function () { var g = document.getElementById('pgate'); if (g) g.remove(); };
+  var later = function () { var d = laterDays(); if (d.indexOf(today()) < 0) d.push(today()); try { localStorage.setItem(LK, JSON.stringify(d)); } catch (e) { } close(); };
+  var steps = function () {
+    if (isIOS) return '<b>아이폰</b><br>① 아이폰 <b>설정</b> 앱 › <b>알림</b><br>② <b>서울중앙지점</b> 찾기 › <b>알림 허용</b> 켜기<br>③ 앱으로 돌아와 [다시 확인]';
+    if (/Android/.test(ua)) return '<b>갤럭시·안드로이드</b><br>① 주소창 왼쪽 <b>ⓘ</b> 또는 <b>🔒</b> 누르기 (홈 화면 앱이면 아이콘 길게 › <b>앱 정보</b>)<br>② <b>권한 › 알림 › 허용</b><br>③ 앱으로 돌아와 [다시 확인]';
+    return '<b>PC (크롬·엣지)</b><br>① 주소창 왼쪽 <b>🔒</b> 또는 <b>⚙</b> 누르기<br>② <b>알림 › 허용</b>으로 바꾸기<br>③ [다시 확인] (안 되면 새로고침)';
+  };
+  var show = function (html, bind) {
+    close();
+    var g = document.createElement('div'); g.id = 'pgate'; g.innerHTML = '<div class="pg">' + html + '</div>';
+    document.body.appendChild(g); bind(g);
+    try { localStorage.setItem('pushAsk', today()); } catch (e) { }   /* 예전 알림 팝업은 같이 안 뜨게 */
+  };
+  var gate = function (force) {
+    if (!S.data || !KEY || on() || document.getElementById('pgate')) return;
+    var d = laterDays(), t = today();
+    if (!force && d.indexOf(t) >= 0) return;   /* 오늘 이미 '나중에' */
+    var left = Math.max(0, 3 - d.length);
+    var noLater = role() === '서포트 실장' && !isMob;   /* 33 실장 PC는 바로 필수 */
+    var laterBtn = (left > 0 && !noLater) ? '<button class="b2" data-pg="later">오늘만 나중에 (' + (left - 1) + '번 남음)</button>' : '';
+    var dev = isMob ? '이 휴대폰' : '이 PC';
+    if (isIOS && !standalone) {
+      return show('<div class="ic">📲</div><h3>아이폰은 홈 화면 앱에서만<br>알림이 와요</h3><div class="stp">① Safari 아래 <b>공유 버튼</b> 누르기<br>② <b>홈 화면에 추가</b><br>③ 홈 화면의 <b>서울중앙지점</b> 아이콘으로 열기<br>④ 열리면 [알림 켜기]</div><button class="b2" data-pg="later1">지금은 Safari로 볼게요 (오늘만)</button>',
+        function (g) { g.querySelector('[data-pg=later1]').onclick = function () { try { var x = laterDays(); if (x.indexOf(today()) < 0) { x.push(today() + 's'); } } catch (e) { } close(); try { sessionStorage.setItem('pgSafari', '1'); } catch (e) { } }; });
+    }
+    if (!supported()) {
+      return show('<div class="ic">🌐</div><h3>이 브라우저는 알림이 안 돼요</h3><p>카톡·네이버 안에서 열었다면 오른쪽 아래·위 메뉴에서 <b>다른 브라우저로 열기</b>(크롬·Safari)를 눌러 주세요.</p>' + (laterBtn || '<button class="b2" data-pg="later">오늘만 이대로 볼게요</button>'),
+        function (g) { var l = g.querySelector('[data-pg=later]'); if (l) l.onclick = later; });
+    }
+    if (Notification.permission === 'denied') {
+      return show('<div class="ic">🔒</div><h3>' + dev + ' 알림이 \'차단\'돼 있어요</h3><p>앱이 다시 물어볼 수 없어서 직접 풀어 주셔야 해요. <b>지점 필수</b>예요.</p><div class="stp">' + steps() + '</div><button class="b1" data-pg="re">다시 확인</button>' + laterBtn + '<button class="b2" data-pg="help">못 하겠어요 → 톡톡으로 도움 요청</button>',
+        function (g) {
+          g.querySelector('[data-pg=re]').onclick = function () { if (Notification.permission === 'granted') { this.textContent = '켜는 중…'; window.pushSetup(false).then(function () { close(); toast('🔔 알림을 켰어요'); }).catch(function (m) { toast(String(m)); }); } else { toast('아직 차단돼 있어요 · 위 순서대로 허용해 주세요'); } };
+          var l = g.querySelector('[data-pg=later]'); if (l) l.onclick = later;
+          g.querySelector('[data-pg=help]').onclick = function () { close(); try { S.tab = 'talk'; render(); } catch (e) { } toast('실장님께 \'알림 설정 도와주세요\'라고 보내 주세요'); };
+        });
+    }
+    show('<div class="ic">🔔</div><h3>' + dev + ' 알림을 켜 주세요</h3><p>새 요청·톡톡·공지를 바로 알려 드려요.<br><b>지점 필수</b> · 켜야 앱을 계속 쓸 수 있어요.</p><button class="b1" data-pg="yes">🔔 알림 켜기</button>' + laterBtn,
+      function (g) {
+        g.querySelector('[data-pg=yes]').onclick = function () {
+          var b = this; b.disabled = true; b.textContent = '켜는 중…';
+          window.pushSetup(true).then(function () { close(); toast('🔔 알림을 켰어요'); }).catch(function (m) { b.disabled = false; b.textContent = '🔔 알림 켜기'; toast(String(m)); setTimeout(function () { close(); gate(true); }, 600); });
+        };
+        var l = g.querySelector('[data-pg=later]'); if (l) l.onclick = later;
+      });
+  };
+  window.pushGate = gate;
+  var tries = 0;
+  var boot = function () { tries++; if (S.data && KEY && window.pushSetup) { try { if (sessionStorage.getItem('pgSafari') !== '1') gate(false); } catch (e) { gate(false); } return; } if (tries < 40) setTimeout(boot, 500); };
+  setTimeout(boot, 1500);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') setTimeout(function () { try { if (sessionStorage.getItem('pgSafari') !== '1') gate(false); } catch (e) { } }, 800); });
+
+  /* B5 · 지점장 지점원 탭: 알림 켠 사람 */
+  var oldStaff = window.staffHtml;
+  if (typeof oldStaff === 'function') {
+    window.staffHtml = function () {
+      var h = oldStaff.apply(this, arguments);
+      try {
+        if (role() !== '지점장') return h;
+        var p = S.pushSt;
+        if (!p && !S.pushStAsk) { S.pushStAsk = 1; call('apiPushStatus', KEY).then(function (r) { S.pushSt = r; if (S.tab === 'staff') render(); }).catch(function () { }); }
+        if (!p) return h;
+        var bad = p.list.filter(function (x) { return !x.m || !x.p; });
+        var card = '<div class="card" style="margin:6px 20px 10px"><details' + (p.on < p.total ? ' open' : '') + '><summary style="cursor:pointer;font-weight:800;font-size:15px">🔔 알림 켠 사람 · ' + p.on + '/' + p.total + ' <span class="mute" style="font-weight:400;font-size:12px">휴대폰·PC 둘 다 ' + p.both + '명</span></summary>' +
+          '<div style="margin-top:8px">' + bad.map(function (x) {
+            var mk = function (v) { return v ? '<b style="color:#1E7B4F">✓</b>' : '<b style="color:#C2362B">✕</b>'; };
+            return '<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #EEF1F5;font-size:13.5px"><span>' + esc2(x.name) + ' <span class="mute" style="font-size:12px">' + esc2(x.role) + '</span></span><span>휴대폰 ' + mk(x.m) + ' · PC ' + mk(x.p) + '</span></div>';
+          }).join('') + '</div><div class="mute" style="font-size:12px;margin-top:6px">앱을 열면 안 켠 기기에 알림 켜기 화면이 떠요 (하루 1번 나중에 · 최대 3일)</div></details></div>';
+        var k = 'id="staffReload">새로고침</button></div>'; return h.indexOf(k) >= 0 ? h.replace(k, k + card) : card + h;
+      } catch (e) { return h; }
+    };
+  }
 })();
 
 </script>
