@@ -10150,7 +10150,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '1220110832dfbe';
+  var BUILD = '12201250766f83';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -18278,6 +18278,65 @@ document.addEventListener('click', function (e) {
     var un = (S.data.nt.unread || []).length, mm = Number(S.data.today.slice(5, 7));
     return h + '<div style="display:flex;gap:8px;margin:0 20px 10px"><button id="bdNt" class="btn" style="flex:1;min-height:38px;font-size:13px">📢 공지' + (un ? ' <b style="color:#C0392B">' + un + '</b>' : '') + '</button><button id="bdPr" class="btn" style="flex:1;min-height:38px;font-size:13px">📑 ' + mm + '월 시책·상품</button></div>';
   };
+})();
+
+/* v418 · 지점원·팀장 홈 정리 (역할별 홈 시안 ②⑤ · 지점장 12/20): 내 숫자 → 오늘 할 일 → 공지·시책 → 「자주 쓰는 것」 6칸 → 나머지는 「⋯ 더 보기」 안으로 접기 (지우지 않음) */
+(function () {
+  var css = document.createElement('style');
+  css.textContent = 'body:not(.hmOpen) #app .hmFold{display:none!important}#hmGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 20px 0}#hmGrid button{background:#fff;border:1px solid #E3E9E7;border-radius:14px;padding:12px 4px;font-size:13px;font-weight:800;color:#15211E;min-height:64px}#hmGrid button i{display:block;font-style:normal;font-size:22px;margin-bottom:2px}#hmGridT{margin:14px 24px 0;font-size:12.5px;font-weight:900;color:#3A4A46}#hmMore{display:block;width:calc(100% - 40px);margin:10px 20px 0;min-height:44px;border:1.5px dashed #C9D3D0;background:#fff;border-radius:12px;font-weight:800;color:#3A4A46;font-size:13px}';
+  document.head.appendChild(css);
+  var on = function () {
+    try { return S.data && S.tab === 'main' && !S.asRole && (S.data.me.role === 'TFA' || isPartner() || (S.data.me.role === '지점장' && mirror())); } catch (e) { return false; }
+  };
+  var byTx = function (root, re) { var l = (root || document).querySelectorAll('button,a'); for (var i = 0; i < l.length; i++) if (re.test((l[i].textContent || '').trim())) return l[i]; return null; };
+  var tiles = function () {
+    var app = document.getElementById('app'), card = document.getElementById('hCardSlot');
+    var T = [
+      ['📞', '다이얼', function () { var b = document.getElementById('dialBtn') || byTx(app, /다이얼/); if (b) b.click(); }, function () { return !isPartner(); }],
+      ['🤖', '톡톡이', function () { S.tkSup = '*'; S.tkRoom = ''; S.tab = 'talk'; render(); }],
+      ['📇', '명함 보내기', function () { var b = byTx(card, /명함 보내기/); if (b) b.click(); else toast('명함을 불러오는 중이에요 · 잠시 후 다시 눌러 주세요'); }],
+      ['💰', '보험금 청구', function () { if (window.claimSheet) claimSheet([]); }, function () { return !isPartner(); }],
+      ['👥', '내 고객', function () { S.tab = 'home'; render(); }, function () { return isPartner(); }],
+      ['📍', '내 주변 고객', function () { try { nearSheet(); } catch (e) { } }],
+      ['🔑', '원수사', function () { S.tab = 'ins'; render(); }],
+      ['🔍', '고객 찾기', function () { S.tab = 'cust'; S.pros = null; S.cq = ''; S.cres = null; render(); }, function () { return isPartner(); }]
+    ];
+    return T.filter(function (t) { return !t[3] || t[3](); });
+  };
+  var busy = false;
+  var apply = function () {
+    if (busy) return; busy = true;
+    try {
+      var app = document.getElementById('app');
+      if (!on() || !app) { var g0 = document.getElementById('hmGrid'); if (g0) { g0.remove(); var t0 = document.getElementById('hmGridT'); if (t0) t0.remove(); var m0 = document.getElementById('hmMore'); if (m0) m0.remove(); } return; }
+      var kids = [].slice.call(app.children), ht = app.querySelector(':scope > .ht'), bd = document.getElementById('bdNt'), board = bd ? bd.parentNode : null;
+      if (!ht) return;
+      var anchor = board && board.parentNode === app ? board : ht;
+      if (!document.getElementById('hmGrid')) {
+        var tt = document.createElement('div'); tt.id = 'hmGridT'; tt.textContent = '자주 쓰는 것';
+        var g = document.createElement('div'); g.id = 'hmGrid';
+        var T = tiles(); g.innerHTML = T.map(function (t, i) { return '<button data-hmg="' + i + '"><i>' + t[0] + '</i>' + esc(t[1]) + '</button>'; }).join('');
+        g.querySelectorAll('[data-hmg]').forEach(function (b) { b.onclick = function () { T[+b.dataset.hmg][2](); }; });
+        var mb = document.createElement('button'); mb.id = 'hmMore';
+        mb.onclick = function () { var o = document.body.classList.toggle('hmOpen'); try { localStorage.setItem('hmOpen', o ? '1' : ''); } catch (e) { } mb.textContent = o ? '접기 ▴' : '⋯ 더 보기 · 명함 · 성과 분석 · AI 보장분석 · 앱 바로가기 ▾'; };
+        mb.textContent = document.body.classList.contains('hmOpen') ? '접기 ▴' : '⋯ 더 보기 · 명함 · 성과 분석 · AI 보장분석 · 앱 바로가기 ▾';
+        anchor.after(tt); tt.after(g); g.after(mb);
+      }
+      var keep = ['hmGrid', 'hmGridT', 'hmMore', 'hDocSlot'], past = false;
+      kids.forEach(function (c) {
+        if (c === ht) { past = true; return; }
+        if (!past || c === board || keep.indexOf(c.id) >= 0 || /\b(mute|a2hs)\b/.test(c.className || '') || c.tagName === 'STYLE' || c.tagName === 'SCRIPT') return;
+        c.classList.add('hmFold');
+      });
+      var ds = document.getElementById('hDocSlot');   /* 받은 보장분석: 새 것 있을 때만 밖에 */
+      if (ds) ds.classList.toggle('hmFold', !/새로\s*\d/.test(ds.textContent || ''));
+    } catch (e) { } finally { busy = false; }
+  };
+  try { if (localStorage.getItem('hmOpen')) document.body.classList.add('hmOpen'); } catch (e) { }
+  var t = 0, kick = function () { clearTimeout(t); t = setTimeout(apply, 30); };
+  try { new MutationObserver(kick).observe(document.getElementById('app'), { childList: true }); } catch (e) { }
+  try { new MutationObserver(function () { var d = document.getElementById('hDocSlot'); if (d && on()) d.classList.toggle('hmFold', !/새로\s*\d/.test(d.textContent || '')); }).observe(document.getElementById('app'), { childList: true, subtree: true, characterData: false }); } catch (e) { }
+  var r0 = render; render = function () { var x = r0.apply(this, arguments); kick(); return x; };
 })();
 
 </script>
