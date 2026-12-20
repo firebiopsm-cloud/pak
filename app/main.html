@@ -6584,7 +6584,7 @@ function ipCardHtml() {
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px"><button class="btn pri" id="ipOpen" style="min-height:40px">🔍 보험사별 실적 조회</button><button class="btn" id="ipUp" style="min-height:40px">📊 신계약 엑셀 올리기</button></div></div>';
 }
 function ipRepaint() {
-  var c = document.getElementById('ipCard'); if (c) { var w = document.createElement('div'); w.innerHTML = ipCardHtml(); c.replaceWith(w.firstChild); ipBind(); }
+  var c = document.getElementById('ipCard'); if (c) { var w = document.createElement('div'); w.innerHTML = ipCardHtml() || ''; if (w.firstChild) { c.replaceWith(w.firstChild); ipBind(); } else c.remove();   /* v415: 빈 카드면 'null' 글자 대신 지움 */ }
   if (S.ipSheet && document.getElementById('ipSh')) ipSheet();
 }
 function ipPick(k) { var r = ipRanges().filter(function (x) { return x[0] === k; })[0]; if (!r) return; var P = S.ip; P.key = k; P.from = r[2]; P.to = r[3]; P.rows = null; ipLoad(true); ipRepaint(); }
@@ -6744,7 +6744,7 @@ function siHtml() {
     (mine.length ? '<div class="note" style="margin-top:6px">✓ 이번 달 ' + mine.length + '장 올림 · ' + esc(mine.map(function (x) { return x.co; }).filter(Boolean).slice(0, 4).join(', ')) + '</div>' : '') +
     '<button class="btn pri" id="siUp" style="width:100%;margin-top:8px;min-height:42px">📑 시책 이미지 올리기</button></div>';
 }
-function siPaint() { var c = document.getElementById('siCard'); if (c) { var w = document.createElement('div'); w.innerHTML = siHtml(); c.replaceWith(w.firstChild); siBind(); } }
+function siPaint() { var c = document.getElementById('siCard'); if (c) { var w = document.createElement('div'); w.innerHTML = siHtml() || ''; if (w.firstChild) { c.replaceWith(w.firstChild); siBind(); } else c.remove();   /* v415 */ } }
 function siBind() { var b = document.getElementById('siUp'); if (b) b.onclick = siSheet; }
 function siSheet() {
   var cos = ACC_SITES_C.map(function (x) { return x[0]; }).filter(function (c) { return c !== '보케어'; });
@@ -9620,7 +9620,7 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
     var i = h.indexOf('</h1></div></div>'); i = i < 0 ? 0 : i + 17;
     return h.slice(0, i) + kpi() + '<div class="tfG"><div class="tfL">' + rows() + '</div><div class="tfR">' + h.slice(i) + '</div></div>';
   };
-  var repaint = function () { var t = document.getElementById('tfTodo'); if (!t) return; var d = document.createElement('div'); d.innerHTML = rows(); t.replaceWith(d.firstChild); bindT(); };
+  var repaint = function () { var t = document.getElementById('tfTodo'); if (!t) return; var d = document.createElement('div'); d.innerHTML = rows() || ''; if (d.firstChild) { t.replaceWith(d.firstChild); bindT(); } else t.remove();   /* v415 */ };
   var send = function (type) {
     var L = (S.data.home.calls || []).filter(function (c) { return sel[c.id]; });
     if (!L.length) return;
@@ -10149,7 +10149,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '121923419f6a85';
+  var BUILD = '1220091928e9a4';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
