@@ -2959,6 +2959,16 @@ function custHistSheet(id, name) {
 }
 function isPartnerT() { return ['보장분석', '정보동의', '원수사 정보 확인', '고객정보 업데이트']; }
 function srLabel(t) { return t === '원수사 정보 확인' ? '고객 정보 확인' : t === '고객정보 업데이트' ? '개인정보 업로드' : t; }
+function secSum(all, op, dn) {   /* v419 · 실장 홈 맨 위: 오늘 진행 원 + 유형별 숫자 (역할별 홈 시안 ③) */
+  try {
+    var tot = all.length, pct = tot ? Math.round(dn / tot * 100) : 0, by = {}, fix = 0;
+    op.forEach(function (x) { var t = srLabel ? srLabel(x.type) : x.type; by[t] = (by[t] || 0) + 1; if (x.st === '보완 요청') fix++; });
+    var ks = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; }).slice(0, 4);
+    return '<div class="card" style="width:calc(100% - 40px);margin-top:8px;display:flex;gap:12px;align-items:center"><div style="width:82px;height:82px;border-radius:50%;flex:none;background:conic-gradient(#1F4E96 ' + (pct * 3.6) + 'deg,#E6ECEA 0);display:grid;place-items:center"><div style="width:64px;height:64px;border-radius:50%;background:#fff;display:grid;place-items:center;text-align:center"><div><b style="font-size:18px;color:#1F4E96">' + op.length + '건</b><div class="mute" style="font-size:10px">남은 요청</div></div></div></div>' +
+      '<div style="flex:1;min-width:0"><div class="mute" style="font-size:12px">오늘</div><div><b style="font-size:20px">완료 ' + dn + '</b> <span class="mute" style="font-weight:700">/ 받은 ' + tot + '</span>' + (fix ? ' <span class="chip" style="background:#FDEEE2;color:#B4540A;font-size:11px">보완 대기 ' + fix + '</span>' : '') + '</div>' +
+      (ks.length ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px">' + ks.map(function (k) { return '<div style="background:#F4F6F5;border-radius:9px;padding:5px 8px;font-size:12px">' + esc(k) + ' <b>' + by[k] + '</b></div>'; }).join('') + '</div>' : '') + '</div></div>';
+  } catch (e) { return ''; }
+}
 function supTabHtml() {
   var d = S.data, L = S.srList, v = supViewer() && !mirror();
   if (isSec()) {
@@ -2967,6 +2977,7 @@ function supTabHtml() {
     var op = L.work.filter(function (x) { return x.st !== '완료'; }), dn = L.work.length - op.length;
     var acc = (d.sup && d.sup.acc || []).length;
     return mirrorBar() + h0 + (acc ? '<button class="btn" data-sup="accAlert" style="width:calc(100% - 40px);margin:6px 20px 0;border:1.5px solid #E9C29F;background:var(--warnbg);color:var(--warn)">🔔 로그인 정보 변경 ' + acc + '건 · 확인</button>' : '') +
+      secSum(L.work, op, dn) +   /* v419: 오늘 완료/받은 · 유형별 */
       '<div class="sec"><h2>처리할 요청 ' + op.length + '건</h2><span class="mute" style="font-size:12px">급한 순 · 오늘 완료 ' + dn + '건</span></div>' +
       (L.work.length ? '<div class="list">' + L.work.map(function (x) { return supItem(x, true); }).join('') + '</div>' : '<div class="empty">처리할 요청이 없어요</div>') +
       '<div class="g2" style="margin:12px 20px 0"><button class="btn" data-sup="acc">🔑 원수사 로그인 정보</button><button class="btn pri" id="seBtn2">🌙 오늘 업무 종료</button></div>';
@@ -8189,7 +8200,7 @@ coachHtml = function (h) { return isPartner() || (S.data && S.data.me.role === '
   var mainHtml152 = mainHtml;
   mainHtml = function () {
     var h = mainHtml152.apply(this, arguments), k = '<button class="chip" id="nearBtn"';
-    if (isPartner() || h.indexOf(k) < 0) return h;
+    if (h.indexOf(k) < 0) return h;   /* v419: 팀장도 다이얼 (가망고객 등록까지 · 지점장 12/20) */
     return h.replace(k, '<button class="chip" id="dialBtn" onclick="dialSheet()" style="border:1.5px solid #0F6B55;background:#E7F4EE;color:#0F6B55;font-weight:800;font-size:13px;padding:8px 12px">📞 다이얼</button>' + k);
   };
 })();
@@ -10150,7 +10161,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12201250766f83';
+  var BUILD = '12201325bd4989';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -18286,20 +18297,28 @@ document.addEventListener('click', function (e) {
   css.textContent = 'body:not(.hmOpen) #app .hmFold{display:none!important}#hmGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 20px 0}#hmGrid button{background:#fff;border:1px solid #E3E9E7;border-radius:14px;padding:12px 4px;font-size:13px;font-weight:800;color:#15211E;min-height:64px}#hmGrid button i{display:block;font-style:normal;font-size:22px;margin-bottom:2px}#hmGridT{margin:14px 24px 0;font-size:12.5px;font-weight:900;color:#3A4A46}#hmMore{display:block;width:calc(100% - 40px);margin:10px 20px 0;min-height:44px;border:1.5px dashed #C9D3D0;background:#fff;border-radius:12px;font-weight:800;color:#3A4A46;font-size:13px}';
   document.head.appendChild(css);
   var on = function () {
-    try { return S.data && S.tab === 'main' && !S.asRole && (S.data.me.role === 'TFA' || isPartner() || (S.data.me.role === '지점장' && mirror())); } catch (e) { return false; }
+    try { return S.data && S.tab === 'main' && !S.asRole && !S.cmView && (S.data.me.role === 'TFA' || isPartner() || (S.data.me.role === '지점장' && (mirror() || !(window.pcBoss && pcBoss())))); } catch (e) { return false; }
   };
   var byTx = function (root, re) { var l = (root || document).querySelectorAll('button,a'); for (var i = 0; i < l.length; i++) if (re.test((l[i].textContent || '').trim())) return l[i]; return null; };
   var tiles = function () {
     var app = document.getElementById('app'), card = document.getElementById('hCardSlot');
-    var T = [
-      ['📞', '다이얼', function () { var b = document.getElementById('dialBtn') || byTx(app, /다이얼/); if (b) b.click(); }, function () { return !isPartner(); }],
+    var boss = S.data.me.role === '지점장' && !mirror();   /* v419: 지점장 본인 홈 6칸 */
+    var tab = function (t) { return function () { S.tab = t; render(); }; };
+    var T = boss ? [
+      ['📷', '지점일보 올리기', function () { var b = document.getElementById('upPerf') || byTx(app, /지점일보 올리기/); if (b) b.click(); }],
+      ['👥', '지점원', tab('staff')],
+      ['🤖', '톡톡이', function () { S.tkSup = '*'; S.tkRoom = ''; S.tab = 'talk'; render(); }],
+      ['🚗', '자동차 갱신', function () { if (window.carRadar) carRadar(); }],
+      ['📇', '명함 보내기', function () { var b = byTx(card, /명함 보내기/); if (b) b.click(); else toast('명함을 불러오는 중이에요 · 잠시 후 다시 눌러 주세요'); }],
+      ['🔑', '원수사', tab('ins')]
+    ] : [
+      ['📞', '다이얼', function () { if (window.dialSheet) dialSheet(); }],
       ['🤖', '톡톡이', function () { S.tkSup = '*'; S.tkRoom = ''; S.tab = 'talk'; render(); }],
       ['📇', '명함 보내기', function () { var b = byTx(card, /명함 보내기/); if (b) b.click(); else toast('명함을 불러오는 중이에요 · 잠시 후 다시 눌러 주세요'); }],
       ['💰', '보험금 청구', function () { if (window.claimSheet) claimSheet([]); }, function () { return !isPartner(); }],
-      ['👥', '내 고객', function () { S.tab = 'home'; render(); }, function () { return isPartner(); }],
+      ['👥', '내 고객', tab('home'), function () { return isPartner(); }],
       ['📍', '내 주변 고객', function () { try { nearSheet(); } catch (e) { } }],
-      ['🔑', '원수사', function () { S.tab = 'ins'; render(); }],
-      ['🔍', '고객 찾기', function () { S.tab = 'cust'; S.pros = null; S.cq = ''; S.cres = null; render(); }, function () { return isPartner(); }]
+      ['🔑', '원수사', tab('ins')]
     ];
     return T.filter(function (t) { return !t[3] || t[3](); });
   };
