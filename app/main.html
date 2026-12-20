@@ -10149,7 +10149,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '1220091928e9a4';
+  var BUILD = '12200959f5560b';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -11120,9 +11120,10 @@ document.addEventListener('click', function (e) {
   }, true);
   var auto = function (files) {
     var inp = document.getElementById('tkIn'), v = inp ? inp.value.trim() : '';
-    box('<b>🔎 캡처 ' + files.length + '장을 읽고 있어요…</b><div class="mute" style="font-size:12.5px">신규 고객이면 등록하고 윤혜정 실장님께 요청까지 해요 · 병원 서류면 보험금 청구로 열어요</div>', true);
+    box('<b>🔎 캡처 ' + files.length + '장을 읽고 있어요…</b><div class="mute" style="font-size:12.5px">' + (isPartner() ? '신규 고객이면 등록하고 방은미 매니저님께 요청까지 해요' : '신규 고객이면 등록하고 윤혜정 실장님께 요청까지 해요 · 병원 서류면 보험금 청구로 열어요') + '</div>', true);
     Promise.all(files.slice(0, 5).map(function (f) { return new Promise(function (res) { shrinkImg(f, res); }); })).then(function (fs) { return call('apiTalkAuto', KEY, S.as, v, fs); }).then(function (r) {
       var b = document.getElementById('taBox'); if (b) b.remove();
+      if (r.kind === 'claim' && isPartner()) { toast('병원 서류 같아요 · 보험금 청구는 팀장님 앱에서 쓰지 않아요'); return; }   /* v416 */
       if (r.kind === 'claim') { S.srR = null; supReqSheet(null, '보험금 청구'); S.srR.files = files.slice(0, 40); supReqSheet(); toast('병원 서류 같아요 · 보험금 청구로 열었어요'); return; }
       if (r.kind === 'none' || (!r.done.length && !r.fail.length && !r.ask.length)) { if (window.chooseDrop) window.chooseDrop(files); return; }
       if (inp && v) { inp.value = ''; S.tkDraft = ''; }
@@ -11134,7 +11135,7 @@ document.addEventListener('click', function (e) {
   var sg0 = tkSugCheck; tkSugCheck = function (v) { if (mine()) { var b = document.getElementById('tkSug'); if (b) b.innerHTML = ''; return; } return sg0.apply(this, arguments); };
   /* 안내 문구 */
   var cv = document.querySelector('#tkDropCover div'); if (cv) cv.textContent = '📎 놓으면 앱이 읽어요 · 신규 고객은 등록+요청 / 병원 서류는 보험금 청구';
-  var ph0 = function () { var i = document.getElementById('tkIn'); if (i && mine() && !i.dataset.ph194) { i.dataset.ph194 = 1; i.placeholder = '예: 윤혜정 실장님께 홍길동님 보장분석 요청드려요'; } };
+  var ph0 = function () { var i = document.getElementById('tkIn'); if (i && mine() && !i.dataset.ph194) { i.dataset.ph194 = 1; i.placeholder = (typeof isPartner === 'function' && isPartner() ? '예: 방은미 매니저님께 홍길동님 보장분석 요청드려요' : '예: 윤혜정 실장님께 홍길동님 보장분석 요청드려요'); } };
   var r0 = render; render = function () { var x = r0.apply(this, arguments); try { ph0(); } catch (e) { } return x; };
 })();
 
@@ -11154,7 +11155,7 @@ document.addEventListener('click', function (e) {
     promo: ['📑', '시책 분석', '이번 달 시책·상품', promo],
     todo: ['📅', '오늘 할 일', '일정·연락할 고객', function () { S.tab = 'main'; render(); window.scrollTo(0, 0); }],
     reg: ['👤', '신규 고객 등록', '카톡 캡처·인적사항', function () { var b = document.getElementById('tkReg'); if (b) b.click(); else if (window.custRegTalk) custRegTalk([], ''); }],
-    req: ['🧾', '보장분석·정보동의', '「OOO님 보장분석 요청」', function () { var i = document.getElementById('tkIn'); if (i) { i.value = '윤혜정 실장님께 ' + ' 님 보장분석 요청드려요'; i.focus(); try { i.setSelectionRange(9, 9); } catch (e) { } } }],
+    req: ['🧾', '보장분석·정보동의', '「OOO님 보장분석 요청」', function () { var i = document.getElementById('tkIn'); if (i) { i.value = (typeof isPartner === 'function' && isPartner() ? '방은미 매니저님께 ' : '윤혜정 실장님께 ') + ' 님 보장분석 요청드려요';   /* v416 */ i.focus(); try { i.setSelectionRange(9, 9); } catch (e) { } } }],
     claim: ['💰', '보험금 청구', '병원 서류 끌어다 놓기', function () { S.srR = null; supReqSheet(null, '보험금 청구'); }],
     docup: ['📎', '자료 올리기', '보장분석·청구·고객정보 알아서', function () { if (window.ttDocUp) window.ttDocUp(); }],   /* v360 */
     greet: ['🔁', '이관 고객 인사', '인사 문자 이어 보내기', function () { greetSheet(); }],
@@ -11165,7 +11166,7 @@ document.addEventListener('click', function (e) {
     comp: ['💵', '보험료 비교', '한 장 비교표', function () { window.open('https://mmlfcp3.ohmymanager.com/index.html', '_blank', 'noopener'); }]
   };
   var ORDER0 = ['nt', 'perf', 'promo', 'todo', 'reg', 'req', 'docup', 'claim', 'insf', 'greet', 'sup', 'idea', 'comp'], ORDER = ORDER0;
-  var ord = function () { return S.data && S.data.me.role === '지점장' ? ORDER0.concat(['pup']) : ORDER0; };
+  var ord = function () { if (S.data && typeof isPartner === 'function' && isPartner()) return ORDER0.filter(function (k) { return ['perf', 'claim'].indexOf(k) < 0; }); return S.data && S.data.me.role === '지점장' ? ORDER0.concat(['pup']) : ORDER0; };   /* v416: 팀장은 성과·청구 없음 */
   var sub = function (a) { return typeof a[2] === 'function' ? a[2]() : a[2]; };
   window.ttGo = function (k) { var a = A[k]; if (a) a[3](); };
   var card = function () {
@@ -18254,6 +18255,27 @@ document.addEventListener('click', function (e) {
     }).catch(function () { });
   };
 })();
+/* v416 · 팀장(파트너): 톡톡이 도움말 줄에서 보험금 청구·내 성과 빼기 · 청구 창 막기 · 공지·시책 버튼 (지점장 12/20) */
+(function () {
+  var hide = function () {
+    try {
+      if (!S.data || !isPartner()) return;
+      document.querySelectorAll('#ttHelp [data-tth="cl"],#ttHelp [data-tth="pf"],#ttRow [data-tt="perf"],#ttRow [data-tt="claim"]').forEach(function (b) { b.remove(); });
+    } catch (e) { }
+  };
+  try { new MutationObserver(hide).observe(document.getElementById('app') || document.body, { childList: true, subtree: true }); } catch (e) { }
+  var block = function (fn) { return function () { if (S.data && isPartner()) { toast('보험금 청구는 팀장님 앱에서 쓰지 않아요'); return; } return fn.apply(this, arguments); }; };
+  if (window.claimSheet) window.claimSheet = block(window.claimSheet);
+  if (typeof supReqSheet === 'function') { var sr0 = supReqSheet; supReqSheet = function (c, type) { if (type === '보험금 청구' && S.data && isPartner()) { toast('보험금 청구는 팀장님 앱에서 쓰지 않아요'); return; } return sr0.apply(this, arguments); }; }
+  var bh0 = boardHtml;
+  boardHtml = function () {
+    var h = bh0.apply(this, arguments);
+    if (!S.data || !isPartner() || S.asRole || !S.data.nt) return h;
+    var un = (S.data.nt.unread || []).length, mm = Number(S.data.today.slice(5, 7));
+    return h + '<div style="display:flex;gap:8px;margin:0 20px 10px"><button id="bdNt" class="btn" style="flex:1;min-height:38px;font-size:13px">📢 공지' + (un ? ' <b style="color:#C0392B">' + un + '</b>' : '') + '</button><button id="bdPr" class="btn" style="flex:1;min-height:38px;font-size:13px">📑 ' + mm + '월 시책·상품</button></div>';
+  };
+})();
+
 </script>
 <script type="text/plain" id="h2cSrc">/*!
  * html2canvas 1.4.1 <https://html2canvas.hertzen.com>
