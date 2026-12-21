@@ -10162,7 +10162,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12210900ac5b79';
+  var BUILD = '122110075800d3';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -18051,7 +18051,7 @@ document.addEventListener('click', function (e) {
 /* v367 · 지점장: 지점원 개인 앱 링크 + 「공유 목록 설정」 안내를 카톡으로 한 명씩 보내기 (지점장님이 직접 카톡에서 보내요) */
 (function () {
   var IMG = WRAP + 'guide_share.png';
-  var ttlOf = function (x) { return x.role === 'TFA' ? 'TFA' : x.role === '파트너' ? '팀장' : x.role === '서포트 실장' ? '실장' : /매니저/.test(x.role) ? '매니저' : ''; };
+  var ttlOf = function (x) { return x.role === '지점장' ? '지점장' : x.role === 'TFA' ? 'TFA' : x.role === '파트너' ? '팀장' : x.role === '서포트 실장' ? '실장' : /매니저/.test(x.role) ? '매니저' : ''; };
   var msg = function (x) {
     return x.name + ' ' + ttlOf(x) + '님, 서울중앙지점 앱 개인 링크예요 (본인만 쓰세요 🙏)\n' + x.url +
       '\n\n📲 갤럭시: 이 링크를 크롬으로 열고 ⋮ → 「홈 화면에 추가」 → 「설치」\n(예전 「서울중앙지점」 아이콘은 지우고 「서울중앙지점V2」로 새로 설치)\n→ 카톡 사진·PDF·엑셀을 길게 눌러 공유 → 「서울중앙지점V2」로 바로 보내져요' +
@@ -18061,8 +18061,8 @@ document.addEventListener('click', function (e) {
   var draw = function () {
     openSheet('<h4>📲 지점원 앱 링크 · 안내 보내기</h4><div class="sub">한 명씩 눌러 카톡으로 보내요 · 링크는 개인용이라 <b>단체방에 올리지 마세요</b></div>' +
       '<a class="btn" href="' + IMG + '" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:8px">🖼 안내 이미지 보기·저장</a>' +
-      (L ? L.filter(function (x) { return x.role !== '지점장'; }).map(function (x, i) {
-        return '<div style="display:flex;align-items:center;gap:6px;padding:9px 0;border-top:1px solid var(--line2)"><div style="flex:1;min-width:0"><b>' + esc(x.name) + '</b> <span class="mute" style="font-size:12px">' + esc(x.role) + '</span>' + (S.slSent && S.slSent[x.name] ? ' <span class="chip" style="background:#E7F4EE;color:#0F6B55;font-size:11px">보냄</span>' : '') + '</div>' +
+      (L ? L.slice().sort(function (a, b) { return (b.role === '지점장') - (a.role === '지점장'); }).map(function (x, i) {   /* v426: 지점장님 본인 링크도 맨 위에 (지점장 12/21) */
+        return '<div style="display:flex;align-items:center;gap:6px;padding:9px 0;border-top:1px solid var(--line2)"><div style="flex:1;min-width:0"><b>' + esc(x.name) + '</b> <span class="mute" style="font-size:12px">' + esc(x.role === '지점장' ? '나 · 지점장 (영업용도 이 링크)' : x.role) + '</span>' + (S.slSent && S.slSent[x.name] ? ' <span class="chip" style="background:#E7F4EE;color:#0F6B55;font-size:11px">보냄</span>' : '') + '</div>' +
           '<button class="btn pri" style="min-height:36px;font-size:13px" data-slk="' + esc(x.name) + '">💬 카톡</button><button class="btn" style="min-height:36px;font-size:13px" data-slc="' + esc(x.name) + '">📋 복사</button></div>';
       }).join('') : '<div class="loading" style="padding:24px 0">불러오는 중…</div>') +
       '<div class="note" style="margin-top:10px;font-size:12.5px">💬 카톡: 받는 사람을 고르면 링크·안내가 같이 가요 · 안 되면 📋 복사해서 그 사람 카톡방에 붙여 넣어 주세요</div><button class="btn" style="width:100%;margin-top:8px" onclick="closeSheet()">닫기</button>');
