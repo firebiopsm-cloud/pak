@@ -10162,7 +10162,7 @@ document.addEventListener('click', function (e) {
 
 /* v181 · 새 버전 알림: ver.txt가 바뀌면 위에 「새로고침」 띠 (예전 화면이 남아 있는 문제 막기) */
 (function () {
-  var BUILD = '12210635a9455b';
+  var BUILD = '12210900ac5b79';
   if (location.protocol !== 'https:') return;
   var shown = false, check = function () {
     if (shown) return;
@@ -11980,6 +11980,9 @@ document.addEventListener('click', function (e) {
     // v240: 내 톡톡에서는 기본이 톡톡이 대화 · 요청·고객 정보(주민번호·전화번호·여러 줄 붙여넣기)·보험사 등록 말만 원래대로
     var own = typeof talkOwner === 'function' && talkOwner();
     var data = /\d{6}\s*-?\s*[1-8]|01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}/.test(v) || v.split(/\n/).length >= 3 || REQ.test(v) || /고등|등록|정보\s*확인|주민번호|처리했|완료/.test(v);
+    /* v425: 「저번주 실적등록 어떻게 해?」처럼 방법을 묻는 말은 '등록'이 들어 있어도 톡톡이가 답함 (고객 정보·요청 말이 없을 때만) — 지점장 12/21 */
+    var howQ = /(어떻게|방법|어디서|어디에|뭐야|알려|\?|？)/.test(v) && !/\d{6}\s*-?\s*[1-8]|01[016789][-\s.]?\d{3,4}/.test(v) && v.split(/\n/).length < 3 && !/요청|부탁|해\s*주|드려|해줘|처리해|접수해/.test(v);
+    if (howQ) { e.preventDefault(); e.stopImmediatePropagation(); inp.value = ''; ask(v); return; }
     if (own) { if (data && !S.ttChat) return; if (data && REQ.test(v)) return; }
     else if (!S.ttChat && !ASK.test(v)) return;
     e.preventDefault(); e.stopImmediatePropagation();
