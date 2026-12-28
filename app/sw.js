@@ -38,6 +38,8 @@ self.addEventListener('fetch', function (e) {
     return c.match(key).then(function (hit) {
       var net = fetch(req.url.split('?')[0], { cache: 'no-cache' }).then(function (r) { if (r.ok) c.put(key, r.clone()); return r; });
       /* v4: 앱 화면(main·index)은 새 것 먼저 (4초 안에 안 오면 저장본) → 새로고침 한 번이면 최신 */
+      /* v6: 사진 공유로 열 때는 저장본을 바로 (새 것은 뒤에서 받아 다음에) */
+      if (hit && u.searchParams.get('share')) { e.waitUntil(net.catch(function () { })); return hit; }
       if (hit && /^(main|index)\.html$/.test(name)) {
         return Promise.race([net.then(function (r) { return r.ok ? r : hit; }), new Promise(function (ok) { setTimeout(function () { ok(hit); }, 4000); })]).catch(function () { return hit; });
       }
